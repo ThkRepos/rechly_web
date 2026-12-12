@@ -52,7 +52,9 @@ const content: Record<"de" | "en", { title: string; sections: Section[]; analyti
                 title: "4. Hosting und Auftragsverarbeiter",
                 paragraphs: [
                     "Die Rechly-Webanwendung sowie die zugehörige Appwrite-Datenbank- und Speicherinstanz laufen auf einem eigenen Server der Hetzner Online GmbH in deren Rechenzentrum in Helsinki (Finnland). Alle Anwendungsdaten (Konten, Kunden, Rechnungen und Belege) bleiben damit in der EU.",
-                    "Transaktionale E-Mails (z. B. Bestätigungs-, Termin- und Passwort-zurücksetzen-E-Mails) versenden wir über Resend (EU-Region, Irland), ohne Öffnungs- oder Klick-Tracking. Mit beiden Anbietern bestehen Auftragsverarbeitungsverträge.",
+                    "Transaktionale E-Mails (z. B. Bestätigungs-, Termin- und Passwort-zurücksetzen-E-Mails) versenden wir über den US-Anbieter Resend, ohne Öffnungs- oder Klick-Tracking. Der Versand läuft über dessen EU-Region (Irland). Resend verarbeitet Daten nach eigenen Angaben auch in den USA; die Übermittlung stützt sich auf die EU-Standardvertragsklauseln und auf die Zertifizierung von Resend nach dem EU-US Data Privacy Framework.",
+                    // Evidence: DPA with Hetzner Online GmbH under Art. 28 GDPR, concluded 13.12.2026 (held by the operator); Resend DPA at resend.com/legal/dpa (part of its terms, sections 6 and 11).
+                    "Mit der Hetzner Online GmbH haben wir einen Auftragsverarbeitungsvertrag nach Art. 28 DSGVO geschlossen. Für Resend gilt dessen Auftragsverarbeitungsvereinbarung (Data Processing Addendum), die Bestandteil der Nutzungsbedingungen von Resend ist.",
                 ],
             },
             {
@@ -132,7 +134,8 @@ const content: Record<"de" | "en", { title: string; sections: Section[]; analyti
                 title: "4. Hosting and Processors",
                 paragraphs: [
                     "The Rechly web application and its Appwrite database and storage instance run on our own server operated by Hetzner Online GmbH in its data center in Helsinki (Finland). All application data (accounts, customers, invoices and receipts) therefore stays in the EU.",
-                    "Transactional emails (e.g. verification, appointment and password-reset messages) are sent via Resend (EU region, Ireland), without open or click tracking. Data processing agreements are in place with both providers.",
+                    "Transactional emails (e.g. verification, appointment and password-reset messages) are sent via the US provider Resend, without open or click tracking. Sending runs through its EU region (Ireland). According to Resend, it also processes data in the United States; the transfer relies on the EU Standard Contractual Clauses and on Resend's certification under the EU-US Data Privacy Framework.",
+                    "We have concluded a data processing agreement under Article 28 GDPR with Hetzner Online GmbH. For Resend, its Data Processing Addendum applies, which is part of Resend's terms of service.",
                 ],
             },
             {

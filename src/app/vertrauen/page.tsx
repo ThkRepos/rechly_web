@@ -11,8 +11,8 @@ import { getContactEmail, getRepoUrl, getSiteUrl } from "@/lib/env";
  * Trust page. Every statement here is backed by the repository, the
  * deployment configuration or a check of the live system; the comment
  * above each section names the evidence. Facts that are not proven
- * (backups, data processing agreements, disk encryption) are left out
- * on purpose — do not add them without confirmation from the operator.
+ * (backups, disk encryption) are left out on purpose — do not add them
+ * without confirmation from the operator.
  */
 
 interface LinkItem {
@@ -78,9 +78,11 @@ const content: Record<"de" | "en", { title: string; intro: string; sections: Sec
                 title: "2. Beteiligte Dienstleister",
                 items: [
                     "Hetzner Online GmbH: Server und Speicher (Helsinki, Finnland).",
-                    "Resend: Versand von System-E-Mails wie Bestätigung, Passwort-Zurücksetzen und Terminnachrichten (EU-Region Irland, ohne Öffnungs- oder Klick-Tracking).",
+                    "Resend (US-Anbieter): Versand von System-E-Mails wie Bestätigung, Passwort-Zurücksetzen und Terminnachrichten über die EU-Region Irland, ohne Öffnungs- oder Klick-Tracking.",
                 ],
                 paragraphs: [
+                    // Evidence: DPA with Hetzner Online GmbH under Art. 28 GDPR, concluded 13.12.2026 (held by the operator); Resend DPA at resend.com/legal/dpa (part of its terms, sections 6 and 11).
+                    "Mit der Hetzner Online GmbH besteht ein Auftragsverarbeitungsvertrag nach Art. 28 DSGVO. Für Resend gilt dessen Auftragsverarbeitungsvereinbarung als Teil der Nutzungsbedingungen. Resend verarbeitet Daten nach eigenen Angaben auch in den USA, gestützt auf die EU-Standardvertragsklauseln und das EU-US Data Privacy Framework.",
                     "Rechly nutzt keine Analyse-, Tracking- oder Werbedienste. Weitere Empfänger gibt es nur, wenn du eine freiwillige Funktion einschaltest: der von dir gewählte KI-Anbieter mit deinem eigenen API-Schlüssel, oder das EU-System VIES bei der Prüfung einer USt-IdNr.",
                 ],
                 links: [{ label: "Datenschutzerklärung", href: "/datenschutz" }],
@@ -163,9 +165,10 @@ const content: Record<"de" | "en", { title: string; intro: string; sections: Sec
                 title: "2. Service providers involved",
                 items: [
                     "Hetzner Online GmbH: server and storage (Helsinki, Finland).",
-                    "Resend: system emails such as verification, password reset and appointment messages (EU region Ireland, without open or click tracking).",
+                    "Resend (US provider): system emails such as verification, password reset and appointment messages through its EU region Ireland, without open or click tracking.",
                 ],
                 paragraphs: [
+                    "A data processing agreement under Article 28 GDPR is in place with Hetzner Online GmbH. For Resend, its Data Processing Addendum applies as part of its terms of service. According to Resend, it also processes data in the United States, based on the EU Standard Contractual Clauses and the EU-US Data Privacy Framework.",
                     "Rechly uses no analytics, tracking or advertising services. There are further recipients only if you switch on an optional feature: the AI provider you choose with your own API key, or the EU's VIES system when you check a VAT ID.",
                 ],
                 links: [{ label: "Privacy policy", href: "/datenschutz" }],
