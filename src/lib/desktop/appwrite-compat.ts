@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { randomUUID } from "node:crypto";
@@ -491,6 +491,23 @@ class DesktopStorage {
 
     getFileView(bucketId: string, fileId: string) {
         return pathToFileURL(this.location(bucketId, fileId));
+    }
+
+    /** File metadata. The desktop app has one user, who owns every stored file. */
+    async getFile(bucketId: string, fileId: string) {
+        try {
+            const info = await stat(this.location(bucketId, fileId));
+            return {
+                $id: fileId,
+                sizeOriginal: info.size,
+                $permissions: [`read("user:${DESKTOP_USER_ID}")`, `delete("user:${DESKTOP_USER_ID}")`],
+            };
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+                throw Object.assign(new Error("File not found"), { code: 404, type: "storage_file_not_found" });
+            }
+            throw error;
+        }
     }
 
     /** Original bytes, as stored. */

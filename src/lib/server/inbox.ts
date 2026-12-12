@@ -54,6 +54,12 @@ const MAX_JSON = 190_000;
 
 export type InboxDatabases = Pick<Databases, "listDocuments" | "getDocument" | "createDocument" | "updateDocument" | "deleteDocument">;
 export type InboxStorage = Pick<Storage, "createFile" | "getFileDownload" | "deleteFile">;
+/** Enough to read the archive: list, show and download. */
+export type InboxReadDatabases = Pick<Databases, "listDocuments" | "getDocument">;
+export interface InboxReadBackend {
+    databases: InboxReadDatabases;
+    storage: Pick<Storage, "getFileDownload">;
+}
 export interface InboxBackend {
     databases: InboxDatabases;
     storage: InboxStorage;
@@ -357,7 +363,7 @@ export async function archiveIncomingFile(backend: InboxBackend, userId: string,
     }
 }
 
-async function ownedDoc(databases: InboxDatabases, userId: string, id: string): Promise<Doc> {
+async function ownedDoc(databases: InboxReadDatabases, userId: string, id: string): Promise<Doc> {
     let doc: Doc;
     try {
         doc = (await databases.getDocument(DATABASE_ID, INBOX_COLLECTION, id)) as unknown as Doc;
@@ -380,7 +386,7 @@ export interface InboxFilters {
 }
 
 /** All of the user's items, newest first, filtered in memory. */
-export async function listInbox(databases: InboxDatabases, userId: string, filters: InboxFilters = {}): Promise<InboxItem[]> {
+export async function listInbox(databases: InboxReadDatabases, userId: string, filters: InboxFilters = {}): Promise<InboxItem[]> {
     const docs = await allDocuments(
         (queries) => databases.listDocuments(DATABASE_ID, INBOX_COLLECTION, queries),
         [Query.equal("userId", userId)],
@@ -402,12 +408,12 @@ export async function listInbox(databases: InboxDatabases, userId: string, filte
         .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
 }
 
-export async function getInboxItem(databases: InboxDatabases, userId: string, id: string): Promise<InboxItemDetail> {
+export async function getInboxItem(databases: InboxReadDatabases, userId: string, id: string): Promise<InboxItemDetail> {
     return toDetail(await ownedDoc(databases, userId, id));
 }
 
 /** The original file. Fails loudly when the stored bytes no longer match the recorded hash. */
-export async function downloadOriginal(backend: InboxBackend, userId: string, id: string): Promise<{ item: InboxItem; bytes: Uint8Array }> {
+export async function downloadOriginal(backend: InboxReadBackend, userId: string, id: string): Promise<{ item: InboxItem; bytes: Uint8Array }> {
     const doc = await ownedDoc(backend.databases, userId, id);
     let bytes: Uint8Array;
     try {
@@ -558,7 +564,7 @@ export function indexRow(item: InboxItem, fileInZip: string): string {
 }
 
 /** Load the originals of the given items (hash-checked), within the export limits. */
-export async function loadOriginals(backend: InboxBackend, userId: string, items: InboxItem[]): Promise<Array<{ item: InboxItem; name: string; bytes: Uint8Array }>> {
+export async function loadOriginals(backend: InboxReadBackend, userId: string, items: InboxItem[]): Promise<Array<{ item: InboxItem; name: string; bytes: Uint8Array }>> {
     if (items.length > INBOX_EXPORT_MAX_FILES) {
         throw new InboxError("too_many", `Der Export ist auf ${INBOX_EXPORT_MAX_FILES} Dateien begrenzt. Bitte den Zeitraum eingrenzen.`, 413);
     }

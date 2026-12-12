@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { type Users } from "node-appwrite";
-import { createAdminClient, createSessionClient, SESSION_COOKIE_NAME } from "@/lib/appwrite-server";
+import { createAdminClient, createSessionClient, createTeamsClients, SESSION_COOKIE_NAME } from "@/lib/appwrite-server";
 import { eraseAccountData } from "@/lib/server/accountDeletion";
 import { handleAccountDeletion } from "@/lib/server/accountDeletionRequest";
 import { getSiteUrl } from "@/lib/env";
@@ -29,11 +29,14 @@ export async function DELETE(request: NextRequest) {
                     users: { get: scopeError, delete: scopeError } as unknown as Users,
                 };
             }
+            // Not available in the desktop app or without a server key.
+            const teams = await createTeamsClients().then((clients) => clients.admin.teams, () => undefined);
             await eraseAccountData(
                 {
                     databases: admin.databases,
                     storage: admin.storage,
                     users: admin.users,
+                    teams,
                     sessionFallback: fallback,
                 },
                 userId,

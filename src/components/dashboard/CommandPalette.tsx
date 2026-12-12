@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import {
     ArrowLeftRight, Calculator, CalendarDays, CalendarClock, CircleHelp, Clock, FileText,
-    FolderKanban, Inbox, Landmark, LayoutDashboard, Plug, Plus, Repeat, Settings, ShoppingBag, Tags, Users, Wallet,
+    FolderKanban, Inbox, BriefcaseBusiness, Landmark, LayoutDashboard, Plug, Plus, Repeat, Settings, ShoppingBag, Tags, Users, Wallet,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { isInboxEnabled, isMcpEnabled } from "@/lib/features";
@@ -42,6 +42,7 @@ export default function CommandPalette({
         { key: "clients", label: l("Kunden", "Clients"), icon: <Users />, path: "/dashboard/clients" },
         { key: "products", label: l("Produkte & Leistungen", "Products & services"), icon: <ShoppingBag />, path: "/dashboard/products" },
         ...(isInboxEnabled() ? [{ key: "inbox", label: l("Rechnungseingang", "Invoice inbox"), icon: <Inbox />, path: "/dashboard/inbox" }] : []),
+        { key: "advisor", label: l("Steuerberater-Paket", "Tax adviser package"), icon: <BriefcaseBusiness />, path: "/dashboard/steuerberater" },
         { key: "expenses", label: l("Ausgaben", "Expenses"), icon: <Wallet />, path: "/dashboard/expenses" },
         { key: "bank", label: l("Bank & Abgleich", "Bank & reconciliation"), icon: <Landmark />, path: "/dashboard/bank" },
         { key: "reports", label: l("Berichte & Controlling", "Reports & controlling"), icon: <Calculator />, path: "/dashboard/reports" },

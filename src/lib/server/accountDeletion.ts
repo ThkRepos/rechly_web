@@ -1,4 +1,4 @@
-import { type Account, type Databases, type Storage, type Users, type Models, Query, Permission, Role } from "node-appwrite";
+import { type Account, type Databases, type Storage, type Teams, type Users, type Models, Query, Permission, Role } from "node-appwrite";
 import { allDocuments } from "./pagination";
 
 const database = "rechly-db";
@@ -8,6 +8,7 @@ const children: Record<string, [string, string]> = {
     recurring_invoices: ["recurring_invoice_items", "recurringInvoiceId"],
 };
 const collections = [
+    "advisor_teams",
     "termine_tokens",
     "termine_outbox",
     "termine_audit",
@@ -36,6 +37,8 @@ type Backend = {
     databases: Databases;
     storage: Storage;
     users: Users;
+    /** Appwrite Teams, to remove the team behind a tax adviser access. */
+    teams?: Pick<Teams, "delete">;
     sessionFallback?: {
         account: Account;
         databases: Databases;
@@ -70,7 +73,7 @@ async function deleteIfPresent(action: () => Promise<unknown>, fallback?: () => 
 /** Never accepts a browser-supplied account ID. Caller must authenticate first.
  * Identity deletion is last: failed cleanup leaves the login available for retry.
  */
-export async function eraseAccountData({ databases, storage, users, sessionFallback }: Backend, userId: string) {
+export async function eraseAccountData({ databases, storage, users, teams, sessionFallback }: Backend, userId: string) {
     // Preflight authentication/key scope before any data deletion.
     try {
         await users.get(userId);
@@ -78,7 +81,7 @@ export async function eraseAccountData({ databases, storage, users, sessionFallb
         if (!isScopeError(error) || !sessionFallback) throw error;
     }
 
-    type OwnedDocument = Models.Document & { userId: string; receiptFileId?: string; fileId?: string };
+    type OwnedDocument = Models.Document & { userId: string; receiptFileId?: string; fileId?: string; teamId?: string };
     const records = new Map<string, OwnedDocument[]>();
     for (const collection of collections) {
         try {
@@ -137,6 +140,11 @@ export async function eraseAccountData({ databases, storage, users, sessionFallb
             if (collection === "incoming_invoices" && typeof document.fileId === "string" && document.fileId) {
                 const fileId = document.fileId;
                 await deleteIfPresent(() => storage.deleteFile("incoming_invoices", fileId));
+            }
+            // Tax adviser access: the record below is what grants access, so deleting it
+            // ends every adviser's access. Removing the Appwrite team as well is best effort.
+            if (collection === "advisor_teams" && teams && typeof document.teamId === "string" && document.teamId) {
+                await teams.delete(document.teamId).catch(() => undefined);
             }
             const child = children[collection];
             if (child) {
