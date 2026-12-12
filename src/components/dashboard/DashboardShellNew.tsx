@@ -6,13 +6,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
     ArrowLeftRight, Calculator, ChevronDown, CalendarDays, CalendarClock, CircleHelp, Clock, FileText, FolderKanban,
-    Landmark, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Repeat,
+    Inbox, Landmark, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Repeat,
     Languages, MessageSquare, Plug, Search, Settings, ShoppingBag, Star, Tags, Users, Wallet,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { isDesktopRuntime } from "@/lib/runtime";
-import { isMcpEnabled, isTermineEnabled, isWorkspaceEnabled } from "@/lib/features";
+import { isInboxEnabled, isMcpEnabled, isTermineEnabled, isWorkspaceEnabled } from "@/lib/features";
 import { getRepoUrl } from "@/lib/env";
 import { cn } from "@/lib/utils";
 import { AI_PAGE_PATH } from "@/lib/dashboardRoutes";
@@ -79,6 +79,7 @@ const pageTitles: Record<string, string> = {
     "/dashboard/clients": "dashboard.clients",
     "/dashboard/products": "dashboard.products",
     "/dashboard/expenses": "dashboard.expenses",
+    "/dashboard/inbox": "inbox.title",
     "/dashboard/bank": "dashboard.bank",
     "/dashboard/reports": "dashboard.reports",
     "/dashboard/settings": "dashboard.settings",
@@ -98,6 +99,7 @@ export default function DashboardShellNew({ children }: { children: ReactNode })
     const workspaceEnabled = isWorkspaceEnabled();
     const termineEnabled = isTermineEnabled();
     const mcpEnabled = isMcpEnabled();
+    const inboxEnabled = isInboxEnabled();
 
     const groups: NavGroup[] = [
         { label: "", items: [{ key: "/dashboard", icon: <LayoutDashboard />, label: t("dashboard.home") }] },
@@ -127,6 +129,7 @@ export default function DashboardShellNew({ children }: { children: ReactNode })
         {
             label: t("dashboard.navAccounting"),
             items: [
+                ...(inboxEnabled ? [{ key: "/dashboard/inbox", icon: <Inbox />, label: t("inbox.title") }] : []),
                 { key: "/dashboard/expenses", icon: <Wallet />, label: t("dashboard.expenses") },
                 { key: "/dashboard/bank", icon: <Landmark />, label: t("dashboard.bank") },
                 { key: "/dashboard/reports", icon: <Calculator />, label: de ? "Berichte & Controlling" : "Reports & Controlling" },
@@ -150,7 +153,7 @@ export default function DashboardShellNew({ children }: { children: ReactNode })
         if (pathname.startsWith("/dashboard/workspace/reports")) return "/dashboard/reports";
         if (pathname.startsWith("/dashboard/workspace/overview")) return "/dashboard";
         if (pathname.startsWith("/dashboard/workspace")) return "/dashboard/workspace";
-        for (const prefix of [AI_PAGE_PATH, "/dashboard/invoices", "/dashboard/offers", "/dashboard/recurring", "/dashboard/expenses", "/dashboard/bank", "/dashboard/reports", "/dashboard/clients", "/dashboard/products", "/dashboard/migration"]) {
+        for (const prefix of [AI_PAGE_PATH, "/dashboard/invoices", "/dashboard/offers", "/dashboard/recurring", "/dashboard/inbox", "/dashboard/expenses", "/dashboard/bank", "/dashboard/reports", "/dashboard/clients", "/dashboard/products", "/dashboard/migration"]) {
             if (pathname.startsWith(prefix)) return prefix;
         }
         return pathname;

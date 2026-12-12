@@ -21,6 +21,7 @@ const collections = [
     "termine_slugs",
     "termine_settings",
     "workspace_records",
+    "incoming_invoices",
     "invoices",
     "offers",
     "recurring_invoices",
@@ -77,7 +78,7 @@ export async function eraseAccountData({ databases, storage, users, sessionFallb
         if (!isScopeError(error) || !sessionFallback) throw error;
     }
 
-    type OwnedDocument = Models.Document & { userId: string; receiptFileId?: string };
+    type OwnedDocument = Models.Document & { userId: string; receiptFileId?: string; fileId?: string };
     const records = new Map<string, OwnedDocument[]>();
     for (const collection of collections) {
         try {
@@ -131,6 +132,12 @@ export async function eraseAccountData({ databases, storage, users, sessionFallb
     for (const [collection, documents] of records) {
         for (const document of documents) {
             if (document.userId !== userId) throw new Error("Account deletion ownership mismatch");
+            // Archived incoming invoices: these documents are written by the server only
+            // (owners have read permission, nothing else), so the file reference is trusted.
+            if (collection === "incoming_invoices" && typeof document.fileId === "string" && document.fileId) {
+                const fileId = document.fileId;
+                await deleteIfPresent(() => storage.deleteFile("incoming_invoices", fileId));
+            }
             const child = children[collection];
             if (child) {
                 const listChildFn = async (q: string[]) => {

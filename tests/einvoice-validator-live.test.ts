@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { sidecarFetch, validateEInvoice, validatorUrl } from "../src/lib/server/einvoiceValidator";
 import { generateXRechnungXML } from "../src/lib/eRechnung/xrechnung";
 import { generateZUGFeRDPDF } from "../src/lib/eRechnung/zugferd";
@@ -28,6 +30,16 @@ describe("validator sidecar (live)", { skip: url ? false : "EINVOICE_VALIDATOR_U
             assert.equal(pdf.status, "valid", `${name} PDF`);
             assert.equal(pdf.mustang.available, true, `${name}: Mustang did not run on the PDF`);
             assert.equal(pdf.mustang.pdf?.status, "valid", `${name} PDF/A`);
+        }
+    });
+
+    it("accepts the UBL invoice and credit note used by the inbox tests", async () => {
+        for (const name of ["ubl-invoice.xml", "ubl-creditnote.xml"]) {
+            const result = await validateEInvoice(new Uint8Array(readFileSync(join(__dirname, "fixtures", "einvoice", name))), send);
+            assert.equal(result.status, "valid", `${name}: ${JSON.stringify([...result.kosit.findings, ...result.mustang.findings].filter((f) => f.severity !== "info").slice(0, 3))}`);
+            assert.equal(result.kosit.available && result.kosit.applicable, true, `${name}: KoSIT did not run`);
+            assert.equal(result.kosit.status, "valid", name);
+            assert.equal(result.mustang.available, true, `${name}: Mustang did not run`);
         }
     });
 

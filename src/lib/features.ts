@@ -20,3 +20,12 @@ export function isTermineEnabled(): boolean {
 export function isMcpEnabled(): boolean {
     return process.env.NEXT_PUBLIC_RECHLY_MCP_ENABLED === "1";
 }
+
+/**
+ * E-invoice inbox and archive: opt-in. It needs the incoming_invoices
+ * collection and bucket (scripts/migrate-inbox.mjs), and an archive should
+ * only be switched on once the operator has backups in place.
+ */
+export function isInboxEnabled(): boolean {
+    return process.env.NEXT_PUBLIC_RECHLY_INBOX_ENABLED === "1";
+}
