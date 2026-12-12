@@ -162,6 +162,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
             priority: 0.3,
         },
         {
+            url: "/vertrauen",
+            lastModified: "2026-12-12",
+            changeFrequency: "yearly" as const,
+            priority: 0.4,
+        },
+        {
             url: "/agb",
             lastModified: "2025-12-01",
             changeFrequency: "yearly" as const,

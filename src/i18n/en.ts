@@ -132,6 +132,7 @@ export const en = {
         "footer.privacy": "Privacy",
         "footer.terms": "Terms",
         "footer.cookies": "Cookies",
+        "footer.trust": "Trust & Security",
         "footer.starOnGithub": "Star the project on GitHub",
         "footer.copyright": "Open Source Project",
         "footer.madeBy": "Private open-source hobby project (AGPL)",
@@ -177,6 +178,7 @@ export const en = {
         "auth.termsLink": "Terms of Use",
         "auth.acceptPolicyAnd": "and the",
         "auth.privacyLink": "Privacy Policy",
+        "auth.trustLink": "Where your data is stored and how it is protected",
         "auth.acceptPolicyOpenSource":
             ". I understand that Rechly is a free open-source project provided \"as is\" without warranty, and that I am solely responsible for the tax and legal accuracy of my invoices.",
         "auth.acceptPolicyRequired":

@@ -133,6 +133,7 @@ export const de = {
         "footer.privacy": "Datenschutz",
         "footer.terms": "AGB",
         "footer.cookies": "Cookies",
+        "footer.trust": "Vertrauen & Sicherheit",
         "footer.starOnGithub": "Projekt auf GitHub mit Stern unterstützen",
         "footer.copyright": "Open-Source-Projekt",
         "footer.madeBy": "Privates Open-Source-Hobbyprojekt (AGPL)",
@@ -178,6 +179,7 @@ export const de = {
         "auth.termsLink": "Nutzungsbedingungen",
         "auth.acceptPolicyAnd": "und die",
         "auth.privacyLink": "Datenschutzerklärung",
+        "auth.trustLink": "Wo deine Daten liegen und wie sie geschützt sind",
         "auth.acceptPolicyOpenSource":
             ". Mir ist bewusst, dass Rechly ein kostenloses Open-Source-Projekt ist (bereitgestellt „as is“ ohne Gewährleistung) und ich für die steuerliche und rechtliche Prüfung meiner Rechnungen selbst verantwortlich bin.",
         "auth.acceptPolicyRequired":

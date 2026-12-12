@@ -190,6 +190,11 @@ export default function RegisterPage() {
                         </span>
                     </div>
                     {errors.acceptPolicy && <p className="text-sm text-destructive">{errors.acceptPolicy}</p>}
+                    <p className="text-[13px] text-muted-foreground">
+                        <Link href="/vertrauen" target="_blank" rel="noopener noreferrer">
+                            {t("auth.trustLink")}
+                        </Link>
+                    </p>
                 </div>
 
                 <Button type="submit" className="h-[46px] w-full" disabled={loading}>
