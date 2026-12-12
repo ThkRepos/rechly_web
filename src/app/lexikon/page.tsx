@@ -115,7 +115,7 @@ export default function LexikonHubPage() {
                             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm transition-colors"
                         >
                             <Calculator className="w-4 h-4 text-[#2855d9]" />
-                            Alle 32 Rechner & Tools
+                            Alle 33 Rechner & Tools
                         </Link>
                     </div>
                 </div>

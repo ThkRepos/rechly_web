@@ -229,7 +229,11 @@ export default function ERechnungPflichtCheck() {
 
             <p style={{ fontSize: 12, color: "#64748b", lineHeight: 1.6, margin: 0 }}>
                 Allgemeine Information nach dem Gesetzesstand vom 12.12.2026, keine Steuer- oder Rechtsberatung. Die
-                Quellen stehen im Abschnitt unter dem Rechner. Eine E-Rechnung ansehen können Sie im{" "}
+                Quellen stehen im Abschnitt unter dem Rechner. Eine E-Rechnung prüfen Sie mit dem{" "}
+                <Link href="/tools/e-rechnung-validator" style={{ color: "#2855d9", fontWeight: 600 }}>
+                    E-Rechnung Validator
+                </Link>
+                , ansehen können Sie sie im{" "}
                 <Link href="/tools/e-rechnung-viewer" style={{ color: "#2855d9", fontWeight: 600 }}>
                     E-Rechnung Viewer
                 </Link>

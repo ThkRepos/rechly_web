@@ -91,6 +91,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
             faqs={tool.faqs}
             relatedTools={relatedTools}
             relatedGuides={relatedGuides}
+            processing={tool.processing}
         >
             <Suspense fallback={<ToolSkeleton />}>
                 {renderToolComponent(tool.slug)}

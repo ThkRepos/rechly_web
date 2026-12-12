@@ -17,6 +17,8 @@ export interface ToolDefinition {
     metaDescription: string;
     keywords: string[];
     badge?: string;
+    /** "server": the input is sent to the Rechly server and not stored. Default: browser only. */
+    processing?: "server";
     icon: string;
     lastModified?: string;
     guideSections: Array<{
@@ -76,10 +78,11 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             {
                 title: "Anzeigen ist keine vollständige E-Rechnungsvalidierung",
                 content: [
-                    "Ein erfolgreiches Einlesen bestätigt weder die Vollständigkeit einer Rechnung noch ihre Konformität mit EN 16931 oder XRechnung. Auch die PDF/A-3-Konformität wird hier nicht geprüft. Für eine technische XRechnungsprüfung benötigen Sie einen Validator mit passender KoSIT-Konfiguration.",
+                    "Ein erfolgreiches Einlesen bestätigt weder die Vollständigkeit einer Rechnung noch ihre Konformität mit EN 16931 oder XRechnung. Auch die PDF/A-3-Konformität wird hier nicht geprüft. Für eine technische Prüfung nutzen Sie den kostenlosen E-Rechnung Validator von Rechly oder einen anderen Validator mit passender KoSIT-Konfiguration.",
                     "Die Datei wird lokal auf Ihrem Gerät verarbeitet. Der Viewer lädt sie nicht auf den Rechly-Server hoch. Eine lesbare Anzeige ersetzt außerdem kein revisionsgerechtes Archiv: Bewahren Sie die Originaldatei in Ihrem dafür vorgesehenen System auf.",
                 ],
                 links: [
+                    { href: "/tools/e-rechnung-validator", label: "E-Rechnung Validator: XRechnung & ZUGFeRD kostenlos prüfen" },
                     { href: "https://github.com/itplr-kosit/validator", label: "KoSIT Validator: technische Prüfung von XML-Dokumenten" },
                     { href: "/e-rechnung-software", label: "E-Rechnungen mit Rechly erstellen und verwalten" },
                     { href: "/desktop", label: "Rechly Desktop: E-Rechnungen 100 % offline erstellen" },
@@ -94,7 +97,82 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             { question: "Prüft der Viewer die Gültigkeit meiner E-Rechnung?", answer: "Nein. Er liest Daten aus unterstützten XML-Strukturen. Eine vollständige Prüfung gegen XRechnung, EN 16931, KoSIT-Regeln oder PDF/A-3 findet nicht statt." },
             { question: "Werden meine Rechnungsdateien hochgeladen?", answer: "Nein. Das Einlesen erfolgt lokal im Browser. Die ausgewählte Rechnungsdatei wird durch diesen Viewer nicht an den Rechly-Server gesendet." },
         ],
-        relatedToolIds: ["e-rechnungspflicht-check", "ust-idnr-pruefen", "girocode-generator", "leitweg-id-pruefen"],
+        relatedToolIds: ["e-rechnung-validator", "e-rechnungspflicht-check", "ust-idnr-pruefen", "girocode-generator", "leitweg-id-pruefen"],
+    },
+    {
+        id: "e-rechnung-validator",
+        slug: "e-rechnung-validator",
+        path: "/tools/e-rechnung-validator",
+        processing: "server",
+        title: "E-Rechnung Validator kostenlos: XRechnung & ZUGFeRD online prüfen",
+        shortTitle: "E-Rechnung Validator",
+        eyebrow: "XRECHNUNG & ZUGFERD PRÜFEN",
+        category: "Tagesgeschäft & E-Rechnung",
+        description:
+            "Prüfen Sie XRechnung (XML) und ZUGFeRD-/Factur-X-PDFs kostenlos mit dem KoSIT-Validator und Mustang. Sie erhalten einen verständlichen Prüfbericht mit Erklärung zu jedem Fehler. Ohne Anmeldung; die Datei wird nicht gespeichert.",
+        metaTitle: "E-Rechnung Validator: XRechnung & ZUGFeRD kostenlos prüfen",
+        metaDescription:
+            "XRechnung und ZUGFeRD online validieren: Prüfung mit KoSIT-Validator und Mustang, Bericht auf Deutsch mit Erklärungen. Kostenlos, ohne Anmeldung, ohne Speicherung.",
+        keywords: [
+            "E-Rechnung Validator",
+            "XRechnung Validator",
+            "XRechnung prüfen",
+            "XRechnung validieren",
+            "ZUGFeRD Validator",
+            "ZUGFeRD prüfen",
+            "E-Rechnung prüfen kostenlos",
+            "KoSIT Validator online",
+        ],
+        badge: "Neu",
+        icon: "FileSearchOutlined",
+        lastModified: "2026-12-12",
+        guideSections: [
+            {
+                title: "So prüfen Sie eine E-Rechnung",
+                content: [
+                    "Laden Sie eine XRechnung als XML-Datei oder eine ZUGFeRD-/Factur-X-Rechnung als PDF hoch. Der Validator erkennt das Format am Inhalt der Datei, prüft sie und zeigt das Ergebnis: gültig, gültig mit Warnungen oder ungültig.",
+                    "Zu jedem Fehler sehen Sie die Regel (zum Beispiel BR-DE-15), eine kurze Erklärung auf Deutsch, die Originalmeldung des Prüfwerkzeugs und die Stelle im Dokument.",
+                ],
+                bullets: [
+                    "XRechnung in CII- oder UBL-Syntax: Prüfung mit dem KoSIT-Validator und der XRechnung-Konfiguration",
+                    "ZUGFeRD / Factur-X (PDF): Prüfung der eingebetteten XML und des PDF/A-3 mit Mustang",
+                    "Hinweis, wenn eine PDF-Datei keine Rechnungsdaten enthält oder das Profil (MINIMUM, BASIC WL) nicht als E-Rechnung gilt",
+                ],
+            },
+            {
+                title: "Womit wird geprüft?",
+                content: [
+                    "Die Prüfung nutzt dieselben frei verfügbaren Werkzeuge, mit denen Rechly seine eigenen E-Rechnungen testet: den KoSIT-Validator 1.6.3 mit der XRechnung-Konfiguration 3.0.2 (Stand 31.08.2026) und Mustang 2.26.0.",
+                    "Der KoSIT-Validator prüft XML-Schema, die Regeln der europäischen Norm EN 16931 und die deutschen XRechnung-Regeln. Er ist nur für Dokumente anwendbar, die sich als XRechnung ausweisen. Mustang prüft EN-16931-Regeln und bei PDF-Dateien zusätzlich das PDF/A-3 und die Metadaten.",
+                ],
+                links: [
+                    { href: "https://github.com/itplr-kosit/validator", label: "KoSIT-Validator (Open Source)" },
+                    { href: "https://github.com/itplr-kosit/validator-configuration-xrechnung", label: "Prüfkonfiguration XRechnung" },
+                    { href: "https://www.mustangproject.org/", label: "Mustang-Projekt (Open Source)" },
+                ],
+            },
+            {
+                title: "Was passiert mit meiner Datei?",
+                content: [
+                    "Die Datei wird zur Prüfung an den Rechly-Server übertragen, dort im Arbeitsspeicher geprüft und nicht gespeichert. Zum Schutz vor Missbrauch gelten eine Größengrenze von 10 MB und eine Begrenzung der Anzahl der Prüfungen.",
+                    "Die Prüfung ist technisch: Sie sagt nichts über die inhaltliche Richtigkeit, die steuerliche Behandlung oder besondere Anforderungen des Empfängers. Sie ist keine Steuer- oder Rechtsberatung.",
+                ],
+                links: [
+                    { href: "/tools/e-rechnung-viewer", label: "E-Rechnung im Browser ansehen (ohne Upload)" },
+                    { href: "/tools/e-rechnungspflicht-check", label: "E-Rechnungspflicht-Check: Ab wann gilt die Pflicht?" },
+                    { href: "/e-rechnung-software", label: "Gültige E-Rechnungen mit Rechly erstellen" },
+                ],
+            },
+        ],
+        faqs: [
+            { question: "Wie kann ich eine XRechnung kostenlos prüfen?", answer: "Laden Sie die XML-Datei hier hoch. Der Validator prüft sie mit dem KoSIT-Validator und der XRechnung-Konfiguration sowie mit Mustang und zeigt einen Bericht mit Erklärungen. Sie brauchen kein Konto." },
+            { question: "Kann ich auch eine ZUGFeRD-PDF prüfen?", answer: "Ja. Bei PDF-Dateien prüft Mustang die eingebettete Rechnungs-XML gegen die Norm EN 16931 und zusätzlich, ob die Datei ein gültiges PDF/A-3 ist." },
+            { question: "Wird meine Rechnung gespeichert?", answer: "Nein. Die Datei wird nur für die Prüfung im Arbeitsspeicher verarbeitet und danach verworfen. Sie wird nicht gespeichert." },
+            { question: "Was bedeutet ein Fehler wie BR-DE-15?", answer: "Das ist die Nummer einer Prüfregel. BR-DE-Regeln stammen aus dem deutschen Standard XRechnung, BR- und BR-CO-Regeln aus der europäischen Norm EN 16931. Der Bericht erklärt die häufigsten Regeln auf Deutsch." },
+            { question: "Warum ist der KoSIT-Validator bei meiner ZUGFeRD-Rechnung nicht anwendbar?", answer: "Die XRechnung-Konfiguration des KoSIT-Validators prüft nur Dokumente, die sich als XRechnung ausweisen. Eine ZUGFeRD-Rechnung im Profil EN 16931 wird deshalb mit Mustang geprüft." },
+            { question: "Ist eine gültige Prüfung eine Garantie?", answer: "Nein. Die Prüfung ist technisch. Sie bestätigt nicht die inhaltliche Richtigkeit oder die steuerliche Behandlung und ersetzt keine Steuer- oder Rechtsberatung." },
+        ],
+        relatedToolIds: ["e-rechnung-viewer", "e-rechnungspflicht-check", "leitweg-id-pruefen"],
     },
     {
         id: "e-rechnungspflicht-check",
@@ -148,6 +226,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
                     "Mit Rechly erstellen Sie XRechnung und ZUGFeRD kostenlos. Dieser Check ist eine allgemeine Information und keine Steuer- oder Rechtsberatung.",
                 ],
                 links: [
+                    { href: "/tools/e-rechnung-validator", label: "E-Rechnung kostenlos prüfen (KoSIT & Mustang)" },
                     { href: "/tools/e-rechnung-viewer", label: "E-Rechnung im Browser ansehen" },
                     { href: "/lexikon/e-rechnung-pflicht", label: "Lexikon: E-Rechnungspflicht im Detail" },
                     { href: "/e-rechnung-software", label: "E-Rechnungen mit Rechly erstellen" },
@@ -176,7 +255,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             { question: "Muss ich schon jetzt E-Rechnungen empfangen können?", answer: "Ja. Seit dem 1. Januar 2025 muss jedes inländische Unternehmen E-Rechnungen empfangen können. Dafür genügt ein E-Mail-Postfach." },
             { question: "Werden meine Angaben gespeichert?", answer: "Nein. Der Check rechnet nur in Ihrem Browser. Ihre Angaben werden nicht an Rechly übertragen und nicht gespeichert." },
         ],
-        relatedToolIds: ["e-rechnung-viewer", "kleinunternehmer-rechner", "rechnungsgenerator"],
+        relatedToolIds: ["e-rechnung-validator", "e-rechnung-viewer", "kleinunternehmer-rechner"],
     },
     {
         id: "girocode-generator",
@@ -288,6 +367,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     {
         id: "ust-idnr-pruefen",
         slug: "ust-idnr-pruefen",
+        processing: "server",
         path: "/tools/ust-idnr-pruefen",
         title: "USt-IdNr. prüfen (VIES) – kostenloser EU-Prüfer mit Nachweis",
         shortTitle: "USt-IdNr. Prüfer (VIES)",

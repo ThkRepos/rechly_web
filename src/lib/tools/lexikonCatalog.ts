@@ -223,7 +223,7 @@ export const LEXIKON_CATALOG: LexikonEntry[] = [
             },
         ],
         keywords: ["E-Rechnungspflicht 2025", "E-Rechnung Übergangsfristen 2027 2028", "Wachstumschancengesetz E-Rechnung"],
-        relatedToolSlugs: ["e-rechnungspflicht-check", "e-rechnung-viewer", "rechnungsgenerator", "leitweg-id-pruefen"],
+        relatedToolSlugs: ["e-rechnungspflicht-check", "e-rechnung-validator", "e-rechnung-viewer", "rechnungsgenerator", "leitweg-id-pruefen"],
         relatedVorlagenSlugs: ["it-freelancer", "beratung-consulting"],
     },
     {
@@ -768,7 +768,7 @@ export const LEXIKON_CATALOG: LexikonEntry[] = [
             },
         ],
         keywords: ["XRechnung vs ZUGFeRD Unterschied", "EN 16931 Format", "Hybride E-Rechnung PDF/A-3"],
-        relatedToolSlugs: ["e-rechnungspflicht-check", "e-rechnung-viewer", "rechnungsgenerator", "leitweg-id-pruefen"],
+        relatedToolSlugs: ["e-rechnungspflicht-check", "e-rechnung-validator", "e-rechnung-viewer", "rechnungsgenerator", "leitweg-id-pruefen"],
         relatedVorlagenSlugs: ["it-freelancer", "beratung-consulting"],
     },
     {

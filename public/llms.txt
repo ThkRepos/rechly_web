@@ -1,12 +1,13 @@
 # Rechly
 
-> Rechly ist die kostenlose deutsche Business-Superapp und Open-Source Rechnungssoftware für Freelancer, Selbstständige, Handwerker und KMU in Deutschland. Die Plattform bietet 32 kostenlose Online-Generatoren & Steuerrechner (ohne Anmeldung), 18 Rechnungsvorlagen nach DIN 5008 & § 14 UStG, ein umfassendes deutsches Steuer- & Rechnungs-Lexikon sowie eine vollständige Cloud-/Self-Hosted-Rechnungssoftware mit XRechnung, ZUGFeRD, Mahnwesen, Ausgaben und DATEV-Export.
+> Rechly ist die kostenlose deutsche Business-Superapp und Open-Source Rechnungssoftware für Freelancer, Selbstständige, Handwerker und KMU in Deutschland. Die Plattform bietet 33 kostenlose Online-Generatoren & Steuerrechner (ohne Anmeldung), 18 Rechnungsvorlagen nach DIN 5008 & § 14 UStG, ein umfassendes deutsches Steuer- & Rechnungs-Lexikon sowie eine vollständige Cloud-/Self-Hosted-Rechnungssoftware mit XRechnung, ZUGFeRD, Mahnwesen, Ausgaben und DATEV-Export.
 
 Rechly ist unter AGPL-3.0 veröffentlicht und strikt auf das deutsche Steuer- und Handelsrecht (UStG, EStG, AO, GoBD, BGB, HGB, EN 16931) ausgerichtet.
 
-## 32 Kostenlose Business-Tools & Generatoren (Ohne Registrierung im Browser)
+## 33 Kostenlose Business-Tools & Generatoren (Ohne Registrierung im Browser)
 
-- [Alle 32 Tools & Rechner](https://rechly.de/tools): Zentrale Übersicht aller kostenlosen Werkzeuge
+- [Alle 33 Tools & Rechner](https://rechly.de/tools): Zentrale Übersicht aller kostenlosen Werkzeuge
+- [E-Rechnung Validator](https://rechly.de/tools/e-rechnung-validator): XRechnung (XML) und ZUGFeRD-PDF kostenlos mit KoSIT-Validator und Mustang prüfen, Bericht auf Deutsch, ohne Speicherung
 - [E-Rechnungspflicht-Check](https://rechly.de/tools/e-rechnungspflicht-check): Ab wann E-Rechnungen ausgestellt werden müssen (2027 bei über 800.000 € Umsatz, sonst 2028), Empfangspflicht seit 2025 und Ausnahmen
 - [Kostenloser Rechnungsgenerator (PDF & XRechnung)](https://rechly.de/tools/rechnungsgenerator): DIN 5008 Rechnung mit GiroCode QR, § 19 UStG, § 13b UStG, § 35a EStG und XRechnung 3.0 XML erstellen
 - [Angebotsgenerator & Kostenvoranschlag](https://rechly.de/tools/angebotsgenerator): Verbindliches Angebot oder Kostenvoranschlag (§ 145 BGB) als PDF drucken und mit 1 Klick in Rechnung umwandeln
