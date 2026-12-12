@@ -94,7 +94,89 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             { question: "Prüft der Viewer die Gültigkeit meiner E-Rechnung?", answer: "Nein. Er liest Daten aus unterstützten XML-Strukturen. Eine vollständige Prüfung gegen XRechnung, EN 16931, KoSIT-Regeln oder PDF/A-3 findet nicht statt." },
             { question: "Werden meine Rechnungsdateien hochgeladen?", answer: "Nein. Das Einlesen erfolgt lokal im Browser. Die ausgewählte Rechnungsdatei wird durch diesen Viewer nicht an den Rechly-Server gesendet." },
         ],
-        relatedToolIds: ["ust-idnr-pruefen", "girocode-generator", "leitweg-id-pruefen"],
+        relatedToolIds: ["e-rechnungspflicht-check", "ust-idnr-pruefen", "girocode-generator", "leitweg-id-pruefen"],
+    },
+    {
+        id: "e-rechnungspflicht-check",
+        slug: "e-rechnungspflicht-check",
+        path: "/tools/e-rechnungspflicht-check",
+        title: "E-Rechnungspflicht-Check: Ab wann muss ich E-Rechnungen ausstellen?",
+        shortTitle: "E-Rechnungspflicht-Check",
+        eyebrow: "E-RECHNUNGSPFLICHT 2027 / 2028",
+        category: "Tagesgeschäft & E-Rechnung",
+        description:
+            "Prüfen Sie in 30 Sekunden, ab wann Sie E-Rechnungen ausstellen müssen: ab 1. Januar 2027 bei mehr als 800.000 € Gesamtumsatz 2026, sonst ab 1. Januar 2028. Mit Ausnahmen für Kleinunternehmer, Privatkunden und Kleinbeträge – ohne Anmeldung, nichts wird gespeichert.",
+        metaTitle: "E-Rechnungspflicht-Check 2027/2028: Bin ich betroffen?",
+        metaDescription:
+            "E-Rechnungspflicht kostenlos prüfen: Ausstellen ab 2027 (über 800.000 € Umsatz) oder 2028, Empfang seit 2025. Mit Ausnahmen für Kleinunternehmer und B2C.",
+        keywords: [
+            "E-Rechnungspflicht",
+            "E-Rechnungspflicht 2027",
+            "E-Rechnungspflicht 2028",
+            "E-Rechnung Pflicht ab wann",
+            "E-Rechnung Kleinunternehmer",
+            "E-Rechnung 800.000 Euro",
+            "E-Rechnung Übergangsfrist",
+        ],
+        badge: "Neu",
+        icon: "FileSearchOutlined",
+        lastModified: "2026-12-12",
+        guideSections: [
+            {
+                title: "Ab wann gilt die E-Rechnungspflicht?",
+                content: [
+                    "Seit dem 1. Januar 2025 müssen alle inländischen Unternehmen E-Rechnungen empfangen können. Für das Ausstellen gelten Übergangsfristen nach § 27 Abs. 38 UStG.",
+                    "Bis zum 31. Dezember 2026 dürfen alle Unternehmen weiter Papierrechnungen oder, mit Zustimmung des Empfängers, PDF-Rechnungen ausstellen. Im Jahr 2027 gilt das nur noch für Unternehmen, deren Gesamtumsatz im Vorjahr (2026) nicht mehr als 800.000 € betragen hat. Ab dem 1. Januar 2028 müssen alle Unternehmen für Leistungen an inländische Unternehmer E-Rechnungen ausstellen.",
+                ],
+                bullets: [
+                    "Seit 1. Januar 2025: E-Rechnungen empfangen können (alle Unternehmen)",
+                    "Ab 1. Januar 2027: E-Rechnungen ausstellen bei mehr als 800.000 € Gesamtumsatz 2026",
+                    "Ab 1. Januar 2028: E-Rechnungen ausstellen für alle übrigen Unternehmen",
+                ],
+            },
+            {
+                title: "Wer ist ausgenommen?",
+                content: [
+                    "Die Pflicht betrifft nur Leistungen zwischen Unternehmern, die beide im Inland ansässig sind (B2B). Rechnungen an Privatkunden und an Empfänger im Ausland sind nicht betroffen.",
+                    "Kleinunternehmer nach § 19 UStG dürfen ihre Rechnungen immer als sonstige Rechnung ausstellen (§ 34a UStDV). Empfangen können müssen sie E-Rechnungen trotzdem. Kleinbetragsrechnungen bis 250 € (§ 33 UStDV), Fahrausweise (§ 34 UStDV) und nach § 4 Nr. 8 bis 29 UStG steuerfreie Umsätze sind ebenfalls ausgenommen.",
+                ],
+            },
+            {
+                title: "Was zählt als E-Rechnung?",
+                content: [
+                    "Eine E-Rechnung ist ein strukturierter Datensatz nach der europäischen Norm EN 16931, zum Beispiel eine XRechnung (XML) oder eine ZUGFeRD-Rechnung ab Version 2.0.1 (PDF mit eingebetteter XML, nicht in den Profilen MINIMUM und BASIC-WL). Eine einfache PDF-Datei ist keine E-Rechnung.",
+                    "Mit Rechly erstellen Sie XRechnung und ZUGFeRD kostenlos. Dieser Check ist eine allgemeine Information und keine Steuer- oder Rechtsberatung.",
+                ],
+                links: [
+                    { href: "/tools/e-rechnung-viewer", label: "E-Rechnung im Browser ansehen" },
+                    { href: "/lexikon/e-rechnung-pflicht", label: "Lexikon: E-Rechnungspflicht im Detail" },
+                    { href: "/e-rechnung-software", label: "E-Rechnungen mit Rechly erstellen" },
+                ],
+            },
+            {
+                title: "Quellen (Stand: 12.12.2026)",
+                content: [
+                    "Die Grenzwerte und Stichtage in diesem Check stammen aus den folgenden Vorschriften. Die Verwaltungsauffassung steht in den BMF-Schreiben vom 15.10.2024, 15.10.2025 und 15.10.2026 zur Einführung der E-Rechnung sowie in den FAQ des Bundesfinanzministeriums.",
+                ],
+                links: [
+                    { href: "https://www.gesetze-im-internet.de/ustg_1980/__27.html", label: "§ 27 Abs. 38 UStG: Übergangsregeln und 800.000-€-Grenze" },
+                    { href: "https://www.gesetze-im-internet.de/ustg_1980/__14.html", label: "§ 14 UStG: E-Rechnung zwischen inländischen Unternehmern" },
+                    { href: "https://www.gesetze-im-internet.de/ustg_1980/__19.html", label: "§ 19 UStG: Kleinunternehmer und Gesamtumsatz" },
+                    { href: "https://www.gesetze-im-internet.de/ustdv_1980/__34a.html", label: "§ 34a UStDV: Rechnungen von Kleinunternehmern" },
+                    { href: "https://www.gesetze-im-internet.de/ustdv_1980/__33.html", label: "§ 33 UStDV: Kleinbetragsrechnungen bis 250 €" },
+                    { href: "https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html", label: "Bundesfinanzministerium: FAQ zur E-Rechnung" },
+                ],
+            },
+        ],
+        faqs: [
+            { question: "Ab wann muss ich E-Rechnungen ausstellen?", answer: "Ab dem 1. Januar 2027, wenn Ihr Gesamtumsatz im Jahr 2026 mehr als 800.000 € betragen hat. Alle anderen Unternehmen müssen ab dem 1. Januar 2028 E-Rechnungen ausstellen. Das gilt für Leistungen an Unternehmer im Inland (§ 27 Abs. 38 UStG)." },
+            { question: "Müssen Kleinunternehmer E-Rechnungen ausstellen?", answer: "Nein. Kleinunternehmer nach § 19 UStG dürfen ihre Rechnungen immer als sonstige Rechnung, also auf Papier oder als PDF, ausstellen (§ 34a UStDV). Empfangen können müssen sie E-Rechnungen aber seit dem 1. Januar 2025." },
+            { question: "Gilt die E-Rechnungspflicht auch für Rechnungen an Privatkunden?", answer: "Nein. Die Pflicht gilt nur für Leistungen an andere Unternehmer, wenn beide im Inland ansässig sind. Rechnungen an Privatkunden (B2C) sind nicht betroffen." },
+            { question: "Was gilt bei genau 800.000 € Umsatz?", answer: "Die Übergangsregel für 2027 gilt, wenn der Gesamtumsatz 2026 nicht mehr als 800.000 € betragen hat. Bei genau 800.000 € beginnt die Ausstellungspflicht also erst am 1. Januar 2028." },
+            { question: "Muss ich schon jetzt E-Rechnungen empfangen können?", answer: "Ja. Seit dem 1. Januar 2025 muss jedes inländische Unternehmen E-Rechnungen empfangen können. Dafür genügt ein E-Mail-Postfach." },
+            { question: "Werden meine Angaben gespeichert?", answer: "Nein. Der Check rechnet nur in Ihrem Browser. Ihre Angaben werden nicht an Rechly übertragen und nicht gespeichert." },
+        ],
+        relatedToolIds: ["e-rechnung-viewer", "kleinunternehmer-rechner", "rechnungsgenerator"],
     },
     {
         id: "girocode-generator",
@@ -440,7 +522,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
                 answer: "Ja! Die gesetzliche Pflicht zum Empfang von E-Rechnungen nach § 14 UStG gilt seit 01.01.2025 auch für Kleinunternehmer.",
             },
         ],
-        relatedToolIds: ["stundensatz-rechner", "gewerbesteuer-rechner", "impressum-generator"],
+        relatedToolIds: ["e-rechnungspflicht-check", "stundensatz-rechner", "gewerbesteuer-rechner", "impressum-generator"],
     },
     {
         id: "impressum-generator",

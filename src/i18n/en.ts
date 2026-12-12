@@ -984,6 +984,28 @@ export const en = {
         "offerDetail.offerInfo": "Offer Details",
         "offerDetail.positions": "Line Items",
 
+        // Kleinunternehmer monitor (§ 19 UStG)
+        "ku.title": "Small-business limits (§ 19 UStG)",
+        "ku.currentYear": "Turnover {year} (current year, limit €100,000 net)",
+        "ku.priorYear": "Turnover {year} (previous year, limit €25,000 net)",
+        "ku.projection": "Projection to the end of {year}: {amount}",
+        "ku.warn80Title": "80% of the €100,000 limit reached",
+        "ku.warn90Title": "90% of the €100,000 limit reached",
+        "ku.warnText": "{remaining} left until the limit. The €100,000 is a hard cap: the turnover that crosses it is already subject to VAT.",
+        "ku.projectionTitle": "Projection is above €100,000",
+        "ku.projectionText": "At the current pace you will reach about {amount} by year end. Plan the switch to regular VAT in time with your tax advisor.",
+        "ku.exceededTitle": "€100,000 limit exceeded",
+        "ku.exceededText": "The small-business rule ends with the turnover that crossed the limit. From there you must charge VAT. Please check with your tax advisor and switch to regular VAT in the settings.",
+        "ku.priorExceededTitle": "Previous-year limit of €25,000 exceeded",
+        "ku.priorExceededText": "Your turnover last year was above €25,000, so the small-business rule no longer applies this year. Please check with your tax advisor.",
+        "ku.basis": "Calculated from your issued invoices in Rechly by invoice date (without drafts and cancelled invoices). Legally the turnover actually received counts (§ 19 (2) UStG); turnover outside Rechly is missing here. In the founding year the limit is €25,000. Not tax advice.",
+        "ku.calculatorLink": "Open the small-business calculator",
+        "ku.confirmTitle": "This invoice crosses the €100,000 limit",
+        "ku.confirmText": "With this invoice your {year} turnover is {after}. The small-business rule ends with the turnover that crosses the limit: this invoice is already subject to VAT. Please check with your tax advisor first.",
+        "ku.confirmAlreadyText": "Your {year} turnover is already above €100,000. Invoices without VAT are then no longer allowed. Please check with your tax advisor first.",
+        "ku.confirmProceed": "Continue anyway",
+        "ku.confirmCancel": "Cancel",
+
         // Custom VAT rate
         "vat.customOption": "Other rate …",
         "vat.customTitle": "Other VAT rate",

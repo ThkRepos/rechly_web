@@ -687,7 +687,7 @@ export const PLATFORM_GUIDES: HelpGuide[] = [
         title: "Kostenlose Tools, Vorlagen und Lexikon",
         category: "Arbeitsalltag",
         minutes: 7,
-        description: "Die 31 Browser-Tools, Rechnungsvorlagen und das Steuer-Lexikon sinnvoll nutzen, Ergebnisse prüfen und in den Rechly-Arbeitsablauf übernehmen.",
+        description: "Die 32 Browser-Tools, Rechnungsvorlagen und das Steuer-Lexikon sinnvoll nutzen, Ergebnisse prüfen und in den Rechly-Arbeitsablauf übernehmen.",
         sections: [
             {
                 id: "tool-finden",

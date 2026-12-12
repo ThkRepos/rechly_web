@@ -20,6 +20,7 @@ import DashboardInsights from "@/components/dashboard/DashboardInsights";
 import InvoiceStatusBadge from "@/components/dashboard/InvoiceStatusBadge";
 import InvoiceSummaryTiles from "@/components/dashboard/InvoiceSummaryTiles";
 import McpAnnouncement from "@/components/dashboard/McpAnnouncement";
+import SmallBusinessMonitorCard from "@/components/dashboard/SmallBusinessMonitorCard";
 import TermineAnnouncement from "@/components/dashboard/TermineAnnouncement";
 
 /** Insights need some history before their numbers mean anything. */
@@ -224,6 +225,8 @@ export default function DashboardPage() {
             ) : (
                 <InvoiceSummaryTiles summary={summary} onSelect={(key) => router.push(`/dashboard/invoices?status=${key}`)} />
             )}
+
+            {company?.is_small_business && <SmallBusinessMonitorCard />}
 
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
                 {invoices.length > 0 && (

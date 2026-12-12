@@ -996,6 +996,28 @@ export const de = {
         "offerDetail.offerInfo": "Angebotsdaten",
         "offerDetail.positions": "Positionen",
 
+        // Kleinunternehmer monitor (§ 19 UStG)
+        "ku.title": "Kleinunternehmer-Grenzen (§ 19 UStG)",
+        "ku.currentYear": "Umsatz {year} (laufendes Jahr, Grenze 100.000 € netto)",
+        "ku.priorYear": "Umsatz {year} (Vorjahr, Grenze 25.000 € netto)",
+        "ku.projection": "Hochrechnung bis Ende {year}: {amount}",
+        "ku.warn80Title": "80 % der 100.000-€-Grenze erreicht",
+        "ku.warn90Title": "90 % der 100.000-€-Grenze erreicht",
+        "ku.warnText": "Bis zur Grenze bleiben noch {remaining}. Die 100.000 € sind eine feste Obergrenze: Schon der Umsatz, mit dem du sie überschreitest, ist umsatzsteuerpflichtig.",
+        "ku.projectionTitle": "Hochrechnung liegt über 100.000 €",
+        "ku.projectionText": "Bei gleichbleibendem Umsatz erreichst du zum Jahresende etwa {amount}. Plane den Wechsel zur Regelbesteuerung rechtzeitig mit deiner Steuerberatung.",
+        "ku.exceededTitle": "100.000-€-Grenze überschritten",
+        "ku.exceededText": "Die Kleinunternehmerregelung endet mit dem Umsatz, der die Grenze überschritten hat. Ab dort musst du Umsatzsteuer ausweisen. Bitte kläre das mit deiner Steuerberatung und stelle in den Einstellungen auf Regelbesteuerung um.",
+        "ku.priorExceededTitle": "Vorjahresgrenze von 25.000 € überschritten",
+        "ku.priorExceededText": "Dein Umsatz im Vorjahr lag über 25.000 €. Damit gilt die Kleinunternehmerregelung in diesem Jahr nicht mehr. Bitte kläre das mit deiner Steuerberatung.",
+        "ku.basis": "Berechnet aus deinen gestellten Rechnungen in Rechly nach Rechnungsdatum (ohne Entwürfe und Stornos). Rechtlich zählt der vereinnahmte Gesamtumsatz nach § 19 Abs. 2 UStG; Umsätze außerhalb von Rechly fehlen hier. Im Gründungsjahr gilt eine Grenze von 25.000 €. Keine Steuerberatung.",
+        "ku.calculatorLink": "Kleinunternehmer-Rechner öffnen",
+        "ku.confirmTitle": "Diese Rechnung überschreitet die 100.000-€-Grenze",
+        "ku.confirmText": "Mit dieser Rechnung liegt dein Umsatz {year} bei {after}. Die Kleinunternehmerregelung endet mit dem Umsatz, der die Grenze überschreitet: Diese Rechnung ist bereits umsatzsteuerpflichtig. Bitte kläre das vorher mit deiner Steuerberatung.",
+        "ku.confirmAlreadyText": "Dein Umsatz {year} liegt bereits über 100.000 €. Rechnungen ohne Umsatzsteuer sind dann nicht mehr zulässig. Bitte kläre das vorher mit deiner Steuerberatung.",
+        "ku.confirmProceed": "Trotzdem fortfahren",
+        "ku.confirmCancel": "Abbrechen",
+
         // Custom VAT rate
         "vat.customOption": "Anderer Satz …",
         "vat.customTitle": "Anderer Steuersatz",

@@ -30,6 +30,7 @@ const loading = () => <ToolSkeleton />;
 // the server, so SSR stays enabled (no ssr: false).
 const TOOL_COMPONENTS = {
     "e-rechnung-viewer": dynamic(() => import("./ERechnungViewer"), { loading }),
+    "e-rechnungspflicht-check": dynamic(() => import("./ERechnungPflichtCheck"), { loading }),
     "girocode-generator": dynamic(() => import("./GiroCodeGenerator"), { loading }),
     "verzugszinsen-rechner": dynamic(() => import("./VerzugszinsenRechner"), { loading }),
     "ust-idnr-pruefen": dynamic(() => import("./VatIdChecker"), { loading }),

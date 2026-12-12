@@ -197,6 +197,8 @@ export interface StatusPreview {
     currentStatus: InvoiceStatus;
     requestedStatus: InvoiceStatus;
     totalGross: number;
+    /** § 19 UStG: set when issuing this draft crosses the 100.000 € cap. */
+    warning?: string;
 }
 
 async function loadOwnedInvoice(db: Databases, userId: string, invoiceId: string) {
@@ -237,6 +239,21 @@ export async function setInvoiceStatus(
         requestedStatus: requested,
         totalGross: roundCurrency(Number(doc.totalGross ?? 0)),
     };
+    // § 19 UStG: tell the assistant (and so the user) before a draft is
+    // issued that takes the year's turnover above the 100.000 € cap.
+    if (current === "draft" && requested !== "cancelled") {
+        try {
+            const { loadSmallBusinessReport } = await import("@/lib/server/smallBusinessMonitor");
+            const { crossing } = await loadSmallBusinessReport(db, userId, { invoiceId });
+            if (crossing?.crosses || crossing?.alreadyExceeded) {
+                preview.warning = crossing.alreadyExceeded
+                    ? `Achtung (§ 19 UStG): Der Umsatz ${crossing.year} liegt bereits über 100.000 €. Rechnungen ohne Umsatzsteuer sind dann nicht mehr zulässig. Bitte vorher mit der Steuerberatung klären.`
+                    : `Achtung (§ 19 UStG): Mit dieser Rechnung steigt der Umsatz ${crossing.year} auf ${crossing.after.toFixed(2)} € und überschreitet die 100.000-€-Grenze. Diese Rechnung ist bereits umsatzsteuerpflichtig. Bitte vorher mit der Steuerberatung klären.`;
+            }
+        } catch {
+            // A failed check must not block the status change.
+        }
+    }
     if (!confirm) return { ...preview, applied: false };
     await db.updateDocument(DATABASE_ID, COLLECTIONS.INVOICES, invoiceId, {
         status: requested,

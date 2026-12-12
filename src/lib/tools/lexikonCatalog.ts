@@ -223,7 +223,7 @@ export const LEXIKON_CATALOG: LexikonEntry[] = [
             },
         ],
         keywords: ["E-Rechnungspflicht 2025", "E-Rechnung Übergangsfristen 2027 2028", "Wachstumschancengesetz E-Rechnung"],
-        relatedToolSlugs: ["e-rechnung-viewer", "rechnungsgenerator", "leitweg-id-pruefen"],
+        relatedToolSlugs: ["e-rechnungspflicht-check", "e-rechnung-viewer", "rechnungsgenerator", "leitweg-id-pruefen"],
         relatedVorlagenSlugs: ["it-freelancer", "beratung-consulting"],
     },
     {
@@ -265,7 +265,7 @@ export const LEXIKON_CATALOG: LexikonEntry[] = [
             },
         ],
         keywords: ["Kleinunternehmerregelung 2027", "§ 19 UStG 25000 Euro", "Kleinunternehmer Grenze 100000"],
-        relatedToolSlugs: ["kleinunternehmer-rechner", "rechnungsgenerator", "euer-rechner"],
+        relatedToolSlugs: ["kleinunternehmer-rechner", "e-rechnungspflicht-check", "rechnungsgenerator", "euer-rechner"],
         relatedVorlagenSlugs: ["kleinunternehmer", "dozent-nachhilfe"],
     },
     {
@@ -768,7 +768,7 @@ export const LEXIKON_CATALOG: LexikonEntry[] = [
             },
         ],
         keywords: ["XRechnung vs ZUGFeRD Unterschied", "EN 16931 Format", "Hybride E-Rechnung PDF/A-3"],
-        relatedToolSlugs: ["e-rechnung-viewer", "rechnungsgenerator", "leitweg-id-pruefen"],
+        relatedToolSlugs: ["e-rechnungspflicht-check", "e-rechnung-viewer", "rechnungsgenerator", "leitweg-id-pruefen"],
         relatedVorlagenSlugs: ["it-freelancer", "beratung-consulting"],
     },
     {
