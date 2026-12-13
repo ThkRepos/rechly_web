@@ -706,6 +706,8 @@ export const en = {
 
         // Invoice detail page
         "invoiceDetail.notFound": "Invoice not found",
+        "invoiceDetail.backToList": "Back to invoices",
+        "invoiceDetail.notFoundText": "This invoice does not exist or belongs to another account.",
         "invoiceDetail.reminderCreated": "Payment reminder created",
         "invoiceDetail.reminderError": "Could not create AI payment reminder",
         "invoiceDetail.draftCopied": "Draft copied",
@@ -1187,6 +1189,8 @@ export const en = {
         "advisor.clients.title": "Client accounts",
         "advisor.clients.subtitle": "Read-only access to the accounts that invited you as their tax adviser.",
         "advisor.clients.readOnly": "Read-only",
+        "advisor.clients.signedOutText": "Your sign-in has expired, or the access was ended. An account without a password is deleted once no access is left; you then need a new invitation.",
+        "advisor.clients.signedOutTitle": "You are no longer signed in",
         "advisor.clients.ownAccountNote": "Only the “Client accounts” area shows your clients’ data, and only read-only. Every other menu item belongs to your own, separate Rechly account: nothing you create or change there ever reaches your clients.",
         "advisor.clients.emptyTitle": "No client access",
         "advisor.clients.emptyText": "As soon as a Rechly account invites you as its tax adviser and you accept, it appears here.",
@@ -1318,7 +1322,7 @@ export const en = {
         "advisor.accept.done": "The invitation is accepted.",
         "advisor.accept.toClients": "Go to client accounts",
         "advisor.accept.expired": "This invitation has expired. Please ask for a new one.",
-        "advisor.accept.invalid": "This invitation is not valid.",
+        "advisor.accept.invalid": "This link is invalid or has already been used. If you have already accepted the invitation, just sign in.",
         "advisor.accept.failed": "The invitation could not be accepted. Please try again later.",
         "advisor.accept.login": "Log in",
 

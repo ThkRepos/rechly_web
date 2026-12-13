@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import EmptyState from "@/components/dashboard/EmptyState";
-import { PackageDownloadError, downloadErrorKey, downloadPackage, monthBounds, previousMonth } from "@/components/advisor/PackageCard";
+import { PackageDownloadError, downloadErrorKey, downloadPackage, monthBounds } from "@/components/advisor/PackageCard";
+import { currentMonth } from "@/lib/advisorPackageRange";
 import { KeepAccessBanner, RequestAccessCard, UseOwnBookkeeping, type AdviserMe } from "@/components/advisor/AdviserTools";
 import { InboxRequestError, STATUS_BADGE, formatDay, formatMoney, inboxRequest, type InboxItem } from "@/components/inbox/inboxUi";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -50,9 +51,10 @@ export default function AdvisorClientsPage() {
     const locale = language === "de" ? "de-DE" : "en-GB";
     const [clients, setClients] = useState<AdvisorClient[] | null>(null);
     const [me, setMe] = useState<AdviserMe>({ advisorOnly: false, hasPassword: true });
-    const [clientsError, setClientsError] = useState(false);
+    const [clientsError, setClientsError] = useState<false | "failed" | "signedOut">(false);
     const [chosen, setChosen] = useState("");
-    const [month, setMonth] = useState(previousMonth);
+    // The current month: that is where recent invoices and receipts are.
+    const [month, setMonth] = useState(currentMonth);
     const [tab, setTab] = useState<Tab>("overview");
     const [loaded, setLoaded] = useState<Loaded | null>(null);
     const [packaging, setPackaging] = useState(false);
@@ -84,7 +86,7 @@ export default function AdvisorClientsPage() {
                 if (data.me) setMe(data.me);
                 setClientsError(false);
             },
-            () => active && setClientsError(true),
+            (error) => active && setClientsError(error instanceof InboxRequestError && error.status === 401 ? "signedOut" : "failed"),
         );
         return () => {
             active = false;
@@ -143,6 +145,17 @@ export default function AdvisorClientsPage() {
         }
     };
 
+    if (clientsError === "signedOut") {
+        // A removed access deletes an account without a password, which also ends its session.
+        return (
+            <Card>
+                <CardContent className="flex flex-col items-center gap-3">
+                    <EmptyState icon={FileWarning} title={t("advisor.clients.signedOutTitle")} text={t("advisor.clients.signedOutText")} />
+                    <Button asChild><a href="/login?next=/dashboard/mandanten">{t("advisor.accept.login")}</a></Button>
+                </CardContent>
+            </Card>
+        );
+    }
     if (clientsError) return <Card><CardContent><EmptyState icon={FileWarning} title={t("advisor.clients.loadError")} /></CardContent></Card>;
     if (clients === null) return <p className="py-10 text-center text-muted-foreground"><Loader2 className="mr-2 inline size-4 animate-spin" />…</p>;
     // Shown above and below the client view, and on their own when there is no client yet.
@@ -164,6 +177,11 @@ export default function AdvisorClientsPage() {
     }
 
     const rows = current?.data?.rows ?? [];
+    const categoryLabel = (category: unknown) => {
+        const key = `expenses.category.${String(category)}`;
+        const label = t(key);
+        return label === key ? text(category) : label;
+    };
     const statusLabel = (status: unknown) =>
         ["draft", "sent", "paid", "cancelled"].includes(String(status)) ? t(`advisor.clients.status.${String(status)}`) : text(status);
 
@@ -277,7 +295,7 @@ export default function AdvisorClientsPage() {
         content = table(
             [c("date"), c("vendor"), c("category"), c("net"), c("gross"), c("file")],
             rows.map((row) => [
-                formatDay(String(row.date ?? ""), locale), text(row.vendor), text(row.category), money(row.amount_net), money(row.amount_gross),
+                formatDay(String(row.date ?? ""), locale), text(row.vendor), categoryLabel(row.category), money(row.amount_net), money(row.amount_gross),
                 row.has_receipt ? fileLink(fileUrl("receipt", row.id), t("advisor.clients.receipt")) : "–",
             ]),
             [3, 4],

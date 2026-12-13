@@ -717,6 +717,8 @@ export const de = {
 
         // Invoice detail page
         "invoiceDetail.notFound": "Rechnung nicht gefunden",
+        "invoiceDetail.backToList": "Zu den Rechnungen",
+        "invoiceDetail.notFoundText": "Diese Rechnung gibt es nicht, oder sie gehört zu einem anderen Konto.",
         "invoiceDetail.reminderCreated": "Zahlungserinnerung erstellt",
         "invoiceDetail.reminderError": "KI-Zahlungserinnerung konnte nicht erstellt werden",
         "invoiceDetail.draftCopied": "Entwurf kopiert",
@@ -1199,6 +1201,8 @@ export const de = {
         "advisor.clients.title": "Mandanten",
         "advisor.clients.subtitle": "Lesender Zugriff auf die Konten, die dich als Steuerberatung eingeladen haben.",
         "advisor.clients.readOnly": "Nur Lesezugriff",
+        "advisor.clients.signedOutText": "Deine Anmeldung ist abgelaufen, oder der Zugriff wurde beendet. Ein Konto ohne Passwort wird gelöscht, sobald kein Zugriff mehr besteht; dann brauchst du eine neue Einladung.",
+        "advisor.clients.signedOutTitle": "Du bist nicht mehr angemeldet",
         "advisor.clients.ownAccountNote": "Nur der Bereich „Mandanten“ zeigt Daten deiner Mandanten, und nur lesend. Alle anderen Menüpunkte gehören zu deinem eigenen, getrennten Rechly-Konto: Was du dort anlegst oder änderst, erreicht deine Mandanten nie.",
         "advisor.clients.emptyTitle": "Kein Mandantenzugriff",
         "advisor.clients.emptyText": "Sobald dich ein Rechly-Konto als Steuerberatung einlädt und du die Einladung annimmst, erscheint es hier.",
@@ -1330,7 +1334,7 @@ export const de = {
         "advisor.accept.done": "Die Einladung ist angenommen.",
         "advisor.accept.toClients": "Zu den Mandanten",
         "advisor.accept.expired": "Diese Einladung ist abgelaufen. Bitte um eine neue Einladung bitten.",
-        "advisor.accept.invalid": "Diese Einladung ist ungültig.",
+        "advisor.accept.invalid": "Dieser Link ist ungültig oder wurde schon verwendet. Wenn du die Einladung bereits angenommen hast, melde dich einfach an.",
         "advisor.accept.failed": "Die Einladung konnte nicht angenommen werden. Bitte später erneut versuchen.",
         "advisor.accept.login": "Anmelden",
 

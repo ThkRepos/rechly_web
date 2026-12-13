@@ -87,6 +87,9 @@ function Invitation() {
             <>
                 <XCircle className="size-11 text-red-600" aria-hidden />
                 <p role="alert">{t(problem === "expired" ? "advisor.accept.expired" : problem === "invalid" ? "advisor.accept.invalid" : "advisor.accept.failed")}</p>
+                {problem === "invalid" && (
+                    <Button asChild className="w-full"><Link href="/login?next=/dashboard/mandanten">{t("advisor.accept.login")}</Link></Button>
+                )}
             </>
         );
     } else if (done) {

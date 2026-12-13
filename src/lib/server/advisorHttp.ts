@@ -29,7 +29,7 @@ async function signedInUser(): Promise<SignedInUser | null> {
 const notFound = () => advisorJson({ error: "not_found" }, 404);
 const notSetUp = () =>
     advisorJson({ error: "not_set_up", message: "Der Steuerberater-Zugriff ist auf diesem Server noch nicht eingerichtet." }, 503);
-const unauthenticated = () => advisorJson({ error: "Not authenticated" }, 401);
+const unauthenticated = () => advisorJson({ error: "Not authenticated", message: "Bitte melde dich an. Deine Anmeldung ist abgelaufen oder der Zugriff wurde beendet." }, 401);
 
 /** Server key, Appwrite Users, Resend. Null in the desktop app or without a server key. */
 async function serverDeps(): Promise<(AdvisorDeps & { admin: Awaited<ReturnType<typeof createAdminClient>> }) | null> {

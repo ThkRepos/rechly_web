@@ -8,6 +8,6 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
     const deps = await advisorFlowContext();
     if (deps instanceof Response) return deps;
-    if (!deps.signedIn) return advisorJson({ error: "Not authenticated" }, 401);
+    if (!deps.signedIn) return advisorJson({ error: "Not authenticated", message: "Bitte melde dich an." }, 401);
     return handleAdvisorAccount(await request.json().catch(() => null), { accounts: deps.accounts, userId: deps.signedIn.id, signIn: deps.signIn });
 }

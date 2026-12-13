@@ -379,7 +379,15 @@ export default function InvoiceDetailPage() {
     }
 
     if (!invoice) {
-        return null;
+        return (
+            <Card>
+                <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+                    <p className="font-medium">{t("invoiceDetail.notFound")}</p>
+                    <p className="text-sm text-muted-foreground">{t("invoiceDetail.notFoundText")}</p>
+                    <Button variant="outline" onClick={() => router.push("/dashboard/invoices")}>{t("invoiceDetail.backToList")}</Button>
+                </CardContent>
+            </Card>
+        );
     }
 
     const overdueDays = daysOverdue(invoice);

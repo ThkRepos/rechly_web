@@ -291,7 +291,7 @@ const REQUEST_SENT = {
 
 /** POST /api/advisor/requests { email, firmName? } — ask an account owner for read access. */
 export async function handleAdvisorRequest(body: unknown, ip: string, deps: AdvisorFlowDeps): Promise<Response> {
-    if (!deps.signedIn) return advisorJson({ error: "Not authenticated" }, 401);
+    if (!deps.signedIn) return advisorJson({ error: "Not authenticated", message: "Bitte melde dich an." }, 401);
     const blocked =
         limited(`advisor-request:${deps.signedIn.id}`, 5, 60 * 60_000) ?? limited(`advisor-request-ip:${ip}`, 10, 60 * 60_000);
     if (blocked) return blocked;

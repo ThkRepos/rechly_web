@@ -6,6 +6,11 @@
 /** Longest period for one package, in calendar days (inclusive). */
 export const PACKAGE_MAX_DAYS = 366;
 
+/** "YYYY-MM" of today. */
+export function currentMonth(today = new Date()): string {
+    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+}
+
 /** "YYYY-MM" of the month before today: the usual month to hand over. */
 export function previousMonth(today = new Date()): string {
     const date = new Date(today.getFullYear(), today.getMonth() - 1, 1);

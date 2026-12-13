@@ -51,7 +51,8 @@ const addDays = (day: string, days: number) => {
 export function untilValue(choice: UntilChoice, date: string): string | null | undefined {
     if (choice === "none") return null;
     if (choice === "date") return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined;
-    return addDays(germanToday(), Number(choice) - 1);
+    // "7 Tage" from today: the access ends after the seventh day from now.
+    return addDays(germanToday(), Number(choice));
 }
 
 function UntilPicker({ id, choice, date, onChoice, onDate }: { id: string; choice: UntilChoice; date: string; onChoice: (value: UntilChoice) => void; onDate: (value: string) => void }) {
@@ -155,8 +156,9 @@ export default function AccessCard() {
     };
 
     const openEdit = (adviser: AdvisorView, approve: boolean) => {
-        setEditChoice(adviser.accessUntil ? "date" : "none");
-        setEditDate(adviser.accessUntil ?? "");
+        // A request comes from the adviser: time-limited unless the owner decides otherwise.
+        setEditChoice(approve ? "30" : adviser.accessUntil ? "date" : "none");
+        setEditDate(approve ? "" : (adviser.accessUntil ?? ""));
         setToEdit({ adviser, approve });
     };
     const editUntil = untilValue(editChoice, editDate);
@@ -176,6 +178,12 @@ export default function AccessCard() {
     };
 
     const day = (value: string | null) => (value ? formatDay(value, locale) : "–");
+    const periodLabel = (choice: UntilChoice, until: string | null | undefined) =>
+        choice === "none"
+            ? t("advisor.access.untilNone")
+            : choice === "date"
+              ? until ? t("advisor.access.untilShort").replace("{0}", day(until)) : "…"
+              : t(choice === "7" ? "advisor.access.until.days7" : "advisor.access.until.days30");
     const untilText = (adviser: AdvisorView) =>
         adviser.accessUntil ? t("advisor.access.untilShort").replace("{0}", day(adviser.accessUntil)) : t("advisor.access.untilNone");
     const detail = (adviser: AdvisorView) => {
@@ -332,7 +340,7 @@ export default function AccessCard() {
                             }}
                         >
                             {saving && <Loader2 className="animate-spin" />}
-                            {t(toEdit?.approve ? "advisor.access.approve" : "advisor.access.save")}
+                            {toEdit?.approve ? `${t("advisor.access.approve")} (${periodLabel(editChoice, editUntil)})` : t("advisor.access.save")}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
