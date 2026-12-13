@@ -34,6 +34,34 @@ Then set this in the environment of the Rechly web app and restart it:
 EINVOICE_VALIDATOR_URL=http://rechly-validator:8080
 ```
 
+The web app must be able to reach the container under that name. The compose
+file puts the validator on its own network `rechly-validator`; attach the web
+container to it as well.
+
+### Web app started by Coolify or a similar platform
+
+Such a platform creates a new web container on every deploy, on a network of
+its own (Coolify: `coolify`), so attaching the web container by hand does not
+last. Let the validator join that network instead:
+
+```bash
+docker compose -f deploy/validator/docker-compose.yml -f deploy/validator/docker-compose.shared-network.yml up -d --build
+```
+
+For a network with another name, put `RECHLY_APP_NETWORK=<name>` in front of
+the command. Check from inside the web container:
+
+```bash
+docker exec <web-container> node -e "fetch('http://rechly-validator:8080/health').then(r=>r.text()).then(console.log,console.error)"
+```
+
+It must print `ok`. Trade-off of this setup: through the second network the
+validator has a route to the internet, and the other containers on that
+network can call it.
+
+The service needs about 900 MB of memory while running (limit in the compose
+file: 1800 MB).
+
 The compose file gives the container a read-only file system, a RAM-backed
 `/tmp`, a memory limit and a network without internet access. Keep it that
 way: uploaded files come from strangers.

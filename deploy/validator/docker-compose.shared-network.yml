@@ -1,0 +1,23 @@
+# Use together with docker-compose.yml when a platform starts the Rechly web
+# app and puts it on a network of its own, for example Coolify (network
+# "coolify"). The validator joins that network, so the web app reaches it as
+# http://rechly-validator:8080 and nothing has to be attached again after a
+# deploy of the web app.
+#
+#   docker compose -f deploy/validator/docker-compose.yml \
+#     -f deploy/validator/docker-compose.shared-network.yml up -d --build
+#
+# Another network name: RECHLY_APP_NETWORK=<name> in front of the command.
+#
+# Trade-off: through this second network the container has a route to the
+# internet, and the other containers on that network can call it.
+services:
+  rechly-validator:
+    networks:
+      - validator
+      - app
+
+networks:
+  app:
+    name: ${RECHLY_APP_NETWORK:-coolify}
+    external: true

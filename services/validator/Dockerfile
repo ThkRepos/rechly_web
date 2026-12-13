@@ -11,8 +11,8 @@ ARG XRECHNUNG_CONFIG_SHA256=2530cd107c414511c5d0462ec10f886910395abfca820db82e83
 ARG MUSTANG_VERSION=2.26.0
 ARG MUSTANG_SHA256=42d7868cb68264874a7b8cab4c3587b03b23ccc7cd72373da917f66758bb9736
 
+# curl and jar come with the JDK image, so the build installs no packages.
 RUN set -eu; \
-    apt-get update; apt-get install -y --no-install-recommends curl unzip; rm -rf /var/lib/apt/lists/*; \
     mkdir -p /opt/validator/kosit-config; cd /opt/validator; \
     curl -fsSL -o kosit.jar "https://github.com/itplr-kosit/validator/releases/download/v${KOSIT_VERSION}/validator-${KOSIT_VERSION}-standalone.jar"; \
     curl -fsSL -o config.zip "https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/${XRECHNUNG_CONFIG_RELEASE}/${XRECHNUNG_CONFIG}.zip"; \
@@ -20,7 +20,7 @@ RUN set -eu; \
     echo "${KOSIT_SHA256}  kosit.jar" | sha256sum -c -; \
     echo "${XRECHNUNG_CONFIG_SHA256}  config.zip" | sha256sum -c -; \
     echo "${MUSTANG_SHA256}  mustang.jar" | sha256sum -c -; \
-    unzip -q config.zip -d kosit-config; rm config.zip
+    (cd kosit-config && jar xf ../config.zip); rm config.zip
 
 WORKDIR /opt/validator
 COPY ValidatorSidecar.java ./
