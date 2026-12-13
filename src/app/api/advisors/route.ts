@@ -1,7 +1,6 @@
 import { Query } from "node-appwrite";
 import { COLLECTIONS, DATABASE_ID, createAdminClient } from "@/lib/appwrite-server";
-import { getSiteUrl } from "@/lib/env";
-import { ADVISOR_INVITE_TTL_DAYS, ADVISOR_MAX_PER_OWNER, inviteAdvisor, listAdvisors } from "@/lib/server/advisorAccess";
+import { ADVISOR_INVITE_TTL_DAYS, ADVISOR_MAX_PER_OWNER, ADVISOR_REQUEST_TTL_DAYS, inviteAdvisor, listAdvisors } from "@/lib/server/advisorAccess";
 import { advisorErrorResponse, advisorJson } from "@/lib/server/advisorHandlers";
 import { advisorOwnerContext } from "@/lib/server/advisorHttp";
 import { rateLimit } from "@/lib/server/security";
@@ -9,7 +8,7 @@ import { rateLimit } from "@/lib/server/security";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET /api/advisors — the advisers and open invitations of the signed-in user. */
+/** GET /api/advisors — accesses, open invitations and incoming requests of the signed-in user. */
 export async function GET() {
     const context = await advisorOwnerContext();
     if (context instanceof Response) return context;
@@ -17,6 +16,7 @@ export async function GET() {
         return advisorJson({
             advisers: await listAdvisors(context.deps, context.user.id, new Date()),
             inviteTtlDays: ADVISOR_INVITE_TTL_DAYS,
+            requestTtlDays: ADVISOR_REQUEST_TTL_DAYS,
             max: ADVISOR_MAX_PER_OWNER,
         });
     } catch (error) {
@@ -24,7 +24,7 @@ export async function GET() {
     }
 }
 
-/** POST /api/advisors { email } — invite a tax adviser with read-only access. */
+/** POST /api/advisors { email, accessUntil? } — invite a tax adviser with read-only access. No account is created here. */
 export async function POST(request: Request) {
     const context = await advisorOwnerContext();
     if (context instanceof Response) return context;
@@ -36,15 +36,14 @@ export async function POST(request: Request) {
         });
     }
     try {
-        const body = (await request.json().catch(() => null)) as { email?: unknown } | null;
+        const body = (await request.json().catch(() => null)) as { email?: unknown; accessUntil?: unknown } | null;
         const { databases } = await createAdminClient();
         const company = await databases.listDocuments(DATABASE_ID, COLLECTIONS.COMPANY_INFO, [Query.equal("userId", context.user.id), Query.limit(1)]);
         const companyName = typeof company.documents[0]?.name === "string" ? company.documents[0].name.trim() : "";
         const adviser = await inviteAdvisor(
             context.deps,
-            { id: context.user.id, email: context.user.email, teamName: companyName || context.user.name || "Rechly" },
-            body?.email,
-            `${getSiteUrl()}/steuerberater/einladung`,
+            { id: context.user.id, email: context.user.email, label: companyName || context.user.name || "Ein Rechly-Konto" },
+            { email: body?.email, accessUntil: body?.accessUntil },
             new Date(),
         );
         return advisorJson({ adviser }, 201);

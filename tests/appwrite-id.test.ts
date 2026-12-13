@@ -256,7 +256,7 @@ describe("server helpers turn malformed ids away before the backend", () => {
 
     it("inbox items, adviser access and receipts", async () => {
         const inbox = await import("../src/lib/server/inbox");
-        const { requireAdvisorAccess, revokeAdvisor, acceptInvitation, AdvisorError } = await import("../src/lib/server/advisorAccess");
+        const { requireAdvisorAccess, revokeAdvisor, approveRequest, setAccessUntil, acceptInvitation, invitationInfo, AdvisorError } = await import("../src/lib/server/advisorAccess");
         const { loadReceipt, PackageError } = await import("../src/lib/server/advisorPackage");
         const inboxNotFound = (error: unknown) => error instanceof inbox.InboxError && error.status === 404;
         const advisorStatus = (status: number) => (error: unknown) => error instanceof AdvisorError && error.status === status;
@@ -264,7 +264,7 @@ describe("server helpers turn malformed ids away before the backend", () => {
         for (const bad of BAD_IDS) {
             const { backend, calls } = recorder();
             const both = { databases: backend, storage: backend } as never;
-            const deps = { databases: backend, directory: backend } as never;
+            const deps = { databases: backend, accounts: backend, mailer: backend, siteUrl: "https://example.org" } as never;
 
             await assert.rejects(inbox.getInboxItem(backend, "user-a", bad), inboxNotFound);
             await assert.rejects(inbox.downloadOriginal(both, "user-a", bad), inboxNotFound);
@@ -274,10 +274,11 @@ describe("server helpers turn malformed ids away before the backend", () => {
             await assert.rejects(requireAdvisorAccess(deps, "adviser-1", bad, now), advisorStatus(404));
             await assert.rejects(requireAdvisorAccess(deps, bad, "owner-1", now), advisorStatus(404));
             await assert.rejects(revokeAdvisor(deps, "owner-1", bad), advisorStatus(404));
-            for (const field of ["teamId", "membershipId", "userId"]) {
-                const link = { teamId: "team-1", membershipId: "member-1", userId: "adviser-1", secret: "secret", [field]: bad };
-                await assert.rejects(acceptInvitation(deps, link, now), advisorStatus(400), field);
-            }
+            await assert.rejects(approveRequest(deps, "owner-1", bad, null, now), advisorStatus(404));
+            await assert.rejects(setAccessUntil(deps, "owner-1", bad, null, now), advisorStatus(404));
+            // Invitation tokens have their own format; anything else is refused before a lookup.
+            await assert.rejects(acceptInvitation(deps, { token: bad, acceptTerms: true }, null, now), advisorStatus(400));
+            await assert.rejects(invitationInfo(deps, bad, null, now), advisorStatus(400));
 
             await assert.rejects(loadReceipt(both, "user-a", { userId: "user-a", receiptFileId: bad }), PackageError);
             assert.equal(calls.length, 0, JSON.stringify(bad));

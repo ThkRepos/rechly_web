@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import EmptyState from "@/components/dashboard/EmptyState";
 import { PackageDownloadError, downloadErrorKey, downloadPackage, monthBounds, previousMonth } from "@/components/advisor/PackageCard";
+import { KeepAccessBanner, RequestAccessCard, UseOwnBookkeeping, type AdviserMe } from "@/components/advisor/AdviserTools";
 import { InboxRequestError, STATUS_BADGE, formatDay, formatMoney, inboxRequest, type InboxItem } from "@/components/inbox/inboxUi";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { AdvisorClient } from "@/lib/server/advisorAccess";
@@ -48,6 +49,7 @@ export default function AdvisorClientsPage() {
     const { t, language } = useLanguage();
     const locale = language === "de" ? "de-DE" : "en-GB";
     const [clients, setClients] = useState<AdvisorClient[] | null>(null);
+    const [me, setMe] = useState<AdviserMe>({ advisorOnly: false, hasPassword: true });
     const [clientsError, setClientsError] = useState(false);
     const [chosen, setChosen] = useState("");
     const [month, setMonth] = useState(previousMonth);
@@ -75,10 +77,11 @@ export default function AdvisorClientsPage() {
 
     useEffect(() => {
         let active = true;
-        inboxRequest<{ clients: AdvisorClient[] }>("/api/advisor/clients").then(
+        inboxRequest<{ clients: AdvisorClient[]; me?: AdviserMe }>("/api/advisor/clients").then(
             (data) => {
                 if (!active) return;
                 setClients(data.clients);
+                if (data.me) setMe(data.me);
                 setClientsError(false);
             },
             () => active && setClientsError(true),
@@ -142,8 +145,22 @@ export default function AdvisorClientsPage() {
 
     if (clientsError) return <Card><CardContent><EmptyState icon={FileWarning} title={t("advisor.clients.loadError")} /></CardContent></Card>;
     if (clients === null) return <p className="py-10 text-center text-muted-foreground"><Loader2 className="mr-2 inline size-4 animate-spin" />…</p>;
+    // Shown above and below the client view, and on their own when there is no client yet.
+    const accountTools = !me.hasPassword && <KeepAccessBanner onDone={() => setMe((value) => ({ ...value, hasPassword: true }))} />;
+    const footer = (
+        <>
+            <RequestAccessCard />
+            {me.advisorOnly && <UseOwnBookkeeping />}
+        </>
+    );
     if (clients.length === 0) {
-        return <Card><CardContent><EmptyState icon={Users} title={t("advisor.clients.emptyTitle")} text={t("advisor.clients.emptyText")} /></CardContent></Card>;
+        return (
+            <div className="flex flex-col gap-4">
+                {accountTools}
+                <Card><CardContent><EmptyState icon={Users} title={t("advisor.clients.emptyTitle")} text={t("advisor.clients.emptyText")} /></CardContent></Card>
+                {footer}
+            </div>
+        );
     }
 
     const rows = current?.data?.rows ?? [];
@@ -285,7 +302,8 @@ export default function AdvisorClientsPage() {
     return (
         <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">{t("advisor.clients.subtitle")}</p>
-            <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">{t("advisor.clients.ownAccountNote")}</p>
+            {accountTools}
+            {!me.advisorOnly && <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">{t("advisor.clients.ownAccountNote")}</p>}
             <div className="flex flex-wrap items-end gap-3">
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="adviser-client">{t("advisor.clients.select")}</Label>
@@ -305,6 +323,10 @@ export default function AdvisorClientsPage() {
                     {packaging ? t("advisor.package.building") : t("advisor.package.download")}
                 </Button>
                 <Badge variant="outline" className="mb-2 gap-1"><Eye className="size-3.5" aria-hidden />{t("advisor.clients.readOnly")}</Badge>
+                {(() => {
+                    const until = clients.find((client) => client.ownerId === ownerId)?.accessUntil;
+                    return until ? <span className="mb-2 text-xs text-muted-foreground">{t("advisor.clients.accessUntil").replace("{0}", formatDay(until, locale))}</span> : null;
+                })()}
             </div>
 
             <Tabs value={tab} onValueChange={(value) => setTab(TABS.includes(value as Tab) ? (value as Tab) : "overview")}>
@@ -319,6 +341,7 @@ export default function AdvisorClientsPage() {
             {current?.data?.limit !== undefined && rows.length >= current.data.limit && (
                 <p className="text-xs text-muted-foreground">{t("advisor.clients.limitNote").replace("{0}", String(current.data.limit))}</p>
             )}
+            {footer}
         </div>
     );
 }

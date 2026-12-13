@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { type Users } from "node-appwrite";
-import { createAdminClient, createSessionClient, createTeamsClients, SESSION_COOKIE_NAME } from "@/lib/appwrite-server";
+import { createAdminClient, createSessionClient, createLegacyAdvisorTeams, SESSION_COOKIE_NAME } from "@/lib/appwrite-server";
 import { eraseAccountData } from "@/lib/server/accountDeletion";
 import { handleAccountDeletion } from "@/lib/server/accountDeletionRequest";
 import { getSiteUrl } from "@/lib/env";
@@ -30,7 +30,12 @@ export async function DELETE(request: NextRequest) {
                 };
             }
             // Not available in the desktop app or without a server key.
-            const teams = await createTeamsClients().then((clients) => clients.admin.teams, () => undefined);
+            let teams: ReturnType<typeof createLegacyAdvisorTeams> | undefined;
+            try {
+                teams = createLegacyAdvisorTeams();
+            } catch {
+                teams = undefined;
+            }
             await eraseAccountData(
                 {
                     databases: admin.databases,

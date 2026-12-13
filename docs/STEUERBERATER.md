@@ -40,60 +40,110 @@ Rules:
 
 ### How it works
 
-- The owner invites an e-mail address (`Dashboard → Steuerberater`). The
-  server creates one Appwrite team per owner and a membership with the role
-  `steuerberater`. Appwrite sends the invitation e-mail.
-- The link in the e-mail opens `/steuerberater/einladung`. The invitation is
-  accepted on a click (not on page load), within 7 days
-  (`ADVISOR_INVITE_TTL_DAYS`). After that the adviser sees
-  `Dashboard → Mandanten`.
-- The owner sees every invitation and adviser with its status (invited,
-  active, expired) and can remove each one. Removal takes effect on the next
-  request. At most 5 advisers per account.
+An access is one row in the collection `advisor_access` (owner → adviser).
+It starts in one of two ways and grants nothing until it is active.
+
+**The owner invites** (`Dashboard → Steuerberater`):
+
+- The owner enters the adviser's e-mail address and, optionally, an end
+  date. Rechly stores the invitation and sends the link itself (Resend, like
+  the booking e-mails). **No account is created at this point.** Only the
+  SHA-256 of the one-time token is stored.
+- The link opens `/steuerberater/einladung`. The page shows who invites and
+  what the access covers, and offers one of three things:
+  - no account for that address yet: create one, which needs the consent to
+    the terms of use and the privacy policy; a password is optional;
+  - an account exists: sign in first (the login page returns to the link),
+    then accept;
+  - signed in with another address: switch accounts.
+- Accepting happens on a click, never on page load (mail scanners open
+  links). The token works once and lapses after 7 days
+  (`ADVISOR_INVITE_TTL_DAYS`).
+- Without a password, the sign-in after accepting lasts for this visit only
+  (`ADVISOR_ONE_VISIT_HOURS`, 8 hours). The Mandanten page offers to set a
+  password.
+
+**The adviser asks** (`Dashboard → Mandanten`, "Zugriff bei Mandanten
+anfragen"):
+
+- A signed-in user enters a client's e-mail address. The answer is always
+  the same, whether that address has a Rechly account or not, and the
+  e-mail to the owner is sent in the background so the response time does
+  not tell either. No account is ever created by a request.
+- The owner sees the request in `Dashboard → Steuerberater` (and gets an
+  e-mail), and accepts with an optional end date or declines. Requests lapse
+  after 14 days (`ADVISOR_REQUEST_TTL_DAYS`). At most 20 open requests per
+  adviser, 5 requests per hour.
+
+**For both:**
+
+- The owner sees invitations, requests and accesses with their state, can
+  change the end date and remove any of them. Removal and the end date take
+  effect on the next request. At most 5 open invitations and accesses per
+  account. The end date is the last day of the access, counted in German
+  time.
+- Accounts created through an invitation get a small menu (only
+  "Mandanten") until the person switches the full app on for their own
+  bookkeeping.
+
+### Clean-up
+
+An account that an invitation created is deleted automatically when all of
+this is true: it has no password, no access is left as an adviser, and it
+holds no data of its own (company, invoices, clients, expenses, offers,
+products). This runs when an access is removed and in the daily job
+`POST /api/cron/advisor-cleanup`, which also deletes lapsed invitations and
+requests and expired accesses. Accounts that existed before an invitation
+are never deleted by this.
 
 ### Where the permission is enforced
 
 On the server, in one place: `requireAdvisorAccess()` in
-`src/lib/server/advisorAccess.ts`. Access needs all of this:
-
-1. a row in the `advisor_teams` collection for the owner. Only the server
-   writes this collection; it has no permissions for any client. This is the
-   trust anchor, because any Appwrite user can create teams of their own;
-2. a membership of the caller in exactly that team,
-3. with the role `steuerberater` (and not `owner`),
-4. confirmed, and confirmed within the time limit after the invitation.
+`src/lib/server/advisorAccess.ts`. Access needs a row in `advisor_access`
+with the owner's id, the caller's id, status `active` and no end date in the
+past. Only the server writes this collection; it has no permissions for any
+client.
 
 Everything else follows from the structure:
 
-- Adviser routes live under `/api/advisor/` and export `GET` only
-  (`/api/advisor/accept` is the one `POST`). Their handlers read through an
-  object that has no write methods (`readOnlyBackend()`).
+- Adviser routes that read client data live under `/api/advisor/[ownerId]/`
+  and export `GET` only. Their handlers read through an object that has no
+  write methods (`readOnlyBackend()`). The only `POST` routes under
+  `/api/advisor/` are accepting an invitation, sending a request and the
+  adviser's own password; none of them reads client data.
 - All other routes, and the MCP tools, act on the signed-in user's own data.
   There is no parameter that selects another account. An adviser who calls
   them with the owner's ids gets "not found", like any stranger.
-- Appwrite itself gives the role nothing: no document or file carries a
-  permission for the team. An adviser who talks to Appwrite directly sees
-  none of the owner's data.
+- Appwrite itself gives the adviser nothing: no document or file carries a
+  permission for them. An adviser who talks to Appwrite directly sees none
+  of the owner's data.
 - Adviser responses contain invoices, offers, expenses, incoming invoices,
   clients and reports. Of the company record only the name. No settings,
   bank details, credentials or tokens.
 
-`tests/advisor.test.ts` covers the access matrix, the content of the
-responses, and calls every mutating route of the app as an adviser with the
-owner's ids.
+`tests/advisor.test.ts` covers invitations (no account before acceptance,
+consent, one-time token, expiry, existing accounts), requests (same answer
+for every address, approval, lapse, limits), end dates, clean-up, the access
+matrix, the content of the responses, and calls every mutating route of the
+app as an adviser with the owner's ids.
 
 ### API
 
 | Route | Who | Purpose |
 | --- | --- | --- |
-| `GET /api/advisors` | owner | advisers and open invitations |
-| `POST /api/advisors` `{ email }` | owner | invite (10 per hour) |
-| `DELETE /api/advisors/[membershipId]` | owner | remove access or withdraw an invitation |
-| `POST /api/advisor/accept` | invited person | accept with the secret from the e-mail |
+| `GET /api/advisors` | owner | accesses, invitations and incoming requests |
+| `POST /api/advisors` `{ email, accessUntil? }` | owner | invite (10 per hour); creates no account |
+| `PATCH /api/advisors/[id]` `{ approve: true, accessUntil? }` or `{ accessUntil }` | owner | accept a request, change the end date |
+| `DELETE /api/advisors/[id]` | owner | remove an access, withdraw an invitation, decline a request |
+| `GET /api/advisor/invitation?token=` | link holder | what the invitation page shows |
+| `POST /api/advisor/accept` `{ token, acceptTerms?, password?, firmName? }` | link holder | accept |
+| `POST /api/advisor/requests` `{ email, firmName? }` | signed-in user | ask for access |
+| `POST /api/advisor/account` `{ password }` or `{ advisorOnly: false }` | adviser | first password, or the full app |
 | `GET /api/advisor/clients` | adviser | accounts the caller may read |
 | `GET /api/advisor/[ownerId]/data?type=…` | adviser | `overview`, `invoices`, `offers`, `expenses`, `inbox`, `clients`, `reports` |
 | `GET /api/advisor/[ownerId]/file?kind=…&id=…` | adviser | one invoice PDF, incoming original or receipt |
 | `GET /api/advisor/[ownerId]/package?from=&to=` | adviser | the package |
+| `POST /api/cron/advisor-cleanup` | operator | daily clean-up (operator secret) |
 
 ### Setup (operator)
 
@@ -103,41 +153,49 @@ owner's ids.
    node --env-file=.env.local scripts/migrate-advisor.mjs
    ```
 
-2. Give the server API key these scopes in addition: `teams.read`,
-   `teams.write`, `users.read`, `users.write`.
-3. Appwrite must be able to send e-mail (SMTP), and the site's domain must be
-   a web platform of the project, as for the password reset.
+2. The server API key needs `users.read` and `users.write` (accounts are
+   created, looked up, given a password and deleted). The Teams scopes of the
+   first version are only used to remove an old team when an account is
+   deleted.
+3. `RESEND_API_KEY` must be set: Rechly sends the invitation and request
+   e-mails itself. Sender: `ADVISOR_FROM_EMAIL`, else `RESEND_FROM_EMAIL`,
+   else `Rechly <no-reply@rechly.de>`. Without it an invitation is refused
+   with "konnte nicht per E-Mail versendet werden".
 4. Set `NEXT_PUBLIC_RECHLY_ADVISOR_ENABLED=1` and rebuild.
-5. Do the manual check below before telling users about it.
+5. Call the clean-up once a day, with the same secret as the other operator
+   jobs:
 
-### Manual check on a test instance
+   ```bash
+   curl -fsS -X POST -H "Authorization: Bearer $CLEANUP_API_SECRET" https://rechly.de/api/cron/advisor-cleanup
+   ```
 
-The Appwrite calls in `src/lib/server/advisorDirectory.ts` are not covered
-by the automated tests, which use an in-memory directory. Check once against
-a real Appwrite instance:
+6. Do the manual check below.
 
-1. Invite an address that has no Rechly account. An e-mail arrives; its link
-   points to `/steuerberater/einladung` with `teamId`, `membershipId`,
-   `userId` and `secret`.
-2. Accept. You are signed in and see the account under `Mandanten`. Invoices,
-   expenses, reports and the package can be opened.
-3. Set a password with "Passwort vergessen", sign out and in again.
-4. As the adviser, try to open `/dashboard/settings` of the owner: you see
-   your own (empty) account, never the owner's.
-5. As the owner, remove the access. The adviser's next request fails.
-6. Invite again and do not accept. After 7 days the entry shows "Abgelaufen"
-   and the link no longer works.
-7. Invite an address that already has a Rechly account and repeat step 2.
+### Manual check on a real instance
 
-`TODO(owner)`: the invitation e-mail is Appwrite's own template (English by
-default). Set a German text in the Appwrite console under Auth → Templates →
-Invite user.
+The Appwrite calls in `src/lib/server/advisorAccounts.ts` and the e-mails
+are not covered by the automated tests, which use in-memory versions.
 
-`TODO(owner)`: it is not verified here whether Appwrite expires team
-invitations on its own. Rechly enforces its own 7-day limit either way.
+1. Invite an address that has no Rechly account. In Appwrite (Auth → Users)
+   no user appears. The e-mail arrives from Rechly with a link to
+   `/steuerberater/einladung?token=…`.
+2. Open the link: "Konto anlegen und annehmen" with the consent checkbox.
+   Accept without a password. You land on Mandanten and see the account, with
+   the offer to set a password. In Appwrite the user now exists, with a
+   verified e-mail address.
+3. Close the browser, wait past 8 hours or delete the cookie: you are signed
+   out. As the owner, remove the access: the user disappears from Appwrite.
+4. Invite again, accept with a password, remove the access: the user stays.
+5. Invite an address that already has an account: the page asks to sign in
+   first, then accepts.
+6. As another account, send a request to the owner's address and to an
+   unknown address: both show the same message. The owner gets one e-mail
+   and sees the request; accept it with an end date of today, and check the
+   next day that access has ended.
+7. Run the clean-up call once and check its JSON answer.
 
 ### Account deletion
 
-Deleting the owner's account deletes the `advisor_teams` row, which ends
-every adviser's access, and removes the Appwrite team. An adviser who
-deletes their own account loses their memberships with it.
+Deleting an account deletes its `advisor_access` rows on both sides: as
+owner (every adviser loses access) and as adviser (every access to other
+accounts ends). A team left over from the first version is removed as well.

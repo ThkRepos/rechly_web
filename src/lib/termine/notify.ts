@@ -235,7 +235,7 @@ export interface MailSender {
 }
 
 /** Resend HTTP API sender. No API key → throws, jobs stay queued (never blocks booking). */
-export function resendSender(apiKey: string | undefined): MailSender {
+export function resendSender(apiKey: string | undefined, from?: string): MailSender {
     return {
         async send(msg: EmailMessage, idempotencyKey?: string) {
             if (!apiKey) throw new Error("RESEND_API_KEY is not configured");
@@ -249,6 +249,7 @@ export function resendSender(apiKey: string | undefined): MailSender {
                 signal: AbortSignal.timeout(15000),
                 body: JSON.stringify({
                     from:
+                        from ||
                         process.env.TERMINE_FROM_EMAIL ||
                         process.env.RESEND_FROM_EMAIL ||
                         "Rechly Termine <no-reply@rechly.de>",

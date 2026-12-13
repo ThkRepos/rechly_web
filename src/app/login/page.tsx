@@ -77,7 +77,7 @@ function LoginForm() {
         try {
             await login(values.email, values.password);
             toast.success(t("auth.loginSuccess"));
-            router.push("/dashboard");
+            router.push(safeNext(searchParams.get("next")));
         } catch (error: unknown) {
             toast.error(error instanceof Error ? error.message : t("auth.loginFailed"));
         } finally {
@@ -106,7 +106,7 @@ function LoginForm() {
         try {
             await loginAnonymously();
             toast.success(t("auth.guestSuccess"));
-            router.push("/dashboard");
+            router.push(safeNext(searchParams.get("next")));
         } catch (error: unknown) {
             toast.error(error instanceof Error ? error.message : t("auth.guestFailed"));
         } finally {
@@ -235,6 +235,11 @@ function LoginForm() {
             </Dialog>
         </AuthShell>
     );
+}
+
+/** Only paths inside this app (no other host, no protocol-relative URL) are followed after signing in. */
+function safeNext(value: string | null): string {
+    return value && /^\/(?!\/)[A-Za-z0-9/_\-?=&.%]*$/.test(value) && !value.includes("\\") ? value : "/dashboard";
 }
 
 export default function LoginPage() {

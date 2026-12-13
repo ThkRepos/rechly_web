@@ -151,30 +151,14 @@ async function signedInClient(): Promise<Client> {
 }
 
 /**
- * Appwrite Teams for the read-only adviser role (web only, not in the
- * desktop app). Three identities on purpose:
- * - `owner`: the signed-in user. Teams and invitations are created with it,
- *   so Appwrite makes that user the team owner and sends the invitation
- *   e-mail (a server key would add the member without their consent).
- * - `admin`: the server key, for reading and removing memberships.
- * - `guest`: no credentials, for accepting an invitation with its secret.
- * IMPORTANT: Never share these clients between requests
+ * Appwrite Teams with the server key. Only used to remove the team of the
+ * earlier adviser access (advisor_teams) when an account is deleted.
+ * Throws in the desktop app and without a server key.
  */
-export async function createTeamsClients() {
-    if (isDesktopServer()) {
-        throw new Error("Appwrite Teams are not available in the desktop app");
-    }
-    if (!APPWRITE_API_KEY) {
-        throw new Error("APPWRITE_API_KEY is not configured");
-    }
-    const bare = () => new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
-    const admin = bare().setKey(APPWRITE_API_KEY);
-    return {
-        // German locale: Appwrite writes the invitation e-mail in the request's language.
-        owner: async () => new Teams((await signedInClient()).setLocale("de")),
-        admin: { teams: new Teams(admin), users: new Users(admin), account: new Account(admin) },
-        guest: { teams: new Teams(bare()) },
-    };
+export function createLegacyAdvisorTeams(): Teams {
+    if (isDesktopServer()) throw new Error("Appwrite Teams are not available in the desktop app");
+    if (!APPWRITE_API_KEY) throw new Error("APPWRITE_API_KEY is not configured");
+    return new Teams(new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID).setKey(APPWRITE_API_KEY));
 }
 
 /**

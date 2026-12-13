@@ -9,6 +9,7 @@ const children: Record<string, [string, string]> = {
     recurring_invoices: ["recurring_invoice_items", "recurringInvoiceId"],
 };
 const collections = [
+    "advisor_access",
     "advisor_teams",
     "termine_tokens",
     "termine_outbox",
@@ -101,6 +102,21 @@ export async function eraseAccountData({ databases, storage, users, teams, sessi
             // Optional feature collections may not have been provisioned.
             if (!isMissingCollection(error) || ["clients", "invoices", "user_company", "products"].includes(collection)) throw error;
         }
+    }
+
+    // Tax adviser access held by this user as the adviser: the rows belong to the
+    // account owners (userId), so they are not in the lists above.
+    try {
+        const adviserRows = await allDocuments(
+            (q) => databases.listDocuments(database, "advisor_access", q),
+            [Query.equal("advisorUserId", userId)],
+        );
+        for (const row of adviserRows) {
+            if (row.advisorUserId !== userId) throw new Error("Account deletion ownership mismatch");
+            await deleteIfPresent(() => databases.deleteDocument(database, "advisor_access", row.$id));
+        }
+    } catch (error) {
+        if (!isMissingCollection(error) && !isScopeError(error)) throw error;
     }
 
     // Include replaced/unattached uploads. Do not trust receiptFileId references with admin key:

@@ -105,8 +105,11 @@ export default function DashboardShellNew({ children }: { children: ReactNode })
     const advisorEnabled = isAdvisorEnabled();
     // "Mandanten" only appears for people who were invited as a tax adviser.
     const [hasAdvisorClients, setHasAdvisorClients] = useState(false);
+    // Accounts created through an adviser invitation see only what an adviser needs,
+    // until they switch the full app on for their own bookkeeping.
+    const [advisorOnly, setAdvisorOnly] = useState(false);
 
-    const groups: NavGroup[] = [
+    const fullGroups: NavGroup[] = [
         { label: "", items: [{ key: "/dashboard", icon: <LayoutDashboard />, label: t("dashboard.home") }] },
         ...((workspaceEnabled || termineEnabled)
             ? [{
@@ -153,6 +156,10 @@ export default function DashboardShellNew({ children }: { children: ReactNode })
         },
     ];
 
+    const groups: NavGroup[] = advisorOnly
+        ? [{ label: "", items: [{ key: "/dashboard/mandanten", icon: <BookUser />, label: t("advisor.clients.title") }] }]
+        : fullGroups;
+
     const selectedKey = (() => {
         if (pathname === "/dashboard/calendar" || pathname === "/dashboard/workspace/calendar" || pathname === "/dashboard/termine/kalender") return "/dashboard/calendar";
         if (pathname.startsWith("/dashboard/termine")) return "/dashboard/termine/buchungen";
@@ -197,12 +204,20 @@ export default function DashboardShellNew({ children }: { children: ReactNode })
         let active = true;
         fetch("/api/advisor/clients", { cache: "no-store" })
             .then((response) => (response.ok ? response.json() : null))
-            .then((data: { clients?: unknown[] } | null) => active && setHasAdvisorClients(Boolean(data?.clients?.length)))
+            .then((data: { clients?: unknown[]; me?: { advisorOnly?: boolean } } | null) => {
+                if (!active) return;
+                setHasAdvisorClients(Boolean(data?.clients?.length));
+                setAdvisorOnly(data?.me?.advisorOnly === true);
+            })
             .catch(() => undefined);
         return () => {
             active = false;
         };
     }, [advisorEnabled, userId]);
+
+    useEffect(() => {
+        if (advisorOnly && pathname === "/dashboard") router.replace("/dashboard/mandanten");
+    }, [advisorOnly, pathname, router]);
 
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
@@ -284,9 +299,11 @@ export default function DashboardShellNew({ children }: { children: ReactNode })
                 <Image src="/logo.png" alt="" width={36} height={36} priority className="rounded-lg" />
                 {!isCollapsed && <span className="text-lg font-bold tracking-tight">Rechly</span>}
             </div>
-            <Button type="button" onClick={() => go("/dashboard/invoices/create")} className={cn("w-full", isCollapsed && "px-0")}>
-                <Plus />{!isCollapsed && t("dashboard.newInvoice")}
-            </Button>
+            {!advisorOnly && (
+                <Button type="button" onClick={() => go("/dashboard/invoices/create")} className={cn("w-full", isCollapsed && "px-0")}>
+                    <Plus />{!isCollapsed && t("dashboard.newInvoice")}
+                </Button>
+            )}
             <SidebarScroll>{nav(isCollapsed)}</SidebarScroll>
             {sidebarFooter(isCollapsed)}
         </div>

@@ -5,8 +5,8 @@ import { mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { strFromU8, unzipSync } from "fflate";
-import type { AdvisorDirectory, AdvisorMembership } from "../src/lib/server/advisorAccess";
-import type { AdvisorReadDeps } from "../src/lib/server/advisorHandlers";
+import type { AdvisorAccount, AdvisorAccounts, AdvisorMail, AdvisorMailer, SignedInAdviser } from "../src/lib/server/advisorAccess";
+import type { AdvisorFlowDeps, AdvisorReadDeps } from "../src/lib/server/advisorHandlers";
 
 const dataDir = mkdtempSync(join(tmpdir(), "rechly-advisor-"));
 process.env.RECHLY_DESKTOP = "1";
@@ -78,61 +78,62 @@ class MemoryStorage {
     }
 }
 
-/** Appwrite Teams in memory, with the rules the access code relies on. */
-class FakeDirectory implements AdvisorDirectory {
-    now = T0;
-    /** Who is signed in when a team is created or somebody is invited. */
-    sessionUser = OWNER;
-    teams = new Map<string, string>();
-    memberships: Array<AdvisorMembership & { secret: string }> = [];
-    mails: Array<{ email: string; url: string; teamId: string; membershipId: string; userId: string; secret: string }> = [];
-    users = new Map<string, string>();
+/** Appwrite Users in memory. */
+class FakeAccounts implements AdvisorAccounts {
+    users = new Map<string, AdvisorAccount & { password: string | null }>();
+    removed: string[] = [];
     private counter = 0;
 
-    userIdFor(email: string) {
-        if (!this.users.has(email)) this.users.set(email, `user-${this.users.size + 1}`);
-        return this.users.get(email)!;
+    add(id: string, email: string, options: { hasPassword?: boolean; advisorOnly?: boolean } = {}) {
+        this.users.set(id, { id, email, name: "", hasPassword: options.hasPassword ?? true, advisorOnly: options.advisorOnly ?? false, password: options.hasPassword === false ? null : "x" });
+        return id;
     }
-    async createTeam(teamId: string, name: string) {
-        if (this.teams.has(teamId)) throw new Error("team exists");
-        this.teams.set(teamId, name);
-        this.add(teamId, this.sessionUser, "", ["owner"], true);
+    byEmail(email: string): string {
+        const found = [...this.users.values()].find((user) => user.email === email);
+        if (!found) throw new Error(`no account for ${email}`);
+        return found.id;
     }
-    add(teamId: string, userId: string, email: string, roles: string[], confirmed: boolean) {
-        const membership = {
-            id: `m${++this.counter}`, teamId, userId, email, name: "", roles,
-            invitedAt: this.now.toISOString(), joinedAt: confirmed ? this.now.toISOString() : null, confirmed, secret: `secret-${this.counter}`,
-        };
-        this.memberships.push(membership);
-        return membership;
+    async findByEmail(email: string) {
+        const found = [...this.users.values()].find((user) => user.email.toLowerCase() === email.toLowerCase());
+        return found ? { ...found } : null;
     }
-    async invite(teamId: string, email: string, url: string) {
-        const isOwner = this.memberships.some((m) => m.teamId === teamId && m.userId === this.sessionUser && m.roles.includes("owner"));
-        if (!isOwner) throw Object.assign(new Error("unauthorized"), { code: 401 });
-        const membership = this.add(teamId, this.userIdFor(email), email, ["steuerberater"], false);
-        this.mails.push({ email, url, teamId, membershipId: membership.id, userId: membership.userId, secret: membership.secret });
-        return membership;
+    async get(userId: string) {
+        const found = this.users.get(userId);
+        return found ? { ...found } : null;
     }
-    async listTeamMemberships(teamId: string) {
-        return this.memberships.filter((m) => m.teamId === teamId).map((m) => ({ ...m }));
+    async create(email: string, password: string | null, name: string) {
+        if (await this.findByEmail(email)) throw Object.assign(new Error("user exists"), { code: 409 });
+        const id = `adviser-${++this.counter}`;
+        this.users.set(id, { id, email, name, hasPassword: password !== null, advisorOnly: true, password });
+        return { id, email, name, hasPassword: password !== null, advisorOnly: true };
     }
-    async listUserMemberships(userId: string) {
-        return this.memberships.filter((m) => m.userId === userId).map((m) => ({ ...m }));
+    async setPassword(userId: string, password: string) {
+        const user = this.users.get(userId)!;
+        user.password = password;
+        user.hasPassword = true;
     }
-    async removeMembership(teamId: string, membershipId: string) {
-        this.memberships = this.memberships.filter((m) => !(m.teamId === teamId && m.id === membershipId));
+    async setAdvisorOnly(userId: string, advisorOnly: boolean) {
+        this.users.get(userId)!.advisorOnly = advisorOnly;
     }
-    async confirm(teamId: string, membershipId: string, userId: string, secret: string) {
-        const membership = this.memberships.find((m) => m.teamId === teamId && m.id === membershipId && m.userId === userId);
-        if (!membership || membership.secret !== secret) throw Object.assign(new Error("invalid secret"), { code: 401 });
-        membership.confirmed = true;
-        membership.joinedAt = this.now.toISOString();
+    async remove(userId: string) {
+        this.users.delete(userId);
+        this.removed.push(userId);
     }
 }
 
-let directory: FakeDirectory;
-const ownerOf = (id: string) => ({ id, email: `${id}@example.test`, teamName: `Firma ${id}` });
-const INVITE_URL = "https://rechly.test/steuerberater/einladung";
+class FakeMailer implements AdvisorMailer {
+    sent: AdvisorMail[] = [];
+    fail = false;
+    async send(message: AdvisorMail) {
+        if (this.fail) throw new Error("mail down");
+        this.sent.push(message);
+    }
+}
+
+let accounts: FakeAccounts;
+let mailer: FakeMailer;
+const ownerOf = (id: string) => ({ id, email: `${id}@example.test`, label: `Firma ${id}` });
+const SITE = "https://rechly.test";
 
 async function rejected(run: () => Promise<unknown>): Promise<{ code: string; status: number }> {
     try {
@@ -144,19 +145,40 @@ async function rejected(run: () => Promise<unknown>): Promise<{ code: string; st
     throw new Error("expected a rejection");
 }
 
-const deps = () => ({ databases, directory });
+const deps = () => ({ databases, accounts, mailer, siteUrl: SITE });
+/** The token from the last invitation e-mail. */
+const lastToken = () => /token=([A-Za-z0-9_-]{43})/.exec(mailer.sent.at(-1)!.text)![1];
+const signedIn = (id: string): SignedInAdviser => ({ id, email: accounts.users.get(id)!.email, name: accounts.users.get(id)!.name });
+const signIns: Array<{ userId: string; oneVisit: boolean }> = [];
+const flowDeps = (who: SignedInAdviser | null, now = T0): AdvisorFlowDeps => ({
+    ...deps(),
+    now,
+    signedIn: who,
+    signIn: async (userId, oneVisit) => {
+        signIns.push({ userId, oneVisit });
+    },
+});
 
-/** Invite `email` as adviser of `ownerId` and accept in time. Returns the adviser's user id. */
-async function activeAdviser(ownerId: string, email: string, userId?: string): Promise<string> {
-    if (userId) directory.users.set(email, userId);
-    directory.sessionUser = ownerId;
-    directory.now = T0;
-    await access.inviteAdvisor(deps(), ownerOf(ownerId), email, INVITE_URL, T0);
-    const mail = directory.mails.at(-1)!;
-    const result = await access.acceptInvitation(deps(), mail, T0);
-    assert.equal(result.status, "accepted");
-    return mail.userId;
+/**
+ * Invite `email` for `ownerId` and accept in time. With `userId` the adviser
+ * has an account already and accepts signed in; otherwise the invitation
+ * creates one (with a password unless `password` is null).
+ */
+async function activeAdviser(ownerId: string, email: string, userId?: string, accessUntil: string | null = null, password: string | null = "geheim-123"): Promise<string> {
+    await access.inviteAdvisor(deps(), ownerOf(ownerId), { email, accessUntil }, T0);
+    const token = lastToken();
+    if (userId) {
+        if (!accounts.users.has(userId)) accounts.add(userId, email);
+        await access.acceptInvitation(deps(), { token }, signedIn(userId), T0);
+        return userId;
+    }
+    const result = await access.acceptInvitation(deps(), { token, acceptTerms: true, password }, null, T0);
+    assert.equal(result.created, true);
+    return result.userId;
 }
+
+/** The owner's row for an adviser or address. */
+const viewFor = async (ownerId: string, email: string) => (await access.listAdvisors(deps(), ownerId, T0)).find((view) => view.email === email)!;
 
 const create = (collection: string, id: string, data: Record<string, unknown>) => databases.createDocument(DB, collection, id, data, []);
 
@@ -205,7 +227,7 @@ async function seedAccount(userId: string, tag: string) {
     return { inboxId: archived.item.id, inboxSha: archived.item.sha256 };
 }
 
-const COLLECTIONS = ["user_company", "mcp_tokens", "clients", "invoices", "invoice_items", "offers", "expenses", "incoming_invoices", "products", "advisor_teams"];
+const COLLECTIONS = ["user_company", "mcp_tokens", "clients", "invoices", "invoice_items", "offers", "expenses", "incoming_invoices", "products", "advisor_access"];
 
 /** Everything an account owns, as one string: documents of every collection plus all stored files. */
 async function snapshot(userId: string): Promise<string> {
@@ -221,7 +243,7 @@ async function snapshot(userId: string): Promise<string> {
 }
 
 const readDeps = (advisorUserId: string, overrides: Partial<AdvisorReadDeps> = {}): AdvisorReadDeps => ({
-    advisorUserId, databases, storage: storage as unknown as AdvisorReadDeps["storage"], directory, now: T0, inboxEnabled: true, ...overrides,
+    advisorUserId, databases, storage: storage as unknown as AdvisorReadDeps["storage"], accounts, now: T0, inboxEnabled: true, ...overrides,
 });
 
 const url = (query: string) => `http://localhost/api/advisor/x?${query}`;
@@ -238,222 +260,383 @@ describe("read-only tax adviser access and Steuerberater-Paket", () => {
         const { getDesktopClients } = await import("../src/lib/desktop/appwrite-compat");
         databases = getDesktopClients().databases;
         storage = new MemoryStorage();
-        directory = new FakeDirectory();
+        accounts = new FakeAccounts();
+        mailer = new FakeMailer();
+        for (const id of [OWNER, OTHER_OWNER, STRANGER]) accounts.add(id, `${id}@example.test`);
         ownerSeed = await seedAccount(OWNER, "o1");
         otherSeed = await seedAccount(OTHER_OWNER, "o2");
+        // The advisers the read tests use: one per owner.
+        await activeAdviser(OWNER, "kanzlei@example.test");
+        await activeAdviser(OTHER_OWNER, "andere-kanzlei@example.test");
     });
 
     describe("invitations", () => {
-        it("invites by e-mail with the steuerberater role; nothing is readable before acceptance", async () => {
-            directory.sessionUser = OWNER;
-            const view = await access.inviteAdvisor(deps(), ownerOf(OWNER), "  Kanzlei@Example.test ", INVITE_URL, T0);
-            assert.equal(view.status, "pending");
-            assert.equal(view.email, "kanzlei@example.test");
-            assert.equal(view.expiresAt, later(access.ADVISOR_INVITE_TTL_DAYS).toISOString());
+        it("stores the invitation and e-mails the link, but creates no account", async () => {
+            const before = accounts.users.size;
+            const view = await access.inviteAdvisor(deps(), ownerOf(OWNER), { email: " Neu@Example.test " }, T0);
+            assert.equal(view.kind, "invitation");
+            assert.equal(view.state, "pending");
+            assert.equal(view.email, "neu@example.test");
+            assert.equal(view.pendingUntil, later(7).toISOString());
+            assert.equal(view.accessUntil, null);
+            assert.equal(accounts.users.size, before, "no account before acceptance");
 
-            const mail = directory.mails.at(-1)!;
-            assert.equal(mail.email, "kanzlei@example.test");
-            assert.equal(mail.url, INVITE_URL);
-            const membership = directory.memberships.find((m) => m.id === mail.membershipId)!;
-            assert.deepEqual(membership.roles, ["steuerberater"]);
+            const mail = mailer.sent.at(-1)!;
+            assert.equal(mail.to, "neu@example.test");
+            assert.equal(mail.subject, "Einladung: Lesezugriff auf die Buchhaltung von Firma owner-1");
+            assert.match(mail.text, /^Hallo,/);
+            assert.match(mail.text, /Du erhältst nur Lesezugriff/);
+            assert.match(mail.text, /Ein Rechly-Konto wird erst angelegt, wenn du die Einladung annimmst/);
+            assert.match(mail.html, /<a href="https:\/\/rechly\.test\/steuerberater\/einladung\?token=/);
+            const token = lastToken();
 
-            // The team is registered for exactly this owner, by the server.
-            const records = (await databases.listDocuments(DB, access.ADVISOR_COLLECTION, [])).documents;
-            assert.equal(records.length, 1);
-            assert.equal(records[0].userId, OWNER);
-            assert.equal(records[0].teamId, mail.teamId);
-
-            assert.deepEqual(await rejected(() => access.requireAdvisorAccess(deps(), mail.userId, OWNER, T0)), { code: "not_found", status: 404 });
-            assert.deepEqual(await access.listClientsOfAdvisor(deps(), mail.userId, T0), []);
+            // Only the hash of the token is stored.
+            const row = (await databases.listDocuments(DB, access.ADVISOR_COLLECTION, [])).documents.find((doc: { $id: string }) => doc.$id === view.id);
+            assert.match(row.tokenHash, /^[0-9a-f]{64}$/);
+            assert.equal(JSON.stringify(row).includes(token), false);
+            await access.revokeAdvisor(deps(), OWNER, view.id);
         });
 
-        it("rejects a wrong secret and signs nobody in", async () => {
-            const mail = directory.mails.at(-1)!;
-            let signedIn = "";
-            const response = await handlers.handleAdvisorAccept({ ...mail, secret: "guess" }, "10.0.0.1", {
-                ...deps(), now: T0, currentUserId: null, signIn: async (userId) => { signedIn = userId; },
-            });
-            assert.equal(response.status, 400);
-            assert.equal(signedIn, "");
-            assert.equal(directory.memberships.find((m) => m.id === mail.membershipId)!.confirmed, false);
+        it("tells the invitation page what to offer", async () => {
+            await access.inviteAdvisor(deps(), ownerOf(OWNER), { email: "frisch@example.test", accessUntil: "2026-12-31" }, T0);
+            const fresh = await access.invitationInfo(deps(), lastToken(), null, T0);
+            assert.deepEqual(
+                { owner: fresh.owner, email: fresh.email, next: fresh.next, accessUntil: fresh.accessUntil },
+                { owner: "Firma o1", email: "frisch@example.test", next: "create_account", accessUntil: "2026-12-31" },
+            );
+
+            const existing = accounts.add("bestand-1", "bestand@example.test");
+            await access.inviteAdvisor(deps(), ownerOf(OWNER), { email: "bestand@example.test" }, T0);
+            const token = lastToken();
+            assert.equal((await access.invitationInfo(deps(), token, null, T0)).next, "sign_in");
+            assert.equal((await access.invitationInfo(deps(), token, signedIn(existing), T0)).next, "accept");
+            assert.equal((await access.invitationInfo(deps(), token, signedIn(STRANGER), T0)).next, "wrong_account");
+            assert.equal((await access.invitationInfo(deps(), token, signedIn(OWNER), T0)).next, "wrong_account");
+            for (const email of ["frisch@example.test", "bestand@example.test"]) await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, email)).id);
         });
 
-        it("accepts with the secret from the e-mail, signs the invited person in and grants read access", async () => {
-            const mail = directory.mails.at(-1)!;
-            let signedIn = "";
-            const response = await handlers.handleAdvisorAccept(mail, "10.0.0.1", {
-                ...deps(), now: later(1), currentUserId: null, signIn: async (userId) => { signedIn = userId; },
-            });
-            assert.equal(response.status, 200);
-            assert.deepEqual(await response.json(), { status: "accepted", signedIn: true });
-            assert.equal(signedIn, mail.userId);
+        it("creates the account only on acceptance with consent; without a password the sign-in is for one visit", async () => {
+            await access.inviteAdvisor(deps(), ownerOf(OWNER), { email: "einmal@example.test" }, T0);
+            const token = lastToken();
+            const ip = "198.51.100.10";
 
-            await access.requireAdvisorAccess(deps(), mail.userId, OWNER, later(30));
-            assert.deepEqual(await access.listClientsOfAdvisor(deps(), mail.userId, later(30)), [{ ownerId: OWNER, name: "Firma o1" }]);
-            const [view] = await access.listAdvisors(deps(), OWNER, later(30));
-            assert.equal(view.status, "active");
-            assert.equal(view.expiresAt, null);
+            const noConsent = await handlers.handleAdvisorAccept({ token }, ip, flowDeps(null));
+            assert.equal(noConsent.status, 400);
+            assert.equal((await noConsent.json()).error, "terms_required");
+            assert.equal(await accounts.findByEmail("einmal@example.test"), null, "no account without consent");
+
+            const shortPassword = await handlers.handleAdvisorAccept({ token, acceptTerms: true, password: "kurz" }, ip, flowDeps(null));
+            assert.equal((await shortPassword.json()).error, "invalid_password");
+            assert.equal(await accounts.findByEmail("einmal@example.test"), null);
+
+            signIns.length = 0;
+            const accepted = await handlers.handleAdvisorAccept({ token, acceptTerms: true, firmName: "  Kanzlei   Einmal " }, ip, flowDeps(null));
+            assert.equal(accepted.status, 200);
+            assert.deepEqual(await accepted.json(), { status: "accepted", signedIn: true, oneVisit: true, oneVisitHours: access.ADVISOR_ONE_VISIT_HOURS });
+            const account = (await accounts.findByEmail("einmal@example.test"))!;
+            assert.deepEqual([account.hasPassword, account.advisorOnly], [false, true]);
+            assert.deepEqual(signIns, [{ userId: account.id, oneVisit: true }]);
+            await access.requireAdvisorAccess(deps(), account.id, OWNER, T0);
+            const view = await viewFor(OWNER, "einmal@example.test");
+            assert.deepEqual([view.kind, view.state, view.firmName], ["access", "active", "Kanzlei Einmal"]);
+
+            // The link works once.
+            assert.deepEqual(await rejected(() => access.acceptInvitation(deps(), { token, acceptTerms: true }, null, T0)), { code: "invalid", status: 400 });
+            assert.deepEqual(await rejected(() => access.invitationInfo(deps(), token, null, T0)), { code: "invalid", status: 400 });
+            await access.revokeAdvisor(deps(), OWNER, view.id);
         });
 
-        it("a link that was already used signs nobody in", async () => {
-            const mail = directory.mails.at(-1)!;
-            let signedIn = "";
-            const response = await handlers.handleAdvisorAccept({ ...mail, secret: "anything" }, "10.0.0.2", {
-                ...deps(), now: later(2), currentUserId: null, signIn: async (userId) => { signedIn = userId; },
-            });
-            assert.deepEqual(await response.json(), { status: "already_accepted", signedIn: false });
-            assert.equal(signedIn, "");
+        it("with a password the sign-in lasts", async () => {
+            await access.inviteAdvisor(deps(), ownerOf(OWNER), { email: "dauerhaft@example.test" }, T0);
+            signIns.length = 0;
+            const accepted = await handlers.handleAdvisorAccept({ token: lastToken(), acceptTerms: true, password: "geheim-123" }, "198.51.100.11", flowDeps(null));
+            assert.equal((await accepted.json()).oneVisit, false);
+            const account = (await accounts.findByEmail("dauerhaft@example.test"))!;
+            assert.equal(account.hasPassword, true);
+            assert.deepEqual(signIns, [{ userId: account.id, oneVisit: false }]);
+            await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, "dauerhaft@example.test")).id);
         });
 
-        it("still accepts when the sign-in fails; the person then logs in the usual way", async () => {
-            directory.sessionUser = OWNER;
-            directory.now = T0;
-            await access.inviteAdvisor(deps(), ownerOf(OWNER), "zweite@example.test", INVITE_URL, T0);
-            const mail = directory.mails.at(-1)!;
-            const response = await handlers.handleAdvisorAccept(mail, "10.0.0.3", {
-                ...deps(), now: T0, currentUserId: null, signIn: async () => { throw new Error("missing scope"); },
-            });
-            assert.deepEqual(await response.json(), { status: "accepted", signedIn: false });
-            await access.requireAdvisorAccess(deps(), mail.userId, OWNER, T0);
+        it("never creates a second account for an address that has one: that person signs in and accepts", async () => {
+            const existing = accounts.add("bestand-2", "bestand2@example.test");
+            await access.inviteAdvisor(deps(), ownerOf(OWNER), { email: "bestand2@example.test" }, T0);
+            const token = lastToken();
+            assert.deepEqual(await rejected(() => access.acceptInvitation(deps(), { token, acceptTerms: true }, null, T0)), { code: "sign_in_required", status: 409 });
+            assert.equal([...accounts.users.values()].filter((user) => user.email === "bestand2@example.test").length, 1);
+
+            signIns.length = 0;
+            const accepted = await handlers.handleAdvisorAccept({ token }, "198.51.100.12", flowDeps(signedIn(existing)));
+            assert.deepEqual(await accepted.json(), { status: "accepted", signedIn: true, oneVisit: false });
+            assert.deepEqual(signIns, [], "an existing session is used, nobody is signed in");
+            await access.requireAdvisorAccess(deps(), existing, OWNER, T0);
+            await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, "bestand2@example.test")).id);
+            assert.ok(accounts.users.has(existing), "an account that existed before is never deleted");
         });
 
-        it("invitations expire: no acceptance and no access after the time limit", async () => {
-            directory.sessionUser = OWNER;
-            directory.now = T0;
-            await access.inviteAdvisor(deps(), ownerOf(OWNER), "spaet@example.test", INVITE_URL, T0);
-            const mail = directory.mails.at(-1)!;
-            const afterLimit = later(access.ADVISOR_INVITE_TTL_DAYS + 1);
-
-            const view = (await access.listAdvisors(deps(), OWNER, afterLimit)).find((entry) => entry.email === "spaet@example.test")!;
-            assert.equal(view.status, "expired");
-
-            let signedIn = "";
-            const response = await handlers.handleAdvisorAccept(mail, "10.0.0.4", {
-                ...deps(), now: afterLimit, currentUserId: null, signIn: async (userId) => { signedIn = userId; },
-            });
-            assert.equal(response.status, 410);
-            assert.equal(signedIn, "");
-            assert.equal(directory.memberships.find((m) => m.id === mail.membershipId)!.confirmed, false);
-
-            // Accepted late and directly against Appwrite, around this server: still no access.
-            directory.now = afterLimit;
-            await directory.confirm(mail.teamId, mail.membershipId, mail.userId, mail.secret);
-            assert.deepEqual(await rejected(() => access.requireAdvisorAccess(deps(), mail.userId, OWNER, afterLimit)), { code: "not_found", status: 404 });
-            assert.deepEqual(await access.listClientsOfAdvisor(deps(), mail.userId, afterLimit), []);
-
-            // A new invitation to the same address replaces the expired one.
-            directory.now = afterLimit;
-            const again = await access.inviteAdvisor(deps(), ownerOf(OWNER), "spaet@example.test", INVITE_URL, afterLimit);
-            assert.equal(again.status, "pending");
-            assert.equal(directory.memberships.filter((m) => m.email === "spaet@example.test").length, 1);
-            await access.revokeAdvisor(deps(), OWNER, again.membershipId);
-            directory.now = T0;
-        });
-
-        it("validates the address, refuses duplicates and the owner's own address", async () => {
-            directory.sessionUser = OWNER;
-            for (const email of ["", "kein-at-zeichen", "a@b", "x y@example.test", 42, null, `${"a".repeat(250)}@example.test`]) {
-                assert.equal((await rejected(() => access.inviteAdvisor(deps(), ownerOf(OWNER), email, INVITE_URL, T0))).code, "invalid_email");
+        it("only the invited address can accept", async () => {
+            await access.inviteAdvisor(deps(), ownerOf(OWNER), { email: "richtig@example.test" }, T0);
+            const token = lastToken();
+            for (const who of [STRANGER, OWNER]) {
+                assert.deepEqual(await rejected(() => access.acceptInvitation(deps(), { token }, signedIn(who), T0)), { code: "wrong_account", status: 409 });
             }
-            assert.equal((await rejected(() => access.inviteAdvisor(deps(), ownerOf(OWNER), "OWNER-1@example.test", INVITE_URL, T0))).code, "own_email");
-            assert.deepEqual(await rejected(() => access.inviteAdvisor(deps(), ownerOf(OWNER), "kanzlei@example.test", INVITE_URL, T0)), { code: "already_active", status: 409 });
-            await access.inviteAdvisor(deps(), ownerOf(OWNER), "offen@example.test", INVITE_URL, T0);
-            assert.deepEqual(await rejected(() => access.inviteAdvisor(deps(), ownerOf(OWNER), "offen@example.test", INVITE_URL, T0)), { code: "already_invited", status: 409 });
+            assert.equal((await viewFor(OWNER, "richtig@example.test")).state, "pending");
+            await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, "richtig@example.test")).id);
         });
 
-        it("limits the number of advisers per account", async () => {
-            directory.sessionUser = OWNER;
-            const current = (await access.listAdvisors(deps(), OWNER, T0)).filter((view) => view.status !== "expired").length;
-            for (let i = current; i < access.ADVISOR_MAX_PER_OWNER; i += 1) {
-                await access.inviteAdvisor(deps(), ownerOf(OWNER), `extra${i}@example.test`, INVITE_URL, T0);
-            }
-            assert.deepEqual(await rejected(() => access.inviteAdvisor(deps(), ownerOf(OWNER), "zuviel@example.test", INVITE_URL, T0)), { code: "limit", status: 409 });
-            for (const view of await access.listAdvisors(deps(), OWNER, T0)) {
-                if (view.email.startsWith("extra") || view.email === "offen@example.test") await access.revokeAdvisor(deps(), OWNER, view.membershipId);
-            }
+        it("invitations expire and leave no account behind", async () => {
+            await access.inviteAdvisor(deps(), ownerOf(OWNER), { email: "spaet@example.test" }, T0);
+            const token = lastToken();
+            assert.deepEqual(await rejected(() => access.invitationInfo(deps(), token, null, later(8))), { code: "expired", status: 410 });
+            assert.deepEqual(await rejected(() => access.acceptInvitation(deps(), { token, acceptTerms: true }, null, later(8))), { code: "expired", status: 410 });
+            assert.equal(await accounts.findByEmail("spaet@example.test"), null);
+            const view = (await access.listAdvisors(deps(), OWNER, later(8))).find((entry) => entry.email === "spaet@example.test")!;
+            assert.equal(view.state, "expired");
+            // A new invitation to the same address replaces the lapsed one.
+            await access.inviteAdvisor(deps(), ownerOf(OWNER), { email: "spaet@example.test" }, later(8));
+            assert.equal((await access.listAdvisors(deps(), OWNER, later(8))).filter((entry) => entry.email === "spaet@example.test").length, 1);
+            await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, "spaet@example.test")).id);
         });
 
-        it("the owner sees every adviser and can revoke access at once", async () => {
+        it("keeps no invitation whose e-mail could not be sent", async () => {
+            mailer.fail = true;
+            try {
+                assert.deepEqual(await rejected(() => access.inviteAdvisor(deps(), ownerOf(OWNER), { email: "kein-versand@example.test" }, T0)), { code: "mail_failed", status: 503 });
+            } finally {
+                mailer.fail = false;
+            }
+            assert.equal(await viewFor(OWNER, "kein-versand@example.test"), undefined);
+        });
+
+        it("validates address and end date, refuses duplicates and the owner's own address", async () => {
+            const invite = (email: unknown, accessUntil?: unknown) => rejected(() => access.inviteAdvisor(deps(), ownerOf(OWNER), { email, accessUntil }, T0));
+            for (const email of ["", "kein-at", "a@b", "x@y.z", 42, null, `${"a".repeat(250)}@example.test`]) {
+                assert.deepEqual(await invite(email), { code: "invalid_email", status: 400 }, String(email));
+            }
+            assert.deepEqual(await invite("OWNER-1@example.test"), { code: "own_email", status: 400 });
+            assert.deepEqual(await invite("kanzlei@example.test"), { code: "already_active", status: 409 });
+            for (const accessUntil of ["2026-11-01", "2026-13-01", "01.12.2026", "2031-11-03", 5]) {
+                assert.deepEqual(await invite("datum@example.test", accessUntil), { code: "invalid_date", status: 400 }, String(accessUntil));
+            }
+            await access.inviteAdvisor(deps(), ownerOf(OWNER), { email: "doppelt@example.test", accessUntil: "2026-11-02" }, T0);
+            assert.deepEqual(await invite("doppelt@example.test"), { code: "already_invited", status: 409 });
+            await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, "doppelt@example.test")).id);
+        });
+
+        it("limits accesses and open invitations per account", async () => {
+            const owner = "owner-limit";
+            for (let index = 0; index < access.ADVISOR_MAX_PER_OWNER; index++) {
+                await access.inviteAdvisor(deps(), ownerOf(owner), { email: `limit-${index}@example.test` }, T0);
+            }
+            assert.deepEqual(await rejected(() => access.inviteAdvisor(deps(), ownerOf(owner), { email: "zu-viel@example.test" }, T0)), { code: "limit", status: 409 });
+            await access.revokeAdvisor(deps(), owner, (await viewFor(owner, "limit-0@example.test")).id);
+            await access.inviteAdvisor(deps(), ownerOf(owner), { email: "zu-viel@example.test" }, T0);
+        });
+
+        it("an access ends after its last day, and the owner can move the end date", async () => {
+            const userId = await activeAdviser(OWNER, "befristet@example.test", undefined, "2026-11-05");
+            const at = (iso: string) => access.requireAdvisorAccess(deps(), userId, OWNER, new Date(iso));
+            await at("2026-11-02T09:00:00.000Z");
+            // 23:00 in Germany on the last day: still allowed. 00:30 the next day: over.
+            await at("2026-11-05T22:00:00.000Z");
+            assert.deepEqual(await rejected(() => at("2026-11-05T23:30:00.000Z")), { code: "not_found", status: 404 });
+            assert.deepEqual(await access.listClientsOfAdvisor(deps(), userId, new Date("2026-11-06T09:00:00.000Z")), []);
+
+            const view = await viewFor(OWNER, "befristet@example.test");
+            await access.setAccessUntil(deps(), OWNER, view.id, "2026-12-31", T0);
+            await at("2026-11-06T09:00:00.000Z");
+            await access.setAccessUntil(deps(), OWNER, view.id, null, T0);
+            await at("2027-06-01T09:00:00.000Z");
+            assert.deepEqual(await rejected(() => access.setAccessUntil(deps(), OTHER_OWNER, view.id, null, T0)), { code: "not_found", status: 404 });
+            await access.revokeAdvisor(deps(), OWNER, view.id);
+        });
+
+        it("the owner can remove an access at once; nobody else can", async () => {
             const userId = await activeAdviser(OWNER, "kurz@example.test");
             await access.requireAdvisorAccess(deps(), userId, OWNER, T0);
-            const view = (await access.listAdvisors(deps(), OWNER, T0)).find((entry) => entry.email === "kurz@example.test")!;
-            assert.equal(view.status, "active");
-
-            await access.revokeAdvisor(deps(), OWNER, view.membershipId);
+            const view = await viewFor(OWNER, "kurz@example.test");
+            assert.deepEqual(await rejected(() => access.revokeAdvisor(deps(), OTHER_OWNER, view.id)), { code: "not_found", status: 404 });
+            assert.deepEqual(await rejected(() => access.revokeAdvisor(deps(), userId, view.id)), { code: "not_found", status: 404 });
+            await access.revokeAdvisor(deps(), OWNER, view.id);
             assert.deepEqual(await rejected(() => access.requireAdvisorAccess(deps(), userId, OWNER, T0)), { code: "not_found", status: 404 });
-            assert.deepEqual(await access.listClientsOfAdvisor(deps(), userId, T0), []);
-            assert.equal((await access.listAdvisors(deps(), OWNER, T0)).some((entry) => entry.email === "kurz@example.test"), false);
+        });
+    });
+
+    describe("requests from advisers", () => {
+        it("answers the same whether the address has an account or not", async () => {
+            const adviser = accounts.add("anfrage-kanzlei", "anfrage@kanzlei.test");
+            const rowsBefore = (await databases.listDocuments(DB, access.ADVISOR_COLLECTION, [])).documents.length;
+            const mailsBefore = mailer.sent.length;
+
+            const known = await handlers.handleAdvisorRequest({ email: "Owner-1@example.test", firmName: "Kanzlei Muster" }, "198.51.100.20", flowDeps(signedIn(adviser)));
+            const unknown = await handlers.handleAdvisorRequest({ email: "niemand@example.test", firmName: "Kanzlei Muster" }, "198.51.100.20", flowDeps(signedIn(adviser)));
+            assert.equal(known.status, 202);
+            assert.equal(unknown.status, 202);
+            assert.deepEqual(await known.json(), await unknown.json());
+
+            assert.equal((await databases.listDocuments(DB, access.ADVISOR_COLLECTION, [])).documents.length, rowsBefore + 1);
+            assert.equal(mailer.sent.length, mailsBefore + 1);
+            const mail = mailer.sent.at(-1)!;
+            assert.equal(mail.to, "owner-1@example.test");
+            assert.match(mail.subject, /^Kanzlei Muster \(anfrage@kanzlei\.test\) bittet um Lesezugriff/);
+            assert.match(mail.text, /https:\/\/rechly\.test\/dashboard\/steuerberater/);
+            assert.equal(await accounts.findByEmail("niemand@example.test"), null, "a request never creates an account");
+
+            const unauthenticated = await handlers.handleAdvisorRequest({ email: "owner-1@example.test" }, "198.51.100.20", flowDeps(null));
+            assert.equal(unauthenticated.status, 401);
         });
 
-        it("nobody can revoke another account's adviser or the owner's own membership", async () => {
-            const adviser = (await access.listAdvisors(deps(), OWNER, T0)).find((view) => view.email === "kanzlei@example.test")!;
-            // The other owner has no team at all, then one of their own.
-            assert.equal((await rejected(() => access.revokeAdvisor(deps(), OTHER_OWNER, adviser.membershipId))).status, 404);
-            await activeAdviser(OTHER_OWNER, "andere-kanzlei@example.test");
-            assert.equal((await rejected(() => access.revokeAdvisor(deps(), OTHER_OWNER, adviser.membershipId))).status, 404);
-            const ownMembership = directory.memberships.find((m) => m.userId === OWNER && m.roles.includes("owner"))!;
-            assert.equal((await rejected(() => access.revokeAdvisor(deps(), OWNER, ownMembership.id))).status, 404);
-            assert.equal((await rejected(() => access.revokeAdvisor(deps(), OWNER, "../../etc"))).status, 404);
-            assert.equal((await access.listAdvisors(deps(), OWNER, T0)).find((view) => view.email === "kanzlei@example.test")!.status, "active");
+        it("grants nothing until the owner approves; the owner picks an end date or declines", async () => {
+            const adviser = accounts.add("anfrage-2", "anfrage2@kanzlei.test");
+            await access.requestAccess(deps(), signedIn(adviser), { email: "owner-1@example.test" }, T0);
+            assert.deepEqual(await rejected(() => access.requireAdvisorAccess(deps(), adviser, OWNER, T0)), { code: "not_found", status: 404 });
+            assert.deepEqual(await access.listClientsOfAdvisor(deps(), adviser, T0), []);
+            const request = await viewFor(OWNER, "anfrage2@kanzlei.test");
+            assert.deepEqual([request.kind, request.state, request.pendingUntil], ["request", "requested", later(14).toISOString()]);
+
+            assert.deepEqual(await rejected(() => access.approveRequest(deps(), OTHER_OWNER, request.id, null, T0)), { code: "not_found", status: 404 });
+            const approved = await access.approveRequest(deps(), OWNER, request.id, "2026-11-30", T0);
+            assert.deepEqual([approved.kind, approved.state, approved.accessUntil], ["access", "active", "2026-11-30"]);
+            await access.requireAdvisorAccess(deps(), adviser, OWNER, T0);
+            assert.deepEqual(await access.listClientsOfAdvisor(deps(), adviser, T0), [{ ownerId: OWNER, name: "Firma o1", accessUntil: "2026-11-30" }]);
+            // Approving twice does nothing.
+            assert.deepEqual(await rejected(() => access.approveRequest(deps(), OWNER, request.id, null, T0)), { code: "not_found", status: 404 });
+            await access.revokeAdvisor(deps(), OWNER, request.id);
+
+            const declined = accounts.add("anfrage-3", "anfrage3@kanzlei.test");
+            await access.requestAccess(deps(), signedIn(declined), { email: "owner-1@example.test" }, T0);
+            await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, "anfrage3@kanzlei.test")).id);
+            assert.equal(await viewFor(OWNER, "anfrage3@kanzlei.test"), undefined);
+            assert.deepEqual(await rejected(() => access.requireAdvisorAccess(deps(), declined, OWNER, T0)), { code: "not_found", status: 404 });
+        });
+
+        it("a lapsed request cannot be approved, and repeated requests create no duplicates", async () => {
+            const adviser = accounts.add("anfrage-4", "anfrage4@kanzlei.test");
+            await access.requestAccess(deps(), signedIn(adviser), { email: "owner-1@example.test" }, T0);
+            await access.requestAccess(deps(), signedIn(adviser), { email: "owner-1@example.test" }, T0);
+            const requests = (await access.listAdvisors(deps(), OWNER, T0)).filter((view) => view.email === "anfrage4@kanzlei.test");
+            assert.equal(requests.length, 1);
+            assert.deepEqual(await rejected(() => access.approveRequest(deps(), OWNER, requests[0].id, null, later(15))), { code: "expired", status: 410 });
+            await access.revokeAdvisor(deps(), OWNER, requests[0].id);
+        });
+
+        it("refuses the own address and limits open requests", async () => {
+            const adviser = accounts.add("anfrage-5", "anfrage5@kanzlei.test");
+            assert.deepEqual(await rejected(() => access.requestAccess(deps(), signedIn(adviser), { email: "ANFRAGE5@kanzlei.test" }, T0)), { code: "own_email", status: 400 });
+            for (let index = 0; index < access.ADVISOR_MAX_OPEN_REQUESTS; index++) {
+                accounts.add(`mandant-${index}`, `mandant-${index}@example.test`);
+                await access.requestAccess(deps(), signedIn(adviser), { email: `mandant-${index}@example.test` }, T0);
+            }
+            assert.deepEqual(
+                await rejected(() => access.requestAccess(deps(), signedIn(adviser), { email: "niemand-sonst@example.test" }, T0)),
+                { code: "too_many_requests", status: 409 },
+            );
+            await access.sweepAdvisorAccess(deps(), later(15));
+        });
+    });
+
+    describe("clean-up", () => {
+        it("deletes an account an invitation created once its access ends, but only without password and own data", async () => {
+            const plain = await activeAdviser(OWNER, "weg@example.test", undefined, null, null);
+            await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, "weg@example.test")).id);
+            assert.equal(accounts.users.has(plain), false, "no password, no data: deleted");
+
+            const withPassword = await activeAdviser(OWNER, "bleibt@example.test");
+            await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, "bleibt@example.test")).id);
+            assert.equal(accounts.users.has(withPassword), true, "with a password the account stays");
+
+            const withData = await activeAdviser(OWNER, "eigene-daten@example.test", undefined, null, null);
+            await create("user_company", "eigene-daten-company", { userId: withData, name: "Eigene Kanzlei" });
+            await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, "eigene-daten@example.test")).id);
+            assert.equal(accounts.users.has(withData), true, "own data: the account stays");
+
+            const twoClients = await activeAdviser(OWNER, "zwei@example.test", undefined, null, null);
+            await access.inviteAdvisor(deps(), ownerOf(OTHER_OWNER), { email: "zwei@example.test" }, T0);
+            await access.acceptInvitation(deps(), { token: lastToken() }, signedIn(twoClients), T0);
+            await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, "zwei@example.test")).id);
+            assert.equal(accounts.users.has(twoClients), true, "another access is left: the account stays");
+            await access.revokeAdvisor(deps(), OTHER_OWNER, (await viewFor(OTHER_OWNER, "zwei@example.test")).id);
+            assert.equal(accounts.users.has(twoClients), true, "the second access did not create the account");
+        });
+
+        it("a first password keeps the account", async () => {
+            const userId = await activeAdviser(OWNER, "spaeter-passwort@example.test", undefined, null, null);
+            assert.deepEqual(await access.adviserAccount(deps(), userId), { advisorOnly: true, hasPassword: false });
+            assert.deepEqual(await rejected(() => access.setFirstPassword(deps(), userId, "kurz")), { code: "invalid_password", status: 400 });
+            await access.setFirstPassword(deps(), userId, "geheim-123");
+            assert.deepEqual(await rejected(() => access.setFirstPassword(deps(), userId, "anderes-123")), { code: "has_password", status: 409 });
+            await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, "spaeter-passwort@example.test")).id);
+            assert.equal(accounts.users.has(userId), true);
+        });
+
+        it("the daily sweep removes lapsed invitations and requests and expired accesses", async () => {
+            const owner = "owner-sweep";
+            await access.inviteAdvisor(deps(), ownerOf(owner), { email: "nie-angenommen@example.test" }, T0);
+            const expiring = await activeAdviser(owner, "abgelaufen@example.test", undefined, "2026-11-03", null);
+            const lasting = await activeAdviser(owner, "dauer@example.test");
+            accounts.add(owner, `${owner}@example.test`);
+            const asker = accounts.add("sweep-anfrage", "sweep@kanzlei.test");
+            await access.requestAccess(deps(), signedIn(asker), { email: `${owner}@example.test` }, T0);
+
+            const result = await access.sweepAdvisorAccess(deps(), later(20));
+            assert.ok(result.removed >= 3, String(result.removed));
+            const left = await access.listAdvisors(deps(), owner, later(20));
+            assert.deepEqual(left.map((view) => view.email), ["dauer@example.test"]);
+            assert.equal(accounts.users.has(expiring), false, "the account that only existed for the expired access is gone");
+            await access.requireAdvisorAccess(deps(), lasting, owner, later(20));
         });
     });
 
     describe("access matrix", () => {
-        it("only a confirmed steuerberater of exactly that account gets through", async () => {
-            const adviser = directory.users.get("kanzlei@example.test")!;
-            const otherAdviser = directory.users.get("andere-kanzlei@example.test")!;
-            const teamOfOwner = [...directory.memberships].find((m) => m.userId === OWNER && m.roles.includes("owner"))!.teamId;
-
+        it("only an active access of exactly that account gets through", async () => {
+            const adviser = accounts.byEmail("kanzlei@example.test");
+            const otherAdviser = accounts.byEmail("andere-kanzlei@example.test");
             await access.requireAdvisorAccess(deps(), adviser, OWNER, T0);
             await access.requireAdvisorAccess(deps(), otherAdviser, OTHER_OWNER, T0);
-
-            const denied = async (userId: string, ownerId: string) =>
-                assert.deepEqual(await rejected(() => access.requireAdvisorAccess(deps(), userId, ownerId, T0)), { code: "not_found", status: 404 });
-            await denied(adviser, OTHER_OWNER);
-            await denied(otherAdviser, OWNER);
-            await denied(STRANGER, OWNER);
-            await denied(OWNER, OWNER);
-            await denied("", OWNER);
-            await denied(adviser, "");
-            await denied(adviser, "no-such-owner");
-            await denied(adviser, "../owner-1");
-
-            // A confirmed member of the owner's team with another role.
-            directory.add(teamOfOwner, "member-1", "member@example.test", ["member"], true);
-            await denied("member-1", OWNER);
-            // The team owner role is not the adviser role either.
-            directory.add(teamOfOwner, "co-owner", "co@example.test", ["owner", "steuerberater"], true);
-            await denied("co-owner", OWNER);
-        });
-
-        it("a team somebody created on their own gives no access", async () => {
-            // Any Appwrite user can create a team and name a role "steuerberater".
-            directory.teams.set("attacker-team", "Firma o1");
-            directory.add("attacker-team", STRANGER, "evil@example.test", ["owner"], true);
-            const forged = directory.add("attacker-team", STRANGER, "evil@example.test", ["steuerberater"], true);
-            assert.deepEqual(await rejected(() => access.requireAdvisorAccess(deps(), STRANGER, OWNER, T0)), { code: "not_found", status: 404 });
-            assert.deepEqual(await access.listClientsOfAdvisor(deps(), STRANGER, T0), []);
-            // Invitations of unregistered teams cannot be accepted here.
-            const pending = directory.add("attacker-team", "victim", "victim@example.test", ["steuerberater"], false);
-            assert.deepEqual(
-                await rejected(() => access.acceptInvitation(deps(), { teamId: "attacker-team", membershipId: pending.id, userId: "victim", secret: pending.secret }, T0)),
-                { code: "invalid", status: 400 },
-            );
-            assert.ok(forged.confirmed);
-        });
-
-        it("rejects malformed invitation links", async () => {
-            for (const input of [
-                {}, { teamId: "t", membershipId: "m", userId: "u" }, { teamId: 1, membershipId: 2, userId: 3, secret: 4 },
-                { teamId: "../x", membershipId: "m1", userId: "user-1", secret: "s" }, { teamId: "t", membershipId: "m", userId: "u", secret: "x".repeat(600) },
-            ]) {
-                assert.deepEqual(await rejected(() => access.acceptInvitation(deps(), input as never, T0)), { code: "invalid", status: 400 });
+            const denied: Array<[string, string]> = [
+                [adviser, OTHER_OWNER],
+                [otherAdviser, OWNER],
+                [OWNER, OWNER],
+                [STRANGER, OWNER],
+                ["", OWNER],
+                [adviser, "../owner-1"],
+                [adviser, ""],
+            ];
+            for (const [who, owner] of denied) {
+                assert.deepEqual(await rejected(() => access.requireAdvisorAccess(deps(), who, owner, T0)), { code: "not_found", status: 404 }, `${who} → ${owner}`);
             }
+            assert.deepEqual((await access.listClientsOfAdvisor(deps(), adviser, T0)).map((client) => client.ownerId), [OWNER]);
+        });
+
+        it("rows that are not an active access grant nothing", async () => {
+            const rows: Array<[string, Record<string, unknown>]> = [
+                ["forged-invited", { userId: OWNER, advisorUserId: STRANGER, email: "x@example.test", status: "invited" }],
+                ["forged-requested", { userId: OWNER, advisorUserId: STRANGER, email: "x@example.test", status: "requested", pendingUntil: later(5).toISOString() }],
+                ["forged-ended", { userId: OWNER, advisorUserId: STRANGER, email: "x@example.test", status: "active", accessUntil: "2026-10-31" }],
+                ["forged-unknown", { userId: OWNER, advisorUserId: STRANGER, email: "x@example.test", status: "owner" }],
+            ];
+            try {
+                for (const [id, data] of rows) {
+                    await create(access.ADVISOR_COLLECTION, id, data);
+                    assert.deepEqual(await rejected(() => access.requireAdvisorAccess(deps(), STRANGER, OWNER, T0)), { code: "not_found", status: 404 }, id);
+                    await databases.deleteDocument(DB, access.ADVISOR_COLLECTION, id);
+                }
+            } finally {
+                for (const [id] of rows) await databases.deleteDocument(DB, access.ADVISOR_COLLECTION, id).catch(() => undefined);
+            }
+        });
+
+        it("refuses malformed invitation tokens before any lookup", async () => {
+            for (const token of ["", "short", "x".repeat(43) + "!", null, 42, { token: "x" }]) {
+                assert.deepEqual(await rejected(() => access.invitationInfo(deps(), token, null, T0)), { code: "invalid", status: 400 });
+                assert.deepEqual(await rejected(() => access.acceptInvitation(deps(), { token, acceptTerms: true }, null, T0)), { code: "invalid", status: 400 });
+            }
+            // A well-formed token nobody issued.
+            assert.deepEqual(await rejected(() => access.invitationInfo(deps(), "A".repeat(43), null, T0)), { code: "invalid", status: 400 });
         });
     });
 
     describe("read-only views", () => {
-        const adviser = () => directory.users.get("kanzlei@example.test")!;
+        const adviser = () => accounts.byEmail("kanzlei@example.test");
         const json = async (response: Response) => ({ status: response.status, body: await response.json() });
 
         it("shows invoices, offers, expenses, inbox, clients and reports of the client account only", async () => {
@@ -540,28 +723,27 @@ describe("read-only tax adviser access and Steuerberater-Paket", () => {
         });
 
         it("answers 404 without data to everybody who has no access", async () => {
-            const pendingUser = (() => {
-                directory.sessionUser = OWNER;
-                return access.inviteAdvisor(deps(), ownerOf(OWNER), "wartet@example.test", INVITE_URL, T0).then(() => directory.mails.at(-1)!.userId);
-            })();
+            const requested = accounts.add("nur-angefragt", "angefragt@kanzlei.test");
+            await access.requestAccess(deps(), signedIn(requested), { email: "owner-1@example.test" }, T0);
             const revokedUser = await activeAdviser(OWNER, "ehemalig@example.test");
-            const revoked = (await access.listAdvisors(deps(), OWNER, T0)).find((view) => view.email === "ehemalig@example.test")!;
-            await access.revokeAdvisor(deps(), OWNER, revoked.membershipId);
-            const otherAdviser = directory.users.get("andere-kanzlei@example.test")!;
+            await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, "ehemalig@example.test")).id);
+            const ended = await activeAdviser(OWNER, "beendet@example.test", undefined, "2026-11-02");
+            const afterEnd = new Date("2026-11-03T09:00:00.000Z");
+            const otherAdviser = accounts.byEmail("andere-kanzlei@example.test");
 
-            for (const who of [STRANGER, await pendingUser, revokedUser, otherAdviser, OWNER, OTHER_OWNER]) {
+            const cases: Array<[string, Date]> = [[STRANGER, T0], [requested, T0], [revokedUser, T0], [ended, afterEnd], [otherAdviser, T0], [OWNER, T0], [OTHER_OWNER, T0]];
+            for (const [who, now] of cases) {
                 for (const type of ["overview", "invoices", "offers", "expenses", "inbox", "clients", "reports"]) {
-                    const response = (await handlers.handleAdvisorData(url(`type=${type}`), OWNER, readDeps(who)))!;
+                    const response = (await handlers.handleAdvisorData(url(`type=${type}`), OWNER, readDeps(who, { now })))!;
                     assert.equal(response.status, 404, `${who} ${type}`);
                     assert.deepEqual(await response.json(), { error: "not_found", message: "Nicht gefunden." });
                 }
                 for (const query of ["kind=invoice&id=o1-inv-sent", `kind=inbox&id=${ownerSeed.inboxId}`, "kind=receipt&id=o1-exp-pdf"]) {
-                    assert.equal((await handlers.handleAdvisorFile(url(query), OWNER, readDeps(who))).status, 404, `${who} ${query}`);
+                    assert.equal((await handlers.handleAdvisorFile(url(query), OWNER, readDeps(who, { now }))).status, 404, `${who} ${query}`);
                 }
-                assert.equal((await handlers.handleAdvisorPackage(url(NOVEMBER), OWNER, readDeps(who))).status, 404, `${who} package`);
+                assert.equal((await handlers.handleAdvisorPackage(url(NOVEMBER), OWNER, readDeps(who, { now }))).status, 404, `${who} package`);
             }
-            const pending = (await access.listAdvisors(deps(), OWNER, T0)).find((view) => view.email === "wartet@example.test")!;
-            await access.revokeAdvisor(deps(), OWNER, pending.membershipId);
+            for (const email of ["angefragt@kanzlei.test", "beendet@example.test"]) await access.revokeAdvisor(deps(), OWNER, (await viewFor(OWNER, email)).id);
         });
 
         it("hides the inbox when the module is off", async () => {
@@ -691,7 +873,7 @@ describe("read-only tax adviser access and Steuerberater-Paket", () => {
                 assert.equal(result.counts.notes, 3);
                 assert.match(strFromU8(zip["index.csv"]), /Fremd.*Beleg nicht enthalten/);
 
-                const adviser = directory.users.get("kanzlei@example.test")!;
+                const adviser = accounts.byEmail("kanzlei@example.test");
                 assert.equal((await handlers.handleAdvisorFile(url("kind=receipt&id=o1-exp-foreign2"), OWNER, readDeps(adviser))).status, 404);
             } finally {
                 await databases.deleteDocument(DB, "expenses", "o1-exp-foreign");
@@ -784,7 +966,7 @@ describe("read-only tax adviser access and Steuerberater-Paket", () => {
         });
 
         it("the owner route and the adviser route deliver the same package", async () => {
-            const adviser = directory.users.get("kanzlei@example.test")!;
+            const adviser = accounts.byEmail("kanzlei@example.test");
             const own = await handlers.handleOwnerPackage(url(NOVEMBER), { userId: OWNER, databases, storage: storage as never, now: T0, inboxEnabled: true });
             assert.equal(own.status, 200);
             assert.equal(own.headers.get("content-type"), "application/zip");
@@ -811,15 +993,20 @@ describe("read-only tax adviser access and Steuerberater-Paket", () => {
             });
         const WRITE_CALL = /\.(createDocument|updateDocument|upsertDocument|deleteDocument|deleteDocuments|createFile|updateFile|deleteFile|createMembership|updateMembership|updatePrefs|updateStatus)\s*\(/;
 
-        it("adviser routes are GET only; accepting an invitation is the single POST", () => {
+        it("adviser routes that read client data are GET only", () => {
             const routes = walk(join(ROOT, "src/app/api/advisor")).filter((path) => path.endsWith("route.ts"));
-            assert.equal(routes.length, 5);
+            // POST: accept an invitation, ask for access, the adviser's own account. None of them reads client data.
+            const posts = ["accept", "requests", "account"].map((name) => `src/app/api/advisor/${name}/route.ts`);
+            assert.equal(routes.length, 8);
             for (const path of routes) {
                 const source = readFileSync(path, "utf8");
                 const methods = [...source.matchAll(/export\s+(?:async\s+)?(?:function|const)\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/g)].map((match) => match[1]);
-                const name = relative(ROOT, path);
-                assert.deepEqual(methods, name.endsWith("accept/route.ts") ? ["POST"] : ["GET"], name);
+                const name = relative(ROOT, path).split("\\").join("/");
+                assert.deepEqual(methods, posts.includes(name) ? ["POST"] : ["GET"], name);
                 assert.equal(WRITE_CALL.test(source), false, `${name} must not write`);
+            }
+            for (const path of routes.filter((route) => /\[ownerId\]/.test(route))) {
+                assert.match(readFileSync(path, "utf8"), /advisorReadContext/, path);
             }
         });
 
@@ -843,7 +1030,7 @@ describe("read-only tax adviser access and Steuerberater-Paket", () => {
         });
 
         it("every view, download and package leaves the client account untouched, even with a backend that throws on any write", async () => {
-            const adviser = directory.users.get("kanzlei@example.test")!;
+            const adviser = accounts.byEmail("kanzlei@example.test");
             const guard = <T extends object>(target: T, allowed: string[]): T =>
                 new Proxy(target, {
                     get(object, property) {
@@ -1000,13 +1187,17 @@ describe("read-only tax adviser access and Steuerberater-Paket", () => {
     });
 
     describe("account deletion", () => {
-        it("removes the adviser team with the account", async () => {
+        it("ends every access of a deleted account, as owner and as adviser, and removes a team of the first version", async () => {
             const { eraseAccountData } = await import("../src/lib/server/accountDeletion");
-            const user = "leaving-owner";
+            const user = "leaving-user";
+            accounts.add(user, `${user}@example.test`);
             await create("user_company", "leaving-company", { userId: user, name: "Geht" });
-            const adviser = await activeAdviser(user, "kanzlei-geht@example.test");
-            await access.requireAdvisorAccess(deps(), adviser, user, T0);
-            const teamId = directory.memberships.find((m) => m.userId === user && m.roles.includes("owner"))!.teamId;
+            const adviserOfUser = await activeAdviser(user, "kanzlei-geht@example.test");
+            await access.requireAdvisorAccess(deps(), adviserOfUser, user, T0);
+            // The same user is also an adviser of OWNER.
+            await activeAdviser(OWNER, `${user}@example.test`, user);
+            await access.requireAdvisorAccess(deps(), user, OWNER, T0);
+            await create(access.LEGACY_ADVISOR_COLLECTION, "leaving-team", { userId: user, teamId: "team-of-leaving" });
 
             const deletedTeams: string[] = [];
             await eraseAccountData(
@@ -1014,19 +1205,16 @@ describe("read-only tax adviser access and Steuerberater-Paket", () => {
                     databases,
                     storage: { listFiles: async () => ({ files: [] }), deleteFile: async () => ({}) } as never,
                     users: { get: async () => ({}), delete: async () => ({}) } as never,
-                    teams: {
-                        delete: async (id: string) => {
-                            deletedTeams.push(id);
-                            directory.memberships = directory.memberships.filter((m) => m.teamId !== id);
-                            return {};
-                        },
-                    } as never,
+                    teams: { delete: async (id: string) => { deletedTeams.push(id); return {}; } } as never,
                 },
                 user,
             );
-            assert.deepEqual(deletedTeams, [teamId]);
-            assert.equal((await databases.listDocuments(DB, access.ADVISOR_COLLECTION, [])).documents.some((doc: { userId: string }) => doc.userId === user), false);
-            assert.deepEqual(await rejected(() => access.requireAdvisorAccess(deps(), adviser, user, T0)), { code: "not_found", status: 404 });
+            assert.deepEqual(deletedTeams, ["team-of-leaving"]);
+            const left = (await databases.listDocuments(DB, access.ADVISOR_COLLECTION, [])).documents;
+            assert.equal(left.some((doc: { userId: string; advisorUserId?: string }) => doc.userId === user || doc.advisorUserId === user), false);
+            assert.deepEqual(await rejected(() => access.requireAdvisorAccess(deps(), adviserOfUser, user, T0)), { code: "not_found", status: 404 });
+            assert.deepEqual(await rejected(() => access.requireAdvisorAccess(deps(), user, OWNER, T0)), { code: "not_found", status: 404 });
+            await access.requireAdvisorAccess(deps(), accounts.byEmail("kanzlei@example.test"), OWNER, T0);
         });
     });
 });

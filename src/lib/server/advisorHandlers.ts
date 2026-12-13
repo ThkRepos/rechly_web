@@ -5,16 +5,22 @@ import { isCollectionNotFound } from "@/lib/appwrite-errors";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 import { getStats, listClients, listExpenses, listInvoices, listOffers } from "@/lib/mcp/queries";
 import {
+    ADVISOR_ONE_VISIT_HOURS,
     AdvisorError,
     acceptInvitation,
+    adviserAccount,
+    invitationInfo,
     listClientsOfAdvisor,
     ownerLabel,
     readOnlyBackend,
+    requestAccess,
     requireAdvisorAccess,
+    setFirstPassword,
+    type AdvisorAccounts,
     type AdvisorDeps,
-    type AdvisorDirectory,
     type ReadOnlyDatabases,
     type ReadOnlyStorage,
+    type SignedInAdviser,
 } from "@/lib/server/advisorAccess";
 import { PackageError, buildAdvisorPackage, loadReceipt, parsePackageRange, type PackageBackend } from "@/lib/server/advisorPackage";
 import { InboxError, downloadOriginal, listInbox } from "@/lib/server/inbox";
@@ -65,7 +71,8 @@ export interface AdvisorReadDeps {
     advisorUserId: string;
     databases: ReadOnlyDatabases;
     storage: ReadOnlyStorage;
-    directory: Pick<AdvisorDirectory, "listTeamMemberships" | "listUserMemberships">;
+    /** For the signed-in user's own account (adviser menu, password offer). */
+    accounts?: Pick<AdvisorAccounts, "get">;
     now: Date;
     inboxEnabled: boolean;
 }
@@ -109,7 +116,9 @@ export async function handleOwnerPackage(url: string, deps: { userId: string; da
 /** GET /api/advisor/clients — the accounts the signed-in user may read. */
 export async function handleAdvisorClients(deps: AdvisorReadDeps): Promise<Response> {
     try {
-        return advisorJson({ clients: await listClientsOfAdvisor(deps, deps.advisorUserId, deps.now) });
+        const clients = await listClientsOfAdvisor(deps, deps.advisorUserId, deps.now);
+        const me = deps.accounts ? await adviserAccount({ accounts: deps.accounts as AdvisorAccounts }, deps.advisorUserId) : { advisorOnly: false, hasPassword: true };
+        return advisorJson({ clients, me });
     } catch (error) {
         return advisorErrorResponse(error);
     }
@@ -225,33 +234,95 @@ export async function handleAdvisorPackage(url: string, ownerId: string, deps: A
     }
 }
 
-export interface AcceptDeps extends AdvisorDeps {
+/** Where the invitation and request handlers get the caller from. */
+export interface AdvisorFlowDeps extends AdvisorDeps {
     now: Date;
-    /** The user of the current session, if any. */
-    currentUserId: string | null;
-    /** Start a session for the invited user. Only called after the secret was verified in this request. */
-    signIn: (userId: string) => Promise<void>;
+    /** The user of the current session, if any. Never taken from the request. */
+    signedIn: SignedInAdviser | null;
+    /**
+     * Start a session for a user this request has just created. With
+     * `oneVisit` the browser forgets it after ADVISOR_ONE_VISIT_HOURS.
+     */
+    signIn: (userId: string, oneVisit: boolean) => Promise<void>;
 }
 
-/** POST /api/advisor/accept — accept the invitation from the e-mail link. */
-export async function handleAdvisorAccept(body: unknown, ip: string, deps: AcceptDeps): Promise<Response> {
+/** GET /api/advisor/invitation?token= — what the invitation page shows. */
+export async function handleInvitationInfo(url: string, ip: string, deps: AdvisorFlowDeps): Promise<Response> {
+    const blocked = limited(`advisor-invitation:${ip}`, 30, 10 * 60_000);
+    if (blocked) return blocked;
+    try {
+        return advisorJson(await invitationInfo(deps, new URL(url).searchParams.get("token"), deps.signedIn, deps.now));
+    } catch (error) {
+        return advisorErrorResponse(error);
+    }
+}
+
+/** POST /api/advisor/accept { token, acceptTerms?, password?, firmName? } */
+export async function handleAdvisorAccept(body: unknown, ip: string, deps: AdvisorFlowDeps): Promise<Response> {
     const blocked = limited(`advisor-accept:${ip}`, 10, 10 * 60_000);
     if (blocked) return blocked;
     try {
         const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
-        const result = await acceptInvitation(deps, { teamId: input.teamId, membershipId: input.membershipId, userId: input.userId, secret: input.secret }, deps.now);
-        if (result.status === "already_accepted") return advisorJson({ status: "already_accepted", signedIn: false });
-        let signedIn = deps.currentUserId === result.userId;
-        if (!signedIn) {
-            try {
-                await deps.signIn(result.userId);
-                signedIn = true;
-            } catch {
-                // The invitation is accepted either way; the person signs in the usual way.
-                signedIn = false;
-            }
+        const result = await acceptInvitation(
+            deps,
+            { token: input.token, acceptTerms: input.acceptTerms, password: input.password, firmName: input.firmName },
+            deps.signedIn,
+            deps.now,
+        );
+        if (!result.created) return advisorJson({ status: "accepted", signedIn: true, oneVisit: false });
+        let signedIn = true;
+        try {
+            await deps.signIn(result.userId, !result.hasPassword);
+        } catch {
+            // The access exists either way; with a password the person signs in the usual way.
+            signedIn = false;
         }
-        return advisorJson({ status: "accepted", signedIn });
+        return advisorJson({ status: "accepted", signedIn, oneVisit: !result.hasPassword, oneVisitHours: ADVISOR_ONE_VISIT_HOURS });
+    } catch (error) {
+        return advisorErrorResponse(error);
+    }
+}
+
+/** The answer to every accepted request, whether the address has an account or not. */
+const REQUEST_SENT = {
+    status: "sent",
+    message: "Wenn es ein Rechly-Konto mit dieser E-Mail-Adresse gibt, erhält es deine Anfrage. Sobald sie angenommen ist, erscheint der Mandant hier.",
+};
+
+/** POST /api/advisor/requests { email, firmName? } — ask an account owner for read access. */
+export async function handleAdvisorRequest(body: unknown, ip: string, deps: AdvisorFlowDeps): Promise<Response> {
+    if (!deps.signedIn) return advisorJson({ error: "Not authenticated" }, 401);
+    const blocked =
+        limited(`advisor-request:${deps.signedIn.id}`, 5, 60 * 60_000) ?? limited(`advisor-request-ip:${ip}`, 10, 60 * 60_000);
+    if (blocked) return blocked;
+    try {
+        const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+        await requestAccess(deps, deps.signedIn, { email: input.email, firmName: input.firmName }, deps.now);
+        // The e-mail to the owner goes out in the background: waiting for it would tell,
+        // by the time the answer takes, whether the address has an account.
+        return advisorJson(REQUEST_SENT, 202);
+    } catch (error) {
+        return advisorErrorResponse(error);
+    }
+}
+
+/** POST /api/advisor/account { password } | { advisorOnly: false } — the adviser's own account. */
+export async function handleAdvisorAccount(
+    body: unknown,
+    deps: { accounts: AdvisorAccounts; userId: string; signIn: (userId: string, oneVisit: boolean) => Promise<void> },
+): Promise<Response> {
+    const blocked = limited(`advisor-account:${deps.userId}`, 10, 10 * 60_000);
+    if (blocked) return blocked;
+    try {
+        const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+        if (input.advisorOnly === false) {
+            await deps.accounts.setAdvisorOnly(deps.userId, false);
+            return advisorJson({ ok: true });
+        }
+        await setFirstPassword(deps, deps.userId, input.password);
+        // Keep the person signed in beyond the one visit.
+        await deps.signIn(deps.userId, false).catch(() => undefined);
+        return advisorJson({ ok: true });
     } catch (error) {
         return advisorErrorResponse(error);
     }
