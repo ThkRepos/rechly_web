@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
 import { isAppwriteId } from "@/lib/server/appwriteId";
+import { NextRequest, NextResponse } from "next/server";
 import { ID, Permission, Role } from "node-appwrite";
 import {
     createSessionClient,
