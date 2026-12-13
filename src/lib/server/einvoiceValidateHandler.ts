@@ -60,12 +60,13 @@ export async function handleValidateEInvoice(request: Request, deps: ValidateDep
         return json({ error: "bad_request", message: "Die Datei konnte nicht gelesen werden." }, 400);
     }
 
-    if (!deps.send) {
-        return json({ error: "validator_unavailable", message: "Der Prüfdienst ist auf diesem Server nicht eingerichtet." }, 503);
-    }
-
     try {
+        // Type, DTD and format are checked here, so a file that must not be
+        // processed gets its own answer even when no validator is set up.
         const result = await validateEInvoice(bytes, deps.send);
+        if (!deps.send) {
+            return json({ error: "validator_unavailable", message: "Der Prüfdienst ist auf diesem Server nicht eingerichtet." }, 503);
+        }
         if (!result.kosit.available && !result.mustang.available) {
             return json({ error: "validator_unavailable", message: "Der Prüfdienst ist gerade nicht erreichbar. Bitte später erneut versuchen." }, 503);
         }

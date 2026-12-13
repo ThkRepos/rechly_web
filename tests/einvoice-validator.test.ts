@@ -257,6 +257,25 @@ describe("POST /api/public/validate-einvoice", () => {
         assert.equal((await handleValidateEInvoice(upload(xrechnung), { send: down, ip: nextIp() })).status, 503);
     });
 
+    it("refuses files that must not be processed even without a sidecar", async () => {
+        const deps = () => ({ send: null, ip: nextIp() });
+        const answer = async (content: Uint8Array | string) => {
+            const res = await handleValidateEInvoice(upload(content), deps());
+            return { status: res.status, body: (await res.json()) as { error: string; message: string } };
+        };
+        assert.equal((await answer("GIF89a…")).status, 415);
+        const hostile = await answer('<?xml version="1.0"?><!DOCTYPE a [<!ENTITY b SYSTEM "file:///etc/passwd">]><Invoice>&b;</Invoice>');
+        assert.equal(hostile.status, 422);
+        assert.equal(hostile.body.error, "dtd_not_allowed");
+        assert.equal((await answer("<notAnInvoice/>")).status, 422);
+        // A file that could be checked gets the "not set up" answer. That includes
+        // XML that is not well-formed: reporting it is the validator's job.
+        assert.equal((await answer("<Invoice><broken></Invoice>")).status, 503);
+        const fine = await answer(xrechnung);
+        assert.equal(fine.status, 503);
+        assert.equal(fine.body.error, "validator_unavailable");
+    });
+
     it("rate-limits per IP address", async () => {
         const sidecar = fakeSidecar();
         const ip = nextIp();

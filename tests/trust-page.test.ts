@@ -15,6 +15,23 @@ describe("trust page", () => {
         assert.match(read("src/app/sitemap.ts"), /url: "\/vertrauen"/);
     });
 
+    it("serves a security.txt with the same contact, an expiry ahead and the policy", async () => {
+        const { securityTxt } = await import("../src/lib/securityTxt");
+        const { getContactEmail } = await import("../src/lib/env");
+        const now = new Date("2026-12-13T10:00:00.000Z");
+        const fields = new Map(
+            securityTxt(now).trim().split("\n").map((line) => [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 2)] as const),
+        );
+        assert.equal(fields.get("Contact"), `mailto:${getContactEmail()}`);
+        assert.match(fields.get("Canonical") ?? "", /^https?:\/\/[^/]+\/\.well-known\/security\.txt$/);
+        assert.match(fields.get("Policy") ?? "", /\/blob\/main\/SECURITY\.md$/);
+        const expires = new Date(fields.get("Expires") ?? "");
+        const days = (expires.getTime() - now.getTime()) / 86_400_000;
+        assert.ok(days > 150 && days < 366, String(days));
+        assert.ok(read("SECURITY.md").length > 0);
+        assert.match(read("src/app/.well-known/security.txt/route.ts"), /securityTxt\(new Date\(\)\)/);
+    });
+
     it("makes no claims that are not proven", () => {
         // Backups and disk encryption are unconfirmed for the official instance;
         // Rechly itself holds no certification (its providers' ones are not ours to claim).
