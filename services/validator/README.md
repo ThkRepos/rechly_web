@@ -60,7 +60,13 @@ validator has a route to the internet, and the other containers on that
 network can call it.
 
 The service needs about 900 MB of memory while running (limit in the compose
-file: 1800 MB).
+file: 1800 MB). On a server with little free memory, start it with smaller
+limits. Measured with these values: about 400 MB idle and 700 MB after the
+live tests, with a hard limit of 1100 MB:
+
+```bash
+RECHLY_VALIDATOR_MEMORY=1100m RECHLY_VALIDATOR_KOSIT_HEAP=320m RECHLY_VALIDATOR_SIDECAR_HEAP=448m RECHLY_VALIDATOR_WORKERS=1 docker compose -f deploy/validator/docker-compose.yml -f deploy/validator/docker-compose.shared-network.yml up -d --build
+```
 
 The compose file gives the container a read-only file system, a RAM-backed
 `/tmp`, a memory limit and a network without internet access. Keep it that
