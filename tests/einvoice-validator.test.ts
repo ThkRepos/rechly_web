@@ -226,6 +226,37 @@ describe("validateEInvoice", () => {
     });
 });
 
+describe("validator texts in the dashboard language", () => {
+    it("explains every known rule in German and in English", async () => {
+        const report = await import("../src/lib/einvoice/validationReport");
+        for (const code of ["BR-02", "BR-CO-15", "BR-DE-15", "BR-DE-21", "BR-DE-23-a", "BR-CL-10", "BR-DEC-12", "BR-S-08", "PEPPOL-EN16931-R001", "BR-99"]) {
+            const de = report.explainRule(code, "de");
+            const en = report.explainRule(code, "en");
+            assert.ok(de && en, code);
+            assert.notEqual(de, en, code);
+        }
+        assert.equal(report.explainRule(undefined, "en"), undefined);
+        assert.equal(report.explainRule("UNKNOWN-1", "en"), undefined);
+    });
+
+    it("turns stored German texts into English and leaves the tool's message alone", async () => {
+        const report = await import("../src/lib/einvoice/validationReport");
+        for (const entry of Object.values(report.VALIDATION_TEXT)) {
+            assert.equal(report.localiseValidationText(entry.de, "en"), entry.en);
+            assert.equal(report.localiseValidationText(entry.de, "de"), entry.de);
+        }
+        assert.equal(report.localiseValidationText("EN16931 (CII)", "en"), "EN16931 (CII)");
+        const stored = { severity: "info" as const, code: "BR-DE-21", message: "[BR-DE-21] Das Element muss …", explanation: report.explainRule("BR-DE-21", "de") };
+        const shown = report.localiseFinding(stored, "en");
+        assert.equal(shown.explanation, report.explainRule("BR-DE-21", "en"));
+        assert.equal(shown.message, stored.message);
+        assert.deepEqual(report.localiseFinding(stored, "de"), stored);
+        // Texts Rechly stores itself all come from VALIDATION_TEXT, so they can be translated.
+        const own = report.parseKositReport('<rep:report xmlns:rep="http://www.xoev.de/de/validator/varl/1" valid="false"><rep:noScenarioMatched/></rep:report>');
+        assert.equal(report.localiseValidationText(own.detail, "en"), report.VALIDATION_TEXT.noScenario.en);
+    });
+});
+
 describe("POST /api/public/validate-einvoice", () => {
     let ipCounter = 0;
     const nextIp = () => `198.51.100.${++ipCounter}`;

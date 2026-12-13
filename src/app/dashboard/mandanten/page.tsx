@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import EmptyState from "@/components/dashboard/EmptyState";
-import { downloadErrorKey, downloadPackage, monthBounds, previousMonth } from "@/components/advisor/PackageCard";
+import { PackageDownloadError, downloadErrorKey, downloadPackage, monthBounds, previousMonth } from "@/components/advisor/PackageCard";
 import { InboxRequestError, STATUS_BADGE, formatDay, formatMoney, inboxRequest, type InboxItem } from "@/components/inbox/inboxUi";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { AdvisorClient } from "@/lib/server/advisorAccess";
@@ -37,6 +37,9 @@ interface TabData {
 }
 type Loaded = { key: string; data?: TabData; error?: "lost" | "failed" };
 
+/** How often an open page asks the server again whether the access still exists. */
+const RECHECK_MS = 60_000;
+
 const text = (value: unknown) => (value === null || value === undefined || value === "" ? "–" : String(value));
 const number = (value: unknown) => (typeof value === "number" ? value : null);
 
@@ -51,17 +54,39 @@ export default function AdvisorClientsPage() {
     const [tab, setTab] = useState<Tab>("overview");
     const [loaded, setLoaded] = useState<Loaded | null>(null);
     const [packaging, setPackaging] = useState(false);
+    // Access can end at any time. The server checks it on every request; the
+    // page asks again when the window gets focus, when the tab becomes visible
+    // and once a minute, so data of a removed access does not stay on screen.
+    const [check, setCheck] = useState(0);
+
+    useEffect(() => {
+        const recheck = () => {
+            if (document.visibilityState === "visible") setCheck((value) => value + 1);
+        };
+        const timer = window.setInterval(recheck, RECHECK_MS);
+        window.addEventListener("focus", recheck);
+        document.addEventListener("visibilitychange", recheck);
+        return () => {
+            window.clearInterval(timer);
+            window.removeEventListener("focus", recheck);
+            document.removeEventListener("visibilitychange", recheck);
+        };
+    }, []);
 
     useEffect(() => {
         let active = true;
         inboxRequest<{ clients: AdvisorClient[] }>("/api/advisor/clients").then(
-            (data) => active && setClients(data.clients),
+            (data) => {
+                if (!active) return;
+                setClients(data.clients);
+                setClientsError(false);
+            },
             () => active && setClientsError(true),
         );
         return () => {
             active = false;
         };
-    }, []);
+    }, [check]);
 
     const ownerId = chosen || clients?.[0]?.ownerId || "";
     const bounds = monthBounds(month);
@@ -83,7 +108,7 @@ export default function AdvisorClientsPage() {
         return () => {
             active = false;
         };
-    }, [key]);
+    }, [key, check]);
 
     const current = loaded && loaded.key === key ? loaded : null;
     const fileUrl = (kind: "invoice" | "inbox" | "receipt", id: string) => `/api/advisor/${encodeURIComponent(ownerId)}/file?kind=${kind}&id=${encodeURIComponent(id)}`;
@@ -104,7 +129,12 @@ export default function AdvisorClientsPage() {
             const notes = await downloadPackage(`/api/advisor/${encodeURIComponent(ownerId)}/package?from=${bounds.from}&to=${bounds.to}`);
             toast.success(notes > 0 ? t("advisor.package.notes").replace("{0}", String(notes)) : t("advisor.package.done"));
         } catch (error) {
-            toast.error(t(downloadErrorKey(error)));
+            if (error instanceof PackageDownloadError && error.code === "not_found") {
+                toast.error(t("advisor.clients.accessLost"));
+                setCheck((value) => value + 1);
+            } else {
+                toast.error(t(downloadErrorKey(error)));
+            }
         } finally {
             setPackaging(false);
         }
@@ -255,6 +285,7 @@ export default function AdvisorClientsPage() {
     return (
         <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">{t("advisor.clients.subtitle")}</p>
+            <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">{t("advisor.clients.ownAccountNote")}</p>
             <div className="flex flex-wrap items-end gap-3">
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="adviser-client">{t("advisor.clients.select")}</Label>

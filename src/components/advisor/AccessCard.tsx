@@ -120,7 +120,7 @@ export default function AccessCard() {
                 <form onSubmit={invite} className="flex flex-wrap items-end gap-3" noValidate>
                     <div className="flex min-w-[240px] flex-1 flex-col gap-1.5">
                         <Label htmlFor="adviser-email">{t("advisor.access.email")}</Label>
-                        <Input id="adviser-email" type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="kanzlei@example.de" maxLength={254} />
+                        <Input id="adviser-email" type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t("advisor.access.emailPlaceholder")} maxLength={254} />
                     </div>
                     <Button type="submit" disabled={inviting || !email.trim()}>
                         {inviting ? <Loader2 className="animate-spin" /> : <Send />}

@@ -170,7 +170,8 @@ export async function createTeamsClients() {
     const bare = () => new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
     const admin = bare().setKey(APPWRITE_API_KEY);
     return {
-        owner: async () => new Teams(await signedInClient()),
+        // German locale: Appwrite writes the invitation e-mail in the request's language.
+        owner: async () => new Teams((await signedInClient()).setLocale("de")),
         admin: { teams: new Teams(admin), users: new Users(admin), account: new Account(admin) },
         guest: { teams: new Teams(bare()) },
     };

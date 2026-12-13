@@ -9,6 +9,7 @@ import {
     type EInvoiceFormat,
 } from "@/lib/einvoice/intake";
 import {
+    VALIDATION_TEXT,
     overallStatus,
     parseKositReport,
     parseMustangReport,
@@ -106,9 +107,9 @@ export async function validateEInvoice(bytes: Uint8Array, send: SidecarFetch | n
         !send
             ? Promise.resolve(UNAVAILABLE)
             : !xmlBytes
-              ? Promise.resolve(notApplicable("Keine eingebettete Rechnungs-XML gefunden."))
+              ? Promise.resolve(notApplicable(VALIDATION_TEXT.noEmbeddedXml.de))
               : format?.profile !== "xrechnung"
-                ? Promise.resolve(notApplicable("Das Dokument ist keine XRechnung. Die KoSIT-Prüfung gilt nur für XRechnung."))
+                ? Promise.resolve(notApplicable(VALIDATION_TEXT.notXRechnung.de))
                 : run(() => send("/kosit", xmlBytes!), parseKositReport),
         !send ? Promise.resolve(UNAVAILABLE) : run(() => send("/mustang", bytes), parseMustangReport),
     ]);

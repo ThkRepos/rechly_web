@@ -250,10 +250,13 @@ describe("e-invoice inbox and archive", () => {
         it("archives even when the validator is down, and stores the report when it is up", async () => {
             const down = await archive("sidecar-down", bytes(xrechnung), "a.xml", deadSidecar);
             assert.equal(down.item.validationStatus, "unchecked");
+            assert.deepEqual(down.item.validatedWith, []);
             assert.equal(sha256((await inbox.downloadOriginal(backend, "sidecar-down", down.item.id)).bytes), sha256(bytes(xrechnung)));
 
             const up = await archive("sidecar-up", bytes(xrechnung), "a.xml", validSidecar);
             assert.equal(up.item.validationStatus, "valid");
+            // The list says which validators the status stands for.
+            assert.deepEqual((await inbox.listInbox(backend.databases, "sidecar-up"))[0].validatedWith, ["kosit", "mustang"]);
             const detail = await inbox.getInboxItem(backend.databases, "sidecar-up", up.item.id);
             assert.equal(detail.validation?.status, "valid");
             assert.equal(detail.validation?.kosit?.status, "valid");

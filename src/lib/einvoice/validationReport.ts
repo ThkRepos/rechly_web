@@ -131,22 +131,96 @@ const RULES: Record<string, string> = {
     "BR-DE-26": "Eine Korrekturrechnung (Code 384) soll auf die ursprüngliche Rechnung verweisen (BG-3).",
 };
 
+/** The same explanations in English, for the English dashboard. */
+const RULES_EN: Record<string, string> = {
+    "BR-01": "The specification identifier (BT-24) is missing. It states which standard the invoice follows.",
+    "BR-02": "The invoice number (BT-1) is missing.",
+    "BR-03": "The invoice date (BT-2) is missing.",
+    "BR-04": "The invoice type code (BT-3) is missing, for example 380 for an invoice.",
+    "BR-05": "The invoice currency (BT-5) is missing, for example EUR.",
+    "BR-06": "The seller name (BT-27) is missing.",
+    "BR-07": "The buyer name (BT-44) is missing.",
+    "BR-08": "The seller postal address (BG-5) is missing.",
+    "BR-09": "The country in the seller address (BT-40) is missing.",
+    "BR-10": "The buyer postal address (BG-8) is missing.",
+    "BR-11": "The country in the buyer address (BT-55) is missing.",
+    "BR-12": "The sum of the invoice line net amounts (BT-106) is missing.",
+    "BR-13": "The invoice total without VAT (BT-109) is missing.",
+    "BR-14": "The invoice total with VAT (BT-112) is missing.",
+    "BR-15": "The amount due for payment (BT-115) is missing.",
+    "BR-16": "The invoice has no invoice line. At least one line (BG-25) is required.",
+    "BR-CO-10": "The sum of the lines (BT-106) does not match the net amounts of the individual lines.",
+    "BR-CO-13": "The invoice total without VAT (BT-109) must equal the sum of the lines minus allowances plus charges.",
+    "BR-CO-14": "The total VAT amount (BT-110) must equal the sum of the VAT amounts of all VAT rates.",
+    "BR-CO-15": "The invoice total with VAT (BT-112) must be the net total (BT-109) plus VAT (BT-110).",
+    "BR-CO-16": "The amount due (BT-115) must be the gross total minus prepaid amounts plus the rounding amount.",
+    "BR-CO-25": "With a positive amount due, a due date (BT-9) or payment terms (BT-20) must be given.",
+    "BR-CO-26": "The seller needs at least one identifier: seller identifier (BT-29), registration number (BT-30) or VAT ID (BT-31).",
+    "BR-S-08": "For the standard VAT rate, the taxable amount per rate must match the sum of the lines with that rate.",
+    "BR-E-10": "For VAT-exempt supplies (category E), an exemption reason must be given.",
+    "BR-DE-1": "Payment instructions (BG-16) are missing. An XRechnung needs payment details, for example the IBAN.",
+    "BR-DE-2": "The seller contact (BG-6) is missing. An XRechnung needs a contact person, phone and e-mail.",
+    "BR-DE-3": "The city in the seller address (BT-37) is missing.",
+    "BR-DE-4": "The postcode in the seller address (BT-38) is missing.",
+    "BR-DE-5": "The name of the seller contact (BT-41) is missing.",
+    "BR-DE-6": "The seller phone number (BT-42) is missing.",
+    "BR-DE-7": "The seller e-mail address (BT-43) is missing.",
+    "BR-DE-8": "The city in the buyer address (BT-52) is missing.",
+    "BR-DE-9": "The postcode in the buyer address (BT-53) is missing.",
+    "BR-DE-15": "The buyer reference (BT-10) is missing. For invoices to public authorities it holds the Leitweg-ID.",
+    "BR-DE-16": "The seller needs a VAT ID (BT-31), a tax number (BT-32) or a tax representative (BG-11).",
+    "BR-DE-17": "The invoice type code (BT-3) is not allowed for XRechnung. Allowed are for example 380 (invoice), 381 (credit note) and 384 (corrected invoice).",
+    "BR-DE-18": "The cash discount details in the payment terms (BT-20) do not have the required format.",
+    "BR-DE-21": "The specification identifier (BT-24) is not the XRechnung one. This only matters if the recipient requires an XRechnung.",
+    "BR-DE-23-a": "For payment by credit transfer, the credit transfer details (BG-17) must be given.",
+    "BR-DE-26": "A corrected invoice (code 384) should refer to the original invoice (BG-3).",
+};
+
 /** Fallback explanation by rule family. */
-function familyExplanation(code: string): string | undefined {
-    if (code.startsWith("BR-DE-")) return "Regel der deutschen XRechnung (CIUS). Sie gilt zusätzlich zur europäischen Norm EN 16931.";
-    if (code.startsWith("BR-DEX-")) return "Regel der XRechnung-Extension.";
-    if (code.startsWith("BR-CO-")) return "Rechenregel oder Abhängigkeit der Norm EN 16931: Beträge oder Pflichtangaben passen nicht zueinander.";
-    if (code.startsWith("BR-CL-")) return "Ein Code stammt nicht aus der vorgeschriebenen Codeliste, zum Beispiel für Einheit, Währung oder Land.";
-    if (code.startsWith("BR-DEC-")) return "Ein Betrag hat mehr Nachkommastellen als erlaubt (meist höchstens 2).";
-    if (/^BR-(S|Z|E|AE|IC|G|O|IG|IP|AF|AG|B)-/.test(code)) return "Regel zur Umsatzsteuer-Kategorie: Steuersatz, Steuerkennung oder Befreiungsgrund passen nicht zur gewählten Kategorie.";
-    if (code.startsWith("PEPPOL-")) return "Regel aus dem Peppol-Netzwerk. Sie gilt zusätzlich zur Norm EN 16931.";
-    if (code.startsWith("BR-")) return "Pflichtangabe oder Geschäftsregel der europäischen Norm EN 16931.";
+function familyExplanation(code: string, language: "de" | "en"): string | undefined {
+    const pick = (de: string, en: string) => (language === "en" ? en : de);
+    if (code.startsWith("BR-DE-")) return pick("Regel der deutschen XRechnung (CIUS). Sie gilt zusätzlich zur europäischen Norm EN 16931.", "Rule of the German XRechnung (CIUS). It applies in addition to the European standard EN 16931.");
+    if (code.startsWith("BR-DEX-")) return pick("Regel der XRechnung-Extension.", "Rule of the XRechnung extension.");
+    if (code.startsWith("BR-CO-")) return pick("Rechenregel oder Abhängigkeit der Norm EN 16931: Beträge oder Pflichtangaben passen nicht zueinander.", "Calculation or dependency rule of EN 16931: amounts or required fields do not fit together.");
+    if (code.startsWith("BR-CL-")) return pick("Ein Code stammt nicht aus der vorgeschriebenen Codeliste, zum Beispiel für Einheit, Währung oder Land.", "A code is not from the prescribed code list, for example for unit, currency or country.");
+    if (code.startsWith("BR-DEC-")) return pick("Ein Betrag hat mehr Nachkommastellen als erlaubt (meist höchstens 2).", "An amount has more decimal places than allowed (usually at most 2).");
+    if (/^BR-(S|Z|E|AE|IC|G|O|IG|IP|AF|AG|B)-/.test(code)) return pick("Regel zur Umsatzsteuer-Kategorie: Steuersatz, Steuerkennung oder Befreiungsgrund passen nicht zur gewählten Kategorie.", "VAT category rule: VAT rate, VAT identifier or exemption reason do not fit the chosen category.");
+    if (code.startsWith("PEPPOL-")) return pick("Regel aus dem Peppol-Netzwerk. Sie gilt zusätzlich zur Norm EN 16931.", "Rule of the Peppol network. It applies in addition to EN 16931.");
+    if (code.startsWith("BR-")) return pick("Pflichtangabe oder Geschäftsregel der europäischen Norm EN 16931.", "Required field or business rule of the European standard EN 16931.");
     return undefined;
 }
 
-export function explainRule(code: string | undefined): string | undefined {
+export function explainRule(code: string | undefined, language: "de" | "en" = "de"): string | undefined {
     if (!code) return undefined;
-    return RULES[code] ?? familyExplanation(code);
+    return (language === "en" ? RULES_EN : RULES)[code] ?? familyExplanation(code, language);
+}
+
+/**
+ * Texts Rechly itself puts into a stored result. The German one is stored;
+ * the English dashboard shows the English one (see localiseValidationText).
+ */
+export const VALIDATION_TEXT = {
+    noScenario: { de: "Kein XRechnung-Prüfszenario passt zu diesem Dokument.", en: "No XRechnung test scenario matches this document." },
+    notXRechnung: { de: "Das Dokument ist keine XRechnung. Die KoSIT-Prüfung gilt nur für XRechnung.", en: "The document is not an XRechnung. The KoSIT check applies to XRechnung only." },
+    noEmbeddedXml: { de: "Keine eingebettete Rechnungs-XML gefunden.", en: "No embedded invoice XML found." },
+    notPdfA: { de: "Die Datei ist kein gültiges PDF/A-3.", en: "The file is not a valid PDF/A-3." },
+    notPdfAExplanation: { de: "Eine ZUGFeRD-Rechnung muss ein PDF/A-3 mit eingebetteter XML-Datei sein.", en: "A ZUGFeRD invoice must be a PDF/A-3 with an embedded XML file." },
+} as const;
+
+/** The English version of a text from VALIDATION_TEXT; any other text is returned as it is. */
+export function localiseValidationText(value: string | undefined, language: "de" | "en"): string | undefined {
+    if (!value || language === "de") return value;
+    return Object.values(VALIDATION_TEXT).find((entry) => entry.de === value)?.en ?? value;
+}
+
+/** A finding as the dashboard shows it: our own explanation in the UI language, the tool's message as it came. */
+export function localiseFinding(finding: Finding, language: "de" | "en"): Finding {
+    if (language === "de") return finding;
+    return {
+        ...finding,
+        message: localiseValidationText(finding.message, language) ?? finding.message,
+        explanation: explainRule(finding.code, language) ?? localiseValidationText(finding.explanation, language),
+    };
 }
 
 const finding = (severity: Severity, rawMessage: string, location?: string, knownCode?: string): Finding => {
@@ -201,7 +275,7 @@ export function parseMustangReport(xml: string): MustangReport {
     const pdfFindings = pdfPart ? mustangMessages(pdfPart) : [];
     const pdfInvalid = pdfPart ? summary(pdfPart) === "invalid" : false;
     if (pdfPart && pdfInvalid && pdfFindings.length === 0) {
-        pdfFindings.push({ severity: "error", message: "Die Datei ist kein gültiges PDF/A-3.", explanation: "Eine ZUGFeRD-Rechnung muss ein PDF/A-3 mit eingebetteter XML-Datei sein." });
+        pdfFindings.push({ severity: "error", message: VALIDATION_TEXT.notPdfA.de, explanation: VALIDATION_TEXT.notPdfAExplanation.de });
     }
     const invalid = summary(root) === "invalid" || summary(xmlPart) === "invalid" || pdfInvalid;
     const profile = text(asNode(xmlPart.info).profile) || undefined;
@@ -245,7 +319,7 @@ export function parseKositReport(xml: string): ValidatorResult {
             available: true,
             applicable: unreadable,
             status: unreadable ? "invalid" : "unchecked",
-            detail: "Kein XRechnung-Prüfszenario passt zu diesem Dokument.",
+            detail: VALIDATION_TEXT.noScenario.de,
             findings,
         };
     }

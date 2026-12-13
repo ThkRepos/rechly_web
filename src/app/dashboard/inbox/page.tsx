@@ -326,7 +326,21 @@ export default function InboxPage() {
                                                     {!item.isEInvoice && <Badge variant="outline">{t("inbox.notEInvoice")}</Badge>}
                                                 </div>
                                             </TableCell>
-                                            <TableCell><Badge className={VALIDATION_BADGE[item.validationStatus]}>{t(`inbox.validation.${item.validationStatus}`)}</Badge></TableCell>
+                                            <TableCell>
+                                                <Badge className={VALIDATION_BADGE[item.validationStatus]}>{t(`inbox.validation.${item.validationStatus}`)}</Badge>
+                                                {item.validationStatus !== "unchecked" && item.validatedWith.length > 0 && (
+                                                    <p
+                                                        className="mt-1 text-xs text-muted-foreground"
+                                                        title={item.validatedWith.includes("kosit") ? undefined : t("inbox.checkedByMustangOnlyHint")}
+                                                    >
+                                                        {item.validatedWith.includes("kosit") && item.validatedWith.includes("mustang")
+                                                            ? "KoSIT + Mustang"
+                                                            : item.validatedWith.includes("kosit")
+                                                              ? t("inbox.checkedByKositOnly")
+                                                              : t("inbox.checkedByMustangOnly")}
+                                                    </p>
+                                                )}
+                                            </TableCell>
                                             <TableCell><Badge className={STATUS_BADGE[item.status]}>{t(`inbox.status.${item.status}`)}</Badge></TableCell>
                                         </TableRow>
                                     ))}

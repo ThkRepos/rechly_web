@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import EmptyState from "@/components/dashboard/EmptyState";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { buildGirocodePayload } from "@/lib/girocode";
-import type { Finding, ValidatorResult } from "@/lib/einvoice/validationReport";
+import { localiseFinding, localiseValidationText, type Finding, type ValidatorResult } from "@/lib/einvoice/validationReport";
 import type { ExtractedParty } from "@/lib/einvoice/extract";
 import {
     INBOX_STATUS_ORDER,
@@ -75,28 +75,58 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     );
 }
 
-function FindingList({ findings, t }: { findings: Finding[]; t: (key: string) => string }) {
-    if (findings.length === 0) return <p className="text-sm text-muted-foreground">{t("inbox.noFindings")}</p>;
+type Lang = "de" | "en";
+
+function FindingItem({ finding, t }: { finding: Finding; t: (key: string) => string }) {
     return (
-        <ul className="flex flex-col gap-2">
-            {findings.map((finding, index) => (
-                <li key={index} className="rounded-lg border p-3">
-                    <div className="mb-1 flex flex-wrap items-center gap-2">
-                        <Badge className={SEVERITY_BADGE[finding.severity]}>{t(`inbox.severity.${finding.severity}`)}</Badge>
-                        {finding.code && <code className="text-[13px] font-semibold">{finding.code}</code>}
-                    </div>
-                    {finding.explanation && <p className="mb-1 text-sm">{finding.explanation}</p>}
-                    <p className="text-[13px] text-muted-foreground"><span className="font-semibold">{t("inbox.toolMessage")} </span>{finding.message}</p>
-                    {finding.location && (
-                        <p className="mt-1 break-all text-xs text-muted-foreground"><span className="font-semibold">{t("inbox.location")} </span><code>{finding.location}</code></p>
-                    )}
-                </li>
-            ))}
-        </ul>
+        <li className="rounded-lg border p-3">
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+                <Badge className={SEVERITY_BADGE[finding.severity]}>{t(`inbox.severity.${finding.severity}`)}</Badge>
+                {finding.code && <code className="text-[13px] font-semibold">{finding.code}</code>}
+            </div>
+            {finding.explanation && <p className="mb-1 text-sm">{finding.explanation}</p>}
+            <p className="text-[13px] text-muted-foreground"><span className="font-semibold">{t("inbox.toolMessage")} </span>{finding.message}</p>
+            {finding.location && (
+                <p className="mt-1 break-all text-xs text-muted-foreground"><span className="font-semibold">{t("inbox.location")} </span><code>{finding.location}</code></p>
+            )}
+        </li>
     );
 }
 
-function ValidatorBlock({ title, description, result, t }: { title: string; description: string; result: ValidatorResult; t: (key: string) => string }) {
+/**
+ * Errors and warnings are listed openly. Notes (severity "info") do not
+ * change the result, so they sit folded away below, marked as not an error:
+ * next to a "Passed" badge an open note reads like a problem.
+ */
+function FindingList({ findings, t, language }: { findings: Finding[]; t: (key: string) => string; language: Lang }) {
+    const shown = findings.map((finding) => localiseFinding(finding, language));
+    const problems = shown.filter((finding) => finding.severity !== "info");
+    const notes = shown.filter((finding) => finding.severity === "info");
+    if (shown.length === 0) return <p className="text-sm text-muted-foreground">{t("inbox.noFindings")}</p>;
+    return (
+        <div className="flex flex-col gap-2">
+            {problems.length > 0 ? (
+                <ul className="flex flex-col gap-2">
+                    {problems.map((finding, index) => <FindingItem key={index} finding={finding} t={t} />)}
+                </ul>
+            ) : (
+                <p className="text-sm text-muted-foreground">{t("inbox.noProblems")}</p>
+            )}
+            {notes.length > 0 && (
+                <details className="rounded-lg border bg-muted/30 px-3 py-2">
+                    <summary className="cursor-pointer text-sm text-muted-foreground">
+                        {t("inbox.notesSummary").replace("{0}", String(notes.length))}
+                    </summary>
+                    <ul className="mt-2 flex flex-col gap-2">
+                        {notes.map((finding, index) => <FindingItem key={index} finding={finding} t={t} />)}
+                    </ul>
+                </details>
+            )}
+        </div>
+    );
+}
+
+function ValidatorBlock({ title, description, result, t, language }: { title: string; description: string; result: ValidatorResult; t: (key: string) => string; language: Lang }) {
     const state = !result.available
         ? { label: t("inbox.validatorUnavailable"), className: "bg-secondary text-secondary-foreground" }
         : !result.applicable
@@ -106,14 +136,15 @@ function ValidatorBlock({ title, description, result, t }: { title: string; desc
             : result.status === "warnings"
               ? { label: t("inbox.validatorWarnings"), className: "bg-amber-500 text-white hover:bg-amber-500" }
               : { label: t("inbox.validatorPassed"), className: "bg-emerald-600 text-white hover:bg-emerald-600" };
+    const detail = localiseValidationText(result.detail, language);
     return (
         <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
                 <p className="font-medium">{title}</p>
                 <Badge className={state.className}>{state.label}</Badge>
             </div>
-            <p className="text-[13px] text-muted-foreground">{description}{result.detail ? ` · ${result.detail}` : ""}</p>
-            {result.available && result.applicable && <FindingList findings={result.findings} t={t} />}
+            <p className="text-[13px] text-muted-foreground">{description}{detail ? ` · ${detail}` : ""}</p>
+            {result.available && result.applicable && <FindingList findings={result.findings} t={t} language={language} />}
         </div>
     );
 }
@@ -432,15 +463,15 @@ export default function InboxDetailPage({ params }: { params: Promise<{ id: stri
                     ) : (
                         <>
                             <p className="text-[13px] text-muted-foreground">{t("inbox.checkedAt").replace("{0}", new Date(validation.checkedAt).toLocaleString(locale))}</p>
-                            {validation.kosit && <ValidatorBlock title="KoSIT-Validator" description={t("inbox.kositDescription")} result={validation.kosit} t={t} />}
-                            {validation.mustang && <ValidatorBlock title="Mustang" description={t("inbox.mustangDescription")} result={validation.mustang} t={t} />}
+                            {validation.kosit && <ValidatorBlock title="KoSIT-Validator" description={t("inbox.kositDescription")} result={validation.kosit} t={t} language={language} />}
+                            {validation.mustang && <ValidatorBlock title="Mustang" description={t("inbox.mustangDescription")} result={validation.mustang} t={t} language={language} />}
                             {validation.mustang?.pdf && (
                                 <div className="flex flex-col gap-2">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <p className="font-medium">{t("inbox.pdfa")}</p>
                                         <Badge className={VALIDATION_BADGE[validation.mustang.pdf.status]}>{t(`inbox.validation.${validation.mustang.pdf.status}`)}</Badge>
                                     </div>
-                                    <FindingList findings={validation.mustang.pdf.findings} t={t} />
+                                    <FindingList findings={validation.mustang.pdf.findings} t={t} language={language} />
                                 </div>
                             )}
                         </>

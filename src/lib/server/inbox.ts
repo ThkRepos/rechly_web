@@ -112,6 +112,8 @@ export interface InboxItem {
     iban: string | null;
     paymentReference: string | null;
     validationStatus: ValidationStatus;
+    /** The validators whose result counts for validationStatus (KoSIT only checks XRechnung). */
+    validatedWith: Array<"kosit" | "mustang">;
     expenseId: string | null;
     duplicateOfId: string | null;
     note: string | null;
@@ -134,6 +136,12 @@ const parseJson = <T>(value: unknown): T | null => {
         return null;
     }
 };
+
+function validatedWith(validation: StoredValidation | null): InboxItem["validatedWith"] {
+    if (!validation) return [];
+    const counted = (result: ValidatorResult | undefined) => Boolean(result?.available && result.applicable);
+    return [...(counted(validation.kosit) ? ["kosit" as const] : []), ...(counted(validation.mustang) ? ["mustang" as const] : [])];
+}
 
 function toItem(doc: Doc): InboxItem {
     return {
@@ -164,6 +172,7 @@ function toItem(doc: Doc): InboxItem {
         validationStatus: (["valid", "warnings", "invalid", "unchecked"] as const).includes(doc.validationStatus as ValidationStatus)
             ? (doc.validationStatus as ValidationStatus)
             : "unchecked",
+        validatedWith: validatedWith(parseJson<StoredValidation>(doc.validationJson)),
         expenseId: text(doc.expenseId),
         duplicateOfId: text(doc.duplicateOfId),
         note: text(doc.note),
