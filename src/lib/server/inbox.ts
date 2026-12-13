@@ -16,6 +16,7 @@ import { extractInvoice, type ExtractedInvoice } from "@/lib/einvoice/extract";
 import type { Finding, ValidationStatus, ValidatorResult } from "@/lib/einvoice/validationReport";
 import { validateEInvoice, type SidecarFetch } from "@/lib/server/einvoiceValidator";
 import { allDocuments } from "@/lib/server/pagination";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 
 /**
  * E-invoice inbox and archive.
@@ -364,6 +365,7 @@ export async function archiveIncomingFile(backend: InboxBackend, userId: string,
 }
 
 async function ownedDoc(databases: InboxReadDatabases, userId: string, id: string): Promise<Doc> {
+    if (!isAppwriteId(id)) throw new InboxError("not_found", "Eingangsrechnung nicht gefunden.", 404);
     let doc: Doc;
     try {
         doc = (await databases.getDocument(DATABASE_ID, INBOX_COLLECTION, id)) as unknown as Doc;
@@ -417,7 +419,8 @@ export async function downloadOriginal(backend: InboxReadBackend, userId: string
     const doc = await ownedDoc(backend.databases, userId, id);
     let bytes: Uint8Array;
     try {
-        bytes = new Uint8Array(await backend.storage.getFileDownload(INBOX_BUCKET, String(doc.fileId)));
+        if (!isAppwriteId(doc.fileId)) throw new Error("no file");
+        bytes = new Uint8Array(await backend.storage.getFileDownload(INBOX_BUCKET, doc.fileId));
     } catch {
         throw new InboxError("file_missing", "Die Originaldatei konnte nicht aus dem Archiv gelesen werden.", 500);
     }
@@ -518,7 +521,7 @@ export async function deleteInboxItem(backend: InboxBackend, userId: string, id:
             { retentionUntil: until },
         );
     }
-    await backend.storage.deleteFile(INBOX_BUCKET, String(doc.fileId));
+    if (isAppwriteId(doc.fileId)) await backend.storage.deleteFile(INBOX_BUCKET, doc.fileId);
     await backend.databases.deleteDocument(DATABASE_ID, INBOX_COLLECTION, doc.$id);
 }
 

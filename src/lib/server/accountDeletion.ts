@@ -144,7 +144,7 @@ export async function eraseAccountData({ databases, storage, users, teams, sessi
             }
             // Tax adviser access: the record below is what grants access, so deleting it
             // ends every adviser's access. Removing the Appwrite team as well is best effort.
-            if (collection === "advisor_teams" && teams && typeof document.teamId === "string" && document.teamId) {
+            if (collection === "advisor_teams" && teams && isAppwriteId(document.teamId)) {
                 await teams.delete(document.teamId).catch(() => undefined);
             }
             const child = children[collection];

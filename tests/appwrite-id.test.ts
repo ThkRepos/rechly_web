@@ -253,6 +253,46 @@ describe("server helpers turn malformed ids away before the backend", () => {
         assert.deepEqual(await invoiceIdentifierDefaults(backend, "user-a", "client-1"), {});
         assert.equal(calls[0].args[2], "client-1");
     });
+
+    it("inbox items, adviser access and receipts", async () => {
+        const inbox = await import("../src/lib/server/inbox");
+        const { requireAdvisorAccess, revokeAdvisor, acceptInvitation, AdvisorError } = await import("../src/lib/server/advisorAccess");
+        const { loadReceipt, PackageError } = await import("../src/lib/server/advisorPackage");
+        const inboxNotFound = (error: unknown) => error instanceof inbox.InboxError && error.status === 404;
+        const advisorStatus = (status: number) => (error: unknown) => error instanceof AdvisorError && error.status === status;
+        const now = new Date("2026-12-01T00:00:00.000Z");
+        for (const bad of BAD_IDS) {
+            const { backend, calls } = recorder();
+            const both = { databases: backend, storage: backend } as never;
+            const deps = { databases: backend, directory: backend } as never;
+
+            await assert.rejects(inbox.getInboxItem(backend, "user-a", bad), inboxNotFound);
+            await assert.rejects(inbox.downloadOriginal(both, "user-a", bad), inboxNotFound);
+            await assert.rejects(inbox.createExpenseFromInbox(backend, "user-a", bad), inboxNotFound);
+            await assert.rejects(inbox.deleteInboxItem(both, "user-a", bad, "2026-12-01"), inboxNotFound);
+
+            await assert.rejects(requireAdvisorAccess(deps, "adviser-1", bad, now), advisorStatus(404));
+            await assert.rejects(requireAdvisorAccess(deps, bad, "owner-1", now), advisorStatus(404));
+            await assert.rejects(revokeAdvisor(deps, "owner-1", bad), advisorStatus(404));
+            for (const field of ["teamId", "membershipId", "userId"]) {
+                const link = { teamId: "team-1", membershipId: "member-1", userId: "adviser-1", secret: "secret", [field]: bad };
+                await assert.rejects(acceptInvitation(deps, link, now), advisorStatus(400), field);
+            }
+
+            await assert.rejects(loadReceipt(both, "user-a", { userId: "user-a", receiptFileId: bad }), PackageError);
+            assert.equal(calls.length, 0, JSON.stringify(bad));
+        }
+
+        // A file reference stored on an archived document is checked before the file is read.
+        for (const bad of BAD_IDS) {
+            const { backend, calls } = recorder({
+                getDocument: (_db: string, _collection: string, id: string) => ({ $id: id, userId: "user-a", fileId: bad }),
+            });
+            await assert.rejects(inbox.downloadOriginal({ databases: backend, storage: backend } as never, "user-a", "doc-1"), inbox.InboxError);
+            assert.equal(usesId(calls, bad), false, JSON.stringify(bad));
+            assert.deepEqual(calls.map((call) => call.method), ["getDocument"]);
+        }
+    });
 });
 
 describe("route handlers turn malformed ids away before the backend", () => {

@@ -3,6 +3,7 @@ import { strToU8, zipSync } from "fflate";
 import { Permission, Query, Role, type Databases, type Storage } from "node-appwrite";
 import { COLLECTIONS, DATABASE_ID, STORAGE } from "@/lib/appwrite-server";
 import { isCollectionNotFound } from "@/lib/appwrite-errors";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { loadDatevExport } from "@/lib/server/datevExportData";
 import { generateInvoicePdfAndXml } from "@/lib/server/invoicePdf";
 import {
@@ -132,8 +133,8 @@ export async function loadReceipt(
     maxBytes = PACKAGE_MAX_BYTES,
 ): Promise<{ bytes: Uint8Array; extension: string; mimeType: string }> {
     const missing = () => new PackageError("no_receipt", "Kein Beleg vorhanden.", 404);
-    const fileId = typeof expense.receiptFileId === "string" ? expense.receiptFileId : "";
-    if (expense.userId !== userId || !fileId) throw missing();
+    const fileId = expense.receiptFileId;
+    if (expense.userId !== userId || !isAppwriteId(fileId)) throw missing();
     let meta;
     try {
         meta = await backend.storage.getFile(STORAGE.RECEIPTS, fileId);

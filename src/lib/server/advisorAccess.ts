@@ -1,6 +1,7 @@
 import { ID, Query, type Databases, type Storage } from "node-appwrite";
 import { COLLECTIONS, DATABASE_ID } from "@/lib/appwrite-server";
 import { isCollectionNotFound } from "@/lib/appwrite-errors";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 
 /**
  * Read-only access for a tax adviser ("Steuerberater").
@@ -25,7 +26,6 @@ export const ADVISOR_INVITE_TTL_DAYS = 7;
 export const ADVISOR_MAX_PER_OWNER = 5;
 
 const TTL_MS = ADVISOR_INVITE_TTL_DAYS * 24 * 60 * 60 * 1000;
-const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/;
 const EMAIL_PATTERN = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
 
 export class AdvisorError extends Error {
@@ -208,7 +208,7 @@ export async function listAdvisors(deps: AdvisorDeps, ownerId: string, now: Date
 
 /** Remove an adviser or an invitation. Only memberships of the owner's own team. */
 export async function revokeAdvisor(deps: AdvisorDeps, ownerId: string, membershipId: string): Promise<void> {
-    if (!ID_PATTERN.test(membershipId)) throw notFound();
+    if (!isAppwriteId(membershipId)) throw notFound();
     const teamId = await teamOfOwner(deps.databases, ownerId);
     if (!teamId) throw notFound();
     const membership = (await deps.directory.listTeamMemberships(teamId)).find((entry) => entry.id === membershipId);
@@ -238,7 +238,7 @@ export async function acceptInvitation(deps: AdvisorDeps, input: AcceptInput, no
     const { teamId, membershipId, userId, secret } = input;
     if (
         typeof teamId !== "string" || typeof membershipId !== "string" || typeof userId !== "string" || typeof secret !== "string" ||
-        !ID_PATTERN.test(teamId) || !ID_PATTERN.test(membershipId) || !ID_PATTERN.test(userId) || !secret || secret.length > 512
+        !isAppwriteId(teamId) || !isAppwriteId(membershipId) || !isAppwriteId(userId) || !secret || secret.length > 512
     ) {
         throw invalid();
     }
@@ -313,7 +313,7 @@ export async function requireAdvisorAccess(
     ownerId: string,
     now: Date,
 ): Promise<void> {
-    if (!advisorUserId || !ID_PATTERN.test(ownerId) || ownerId === advisorUserId) throw notFound();
+    if (!isAppwriteId(advisorUserId) || !isAppwriteId(ownerId) || ownerId === advisorUserId) throw notFound();
     let teamId: string | null;
     try {
         teamId = await teamOfOwner(deps.databases as AdvisorDatabases, ownerId);

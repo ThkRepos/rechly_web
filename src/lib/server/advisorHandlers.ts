@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { type Databases } from "node-appwrite";
 import { COLLECTIONS, DATABASE_ID } from "@/lib/appwrite-server";
 import { isCollectionNotFound } from "@/lib/appwrite-errors";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { getStats, listClients, listExpenses, listInvoices, listOffers } from "@/lib/mcp/queries";
 import {
     AdvisorError,
@@ -201,6 +202,7 @@ export async function handleAdvisorFile(url: string, ownerId: string, deps: Advi
 }
 
 async function ownedExpense(databases: Pick<Databases, "getDocument">, ownerId: string, id: string): Promise<Record<string, unknown>> {
+    if (!isAppwriteId(id)) throw new AdvisorError("not_found", "Nicht gefunden.", 404);
     let doc;
     try {
         doc = await databases.getDocument(DATABASE_ID, COLLECTIONS.EXPENSES, id);
