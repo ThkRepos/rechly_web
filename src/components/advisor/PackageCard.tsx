@@ -9,26 +9,27 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { monthBounds, packageErrorKey, previousMonth, rangeProblem, rangeProblemKey } from "@/lib/advisorPackageRange";
 
-/** "YYYY-MM" of the month before today: the usual month to hand over. */
-export function previousMonth(today = new Date()): string {
-    const date = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+export { monthBounds, previousMonth };
+
+/** A refused package request, with the error code of the route. */
+export class PackageDownloadError extends Error {
+    constructor(readonly code: string | undefined) {
+        super(code ?? "failed");
+        this.name = "PackageDownloadError";
+    }
 }
 
-export function monthBounds(month: string): { from: string; to: string } | null {
-    const match = /^(\d{4})-(\d{2})$/.exec(month);
-    if (!match || Number(match[2]) < 1 || Number(match[2]) > 12) return null;
-    const last = new Date(Number(match[1]), Number(match[2]), 0).getDate();
-    return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
-}
+/** Translation key for a failed download: by error code, so the text follows the UI language. */
+export const downloadErrorKey = (error: unknown): string => packageErrorKey(error instanceof PackageDownloadError ? error.code : undefined);
 
 /** Fetch a package and hand it to the browser as a download. Returns the number of notes inside. */
 export async function downloadPackage(url: string): Promise<number> {
     const response = await fetch(url, { cache: "no-store" });
     if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { message?: string } | null;
-        throw new Error(body?.message ?? "");
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new PackageDownloadError(body?.error);
     }
     const blob = await response.blob();
     const name = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? "Steuerberater-Paket.zip";
@@ -58,13 +59,12 @@ export default function PackageCard({ endpoint, inboxEnabled }: PackageCardProps
     const [busy, setBusy] = useState(false);
     const [notes, setNotes] = useState<number | null>(null);
 
-    const range = mode === "month" ? monthBounds(month) : from && to && from <= to ? { from, to } : null;
+    // The reason is shown next to the fields: a disabled button alone explains nothing.
+    const problem = mode === "range" ? rangeProblem(from, to) : monthBounds(month) ? null : "invalid";
+    const range = problem ? null : mode === "month" ? monthBounds(month) : { from, to };
 
     const download = async () => {
-        if (!range) {
-            toast.error(t("advisor.package.invalidRange"));
-            return;
-        }
+        if (!range) return;
         setBusy(true);
         setNotes(null);
         try {
@@ -72,7 +72,7 @@ export default function PackageCard({ endpoint, inboxEnabled }: PackageCardProps
             setNotes(count);
             toast.success(t("advisor.package.done"));
         } catch (error) {
-            toast.error(error instanceof Error && error.message ? error.message : t("advisor.package.error"));
+            toast.error(t(downloadErrorKey(error)));
         } finally {
             setBusy(false);
         }
@@ -110,11 +110,11 @@ export default function PackageCard({ endpoint, inboxEnabled }: PackageCardProps
                         <>
                             <div className="flex flex-col gap-1.5">
                                 <Label htmlFor="package-from">{t("advisor.package.from")}</Label>
-                                <Input id="package-from" type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} className="w-[160px]" />
+                                <Input id="package-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="w-[160px]" />
                             </div>
                             <div className="flex flex-col gap-1.5">
                                 <Label htmlFor="package-to">{t("advisor.package.to")}</Label>
-                                <Input id="package-to" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="w-[160px]" />
+                                <Input id="package-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} className="w-[160px]" />
                             </div>
                         </>
                     )}
@@ -124,6 +124,11 @@ export default function PackageCard({ endpoint, inboxEnabled }: PackageCardProps
                     </Button>
                 </div>
 
+                {problem && (
+                    <p className="text-sm text-destructive" role="alert">
+                        {t(rangeProblemKey(problem))}
+                    </p>
+                )}
                 {notes !== null && notes > 0 && (
                     <p className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200" role="status">
                         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />

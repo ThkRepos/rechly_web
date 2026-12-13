@@ -136,6 +136,13 @@ const tagText = (xml: string, localName: string, within?: string): string | null
     return match ? match[1] : null;
 };
 
+/**
+ * The EN 16931 (COMFORT) profile written with the profile name at the end,
+ * as early Factur-X 1.0 and ZUGFeRD 2.0 files do, for example
+ * "urn:cen.eu:en16931:2017:compliant:factur-x.eu:1p0:en16931".
+ */
+const EN16931_PROFILE_VARIANT = /^urn:cen\.eu:en16931:2017[#:]compliant[#:](?:urn:)?(?:factur-x\.eu|zugferd\.de):\d+p\d+:(?:en16931|comfort)$/;
+
 /** Detect syntax and profile of a checked invoice XML. */
 export function detectFormat({ xml, root }: CheckedXml): EInvoiceFormat {
     const syntax: EInvoiceSyntax = root === "Invoice" || root === "CreditNote" ? "UBL" : "CII";
@@ -174,7 +181,7 @@ export function detectFormat({ xml, root }: CheckedXml): EInvoiceFormat {
         profile = "basic";
         label = "ZUGFeRD / Factur-X BASIC";
         isEInvoice = true;
-    } else if (id === "urn:cen.eu:en16931:2017") {
+    } else if (id === "urn:cen.eu:en16931:2017" || EN16931_PROFILE_VARIANT.test(id)) {
         profile = "en16931";
         label = "EN 16931 (ZUGFeRD / Factur-X COMFORT)";
         isEInvoice = true;

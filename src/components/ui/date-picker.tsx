@@ -90,6 +90,8 @@ export interface DateRangePickerProps {
     className?: string;
     style?: React.CSSProperties;
     size?: "small" | "middle" | "large";
+    /** Shown while no period is chosen. Pass a translated text where the page has a language switch. */
+    placeholder?: string;
 }
 
 export function DateRangePicker({
@@ -98,6 +100,7 @@ export function DateRangePicker({
     format = "DD.MM.YYYY",
     disabled,
     allowClear = false,
+    placeholder = "Zeitraum wählen",
     className,
     style,
     size = "middle",
@@ -105,7 +108,7 @@ export function DateRangePicker({
     const [open, setOpen] = React.useState(false);
     const from = value?.[0] ?? undefined;
     const to = value?.[1] ?? undefined;
-    const label = from && to ? `${from.format(format)} – ${to.format(format)}` : from ? `${from.format(format)} – …` : "Zeitraum wählen";
+    const label = from && to ? `${from.format(format)} – ${to.format(format)}` : from ? `${from.format(format)} – …` : placeholder;
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>

@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import EmptyState from "@/components/dashboard/EmptyState";
-import { downloadPackage, monthBounds, previousMonth } from "@/components/advisor/PackageCard";
+import { downloadErrorKey, downloadPackage, monthBounds, previousMonth } from "@/components/advisor/PackageCard";
 import { InboxRequestError, STATUS_BADGE, formatDay, formatMoney, inboxRequest, type InboxItem } from "@/components/inbox/inboxUi";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { AdvisorClient } from "@/lib/server/advisorAccess";
@@ -104,7 +104,7 @@ export default function AdvisorClientsPage() {
             const notes = await downloadPackage(`/api/advisor/${encodeURIComponent(ownerId)}/package?from=${bounds.from}&to=${bounds.to}`);
             toast.success(notes > 0 ? t("advisor.package.notes").replace("{0}", String(notes)) : t("advisor.package.done"));
         } catch (error) {
-            toast.error(error instanceof Error && error.message ? error.message : t("advisor.package.error"));
+            toast.error(t(downloadErrorKey(error)));
         } finally {
             setPackaging(false);
         }

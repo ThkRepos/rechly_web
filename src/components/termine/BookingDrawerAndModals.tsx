@@ -894,6 +894,7 @@ export function BlockTimeModal({
                     <div className="flex flex-col gap-1.5">
                         <Label>{l("Zeitraum", "Time range")}</Label>
                         <DateRangePicker
+                            placeholder={l("Zeitraum wählen", "Select time range")}
                             value={range}
                             format="DD.MM.YYYY"
                             onChange={(r) => {

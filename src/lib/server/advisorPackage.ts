@@ -4,6 +4,7 @@ import { Permission, Query, Role, type Databases, type Storage } from "node-appw
 import { COLLECTIONS, DATABASE_ID, STORAGE } from "@/lib/appwrite-server";
 import { isCollectionNotFound } from "@/lib/appwrite-errors";
 import { isAppwriteId } from "@/lib/server/appwriteId";
+import { PACKAGE_MAX_DAYS, rangeProblem } from "@/lib/advisorPackageRange";
 import { loadDatevExport } from "@/lib/server/datevExportData";
 import { generateInvoicePdfAndXml } from "@/lib/server/invoicePdf";
 import {
@@ -31,7 +32,7 @@ import { allDocuments } from "@/lib/server/pagination";
  * adviser, so both get the same package.
  */
 
-export const PACKAGE_MAX_DAYS = 366;
+export { PACKAGE_MAX_DAYS };
 export const PACKAGE_MAX_INVOICES = 300;
 export const PACKAGE_MAX_EXPENSES = 1000;
 export const PACKAGE_MAX_INCOMING = 500;
@@ -62,23 +63,13 @@ export interface PackageRange {
     to: string;
 }
 
-const isDay = (value: unknown): value is string => {
-    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const date = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-};
-
 /** Inclusive range of calendar days, at most PACKAGE_MAX_DAYS long. */
 export function parsePackageRange(from: unknown, to: unknown): PackageRange {
-    if (!isDay(from) || !isDay(to)) {
-        throw new PackageError("invalid_range", "Bitte einen gültigen Zeitraum angeben (JJJJ-MM-TT).", 400);
-    }
-    if (from > to) throw new PackageError("invalid_range", "Das Startdatum liegt nach dem Enddatum.", 400);
-    const days = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1;
-    if (days > PACKAGE_MAX_DAYS) {
-        throw new PackageError("range_too_long", "Der Zeitraum darf höchstens ein Jahr umfassen.", 400);
-    }
-    return { from, to };
+    const problem = rangeProblem(from, to);
+    if (problem === "invalid") throw new PackageError("invalid_range", "Bitte einen gültigen Zeitraum angeben (JJJJ-MM-TT).", 400);
+    if (problem === "end_before_start") throw new PackageError("end_before_start", "Das Enddatum liegt vor dem Startdatum.", 400);
+    if (problem === "too_long") throw new PackageError("range_too_long", "Der Zeitraum darf höchstens ein Jahr umfassen.", 400);
+    return { from: from as string, to: to as string };
 }
 
 /** First and last day of a month given as "YYYY-MM". */

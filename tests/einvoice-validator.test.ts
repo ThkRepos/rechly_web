@@ -102,6 +102,17 @@ describe("e-invoice intake", () => {
         assert.deepEqual([cii("urn:factur-x.eu:1p0:basicwl").profile, cii("urn:factur-x.eu:1p0:basicwl").isEInvoice], ["basic_wl", false]);
         assert.deepEqual([cii("urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic").profile, cii("urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic").isEInvoice], ["basic", true]);
         assert.equal(cii("urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended").profile, "extended");
+        // Early Factur-X 1.0 / ZUGFeRD 2.0 files name the profile at the end of the id.
+        for (const id of [
+            "urn:cen.eu:en16931:2017:compliant:factur-x.eu:1p0:en16931",
+            "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:en16931",
+            "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:comfort",
+        ]) {
+            assert.deepEqual([cii(id).profile, cii(id).isEInvoice], ["en16931", true], id);
+        }
+        // An id that only starts like EN 16931 is not taken for it.
+        assert.equal(cii("urn:cen.eu:en16931:2017#compliant#urn:example.org:other:1p0").profile, "unknown");
+        assert.equal(cii("urn:cen.eu:en16931:2017:compliant:factur-x.eu:1p0:basicwl").isEInvoice, false);
         const ubl = detectFormat(checkInvoiceXml(bytes('<ubl:CreditNote xmlns:ubl="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2" xmlns:cbc="c"><cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID></ubl:CreditNote>')));
         assert.deepEqual([ubl.syntax, ubl.documentType, ubl.label], ["UBL", "CreditNote", "XRechnung 3.0 (UBL CreditNote)"]);
     });

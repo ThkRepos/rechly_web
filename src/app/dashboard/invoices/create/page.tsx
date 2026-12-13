@@ -1266,6 +1266,7 @@ export default function InvoiceCreatePage() {
                                                             <div className="flex min-w-0 flex-col gap-1.5">
                                                                 <span className="text-xs text-muted-foreground">{t("invoiceCreate.itemServicePeriod")}</span>
                                                                 <DateRangePicker
+                                                                    placeholder={t("invoiceCreate.selectPeriod")}
                                                                     value={[record.service_date_start ? dayjs(record.service_date_start) : null, record.service_date_end ? dayjs(record.service_date_end) : null]}
                                                                     onChange={(range) => {
                                                                         const [start, end] = range ?? [null, null];
@@ -1388,6 +1389,7 @@ export default function InvoiceCreatePage() {
                                 <div className="flex flex-wrap items-center gap-2">
                                     <div className="min-w-0 flex-1 basis-64">
                                         <DateRangePicker
+                                            placeholder={t("invoiceCreate.selectPeriod")}
                                             value={[deliveryDateStart, deliveryDateEnd]}
                                             onChange={(range) => {
                                                 const [start, end] = range ?? [null, null];

@@ -722,11 +722,35 @@ describe("read-only tax adviser access and Steuerberater-Paket", () => {
             assert.match(strFromU8(unzipSync(result.zip)["LIESMICH.txt"]), /Rechnungseingang ist auf diesem Server nicht aktiviert/);
         });
 
+        it("explains a period that cannot be used, in both languages", async () => {
+            const shared = await import("../src/lib/advisorPackageRange");
+            const { de } = await import("../src/i18n/de");
+            const { en } = await import("../src/i18n/en");
+            assert.equal(shared.PACKAGE_MAX_DAYS, pkg.PACKAGE_MAX_DAYS);
+            assert.equal(shared.rangeProblem("2026-11-01", "2026-11-30"), null);
+            assert.equal(shared.rangeProblem("2026-11-30", "2026-11-01"), "end_before_start");
+            assert.equal(shared.rangeProblem("2025-01-01", "2026-01-02"), "too_long");
+            assert.equal(shared.rangeProblem("2026-01-01", "2026-12-31"), null);
+            assert.equal(shared.rangeProblem("", "2026-11-30"), "invalid");
+            // Every reason and every error code of the package routes has its own text in German and English.
+            const keys = [
+                ...(["invalid", "end_before_start", "too_long"] as const).map(shared.rangeProblemKey),
+                ...["invalid_range", "end_before_start", "range_too_long", "too_large", "too_many", "rate_limited", "unknown", undefined].map(shared.packageErrorKey),
+            ];
+            for (const key of keys) {
+                for (const texts of [de, en] as Array<Record<string, string>>) assert.ok(texts[key], key);
+                assert.notEqual((de as Record<string, string>)[key], (en as Record<string, string>)[key], key);
+            }
+            assert.equal(shared.packageErrorKey("end_before_start"), "advisor.package.endBeforeStart");
+            assert.equal(shared.packageErrorKey("range_too_long"), "advisor.package.rangeTooLong");
+            assert.equal(shared.packageErrorKey("something_else"), "advisor.package.error");
+        });
+
         it("validates the period", async () => {
             for (const [from, to] of [["2026-11-01", ""], ["", "2026-11-30"], ["2026-13-01", "2026-13-31"], ["2026-02-30", "2026-03-01"], ["01.11.2026", "30.11.2026"], [null, undefined]]) {
                 assert.deepEqual(await rejected(async () => pkg.parsePackageRange(from, to)), { code: "invalid_range", status: 400 });
             }
-            assert.deepEqual(await rejected(async () => pkg.parsePackageRange("2026-11-30", "2026-11-01")), { code: "invalid_range", status: 400 });
+            assert.deepEqual(await rejected(async () => pkg.parsePackageRange("2026-11-30", "2026-11-01")), { code: "end_before_start", status: 400 });
             assert.deepEqual(await rejected(async () => pkg.parsePackageRange("2025-01-01", "2026-01-02")), { code: "range_too_long", status: 400 });
             assert.deepEqual(pkg.parsePackageRange("2026-01-01", "2026-12-31"), { from: "2026-01-01", to: "2026-12-31" });
             assert.deepEqual(pkg.parsePackageRange("2026-11-05", "2026-11-05"), { from: "2026-11-05", to: "2026-11-05" });
