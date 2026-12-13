@@ -34,3 +34,68 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+  einvoice-validation:
+    name: E-invoice validation (KoSIT + Mustang)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Same pinned versions as docs/COMPLIANCE_VALIDATION.md and services/validator/Dockerfile.
+      KOSIT_VERSION: 1.6.3
+      KOSIT_SHA256: 799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9
+      XRECHNUNG_CONFIG: xrechnung-3.0.2-validator-configuration-2026-08-31
+      XRECHNUNG_CONFIG_RELEASE: v2026-08-31
+      XRECHNUNG_CONFIG_SHA256: 2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8
+      MUSTANG_VERSION: 2.26.0
+      MUSTANG_SHA256: 42d7868cb68264874a7b8cab4c3587b03b23ccc7cd72373da917f66758bb9736
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Download pinned validators
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/validators"
+          cd "$RUNNER_TEMP/validators"
+          curl -fsSL -o kosit.jar "https://github.com/itplr-kosit/validator/releases/download/v${KOSIT_VERSION}/validator-${KOSIT_VERSION}-standalone.jar"
+          curl -fsSL -o config.zip "https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/${XRECHNUNG_CONFIG_RELEASE}/${XRECHNUNG_CONFIG}.zip"
+          curl -fsSL -o mustang.jar "https://repo.maven.apache.org/maven2/org/mustangproject/Mustang-CLI/${MUSTANG_VERSION}/Mustang-CLI-${MUSTANG_VERSION}.jar"
+          echo "${KOSIT_SHA256}  kosit.jar" | sha256sum -c -
+          echo "${XRECHNUNG_CONFIG_SHA256}  config.zip" | sha256sum -c -
+          echo "${MUSTANG_SHA256}  mustang.jar" | sha256sum -c -
+          unzip -q config.zip -d kosit-config
+
+      - name: Start validator sidecar
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/validators"
+          java -jar kosit.jar -s kosit-config/scenarios.xml -r kosit-config -D -H 127.0.0.1 -P 8081 -G > kosit.log 2>&1 &
+          PORT=8082 BIND=127.0.0.1 java -Dlogback.configurationFile="$GITHUB_WORKSPACE/services/validator/logback.xml" \
+            -cp mustang.jar "$GITHUB_WORKSPACE/services/validator/ValidatorSidecar.java" > sidecar.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            sidecar=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8082/health || true)
+            kosit=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/ || true)
+            if [ "$sidecar" = "200" ] && [ "$kosit" != "000" ]; then exit 0; fi
+            sleep 2
+          done
+          echo "validators did not start"; tail -20 kosit.log sidecar.log; exit 1
+
+      # Every Rechly compliance case must pass KoSIT (XRechnung) and Mustang
+      # (EN 16931 + PDF/A-3); a deliberately broken invoice must fail.
+      - name: Validate Rechly e-invoices
+        env:
+          EINVOICE_VALIDATOR_URL: http://127.0.0.1:8082
+        run: npx tsx --test tests/einvoice-validator-live.test.ts
+

@@ -52,6 +52,7 @@ export default function Footer() {
                 { href: "/datenschutz", label: t("footer.privacy") },
                 { href: "/agb", label: t("footer.terms") },
                 { href: "/cookies", label: t("footer.cookies") },
+                { href: "/vertrauen", label: t("footer.trust") },
                 { href: "/open-source", label: "Open Source" },
             ],
         },

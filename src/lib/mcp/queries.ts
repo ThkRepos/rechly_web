@@ -25,8 +25,25 @@ const COLLECTIONS = {
 export type McpQueryDatabase = Pick<Databases, "listDocuments" | "getDocument">;
 type Doc = Models.Document & Record<string, unknown>;
 
-const clampLimit = (limit: number | undefined, fallback = 20) =>
-    Math.min(Math.max(Math.floor(limit ?? fallback) || fallback, 1), 100);
+const clampLimit = (limit: number | undefined, fallback = 20, max = 100) =>
+    Math.min(Math.max(Math.floor(limit ?? fallback) || fallback, 1), max);
+
+/**
+ * Optional period and a higher row cap, for the read-only adviser view.
+ * The MCP tools do not set these, so their limit stays at 100 rows.
+ */
+export interface PeriodOptions {
+    /** Inclusive, YYYY-MM-DD. */
+    from?: string;
+    /** Inclusive, YYYY-MM-DD. */
+    to?: string;
+    maxLimit?: number;
+}
+
+const periodQueries = (attribute: string, opts: PeriodOptions) => [
+    ...(opts.from ? [Query.greaterThanEqual(attribute, opts.from)] : []),
+    ...(opts.to ? [Query.lessThanEqual(attribute, opts.to)] : []),
+];
 
 async function clientNames(db: McpQueryDatabase, userId: string): Promise<Map<string, string>> {
     const res = await db.listDocuments(DATABASE_ID, COLLECTIONS.CLIENTS, [
@@ -39,9 +56,14 @@ async function clientNames(db: McpQueryDatabase, userId: string): Promise<Map<st
 export async function listInvoices(
     db: McpQueryDatabase,
     userId: string,
-    opts: { status?: string; limit?: number } = {},
+    opts: { status?: string; limit?: number } & PeriodOptions = {},
 ) {
-    const queries = [Query.equal("userId", userId), Query.orderDesc("$createdAt"), Query.limit(clampLimit(opts.limit))];
+    const queries = [
+        Query.equal("userId", userId),
+        ...periodQueries("issueDate", opts),
+        Query.orderDesc("$createdAt"),
+        Query.limit(clampLimit(opts.limit, 20, opts.maxLimit)),
+    ];
     if (opts.status) queries.push(Query.equal("status", opts.status));
     const [res, names] = await Promise.all([
         db.listDocuments(DATABASE_ID, COLLECTIONS.INVOICES, queries),
@@ -126,14 +148,14 @@ export async function getInvoice(db: McpQueryDatabase, userId: string, invoiceRe
 export async function listClients(
     db: McpQueryDatabase,
     userId: string,
-    opts: { search?: string; limit?: number } = {},
+    opts: { search?: string; limit?: number; maxLimit?: number } = {},
 ) {
     const queries = [Query.equal("userId", userId), Query.orderAsc("name"), Query.limit(1000)];
     const res = await db.listDocuments(DATABASE_ID, COLLECTIONS.CLIENTS, queries);
     const search = opts.search?.trim().toLowerCase();
     return (res.documents as Doc[])
         .filter((doc) => !search || String(doc.name ?? "").toLowerCase().includes(search))
-        .slice(0, clampLimit(opts.limit, 50))
+        .slice(0, clampLimit(opts.limit, 50, opts.maxLimit))
         .map((doc) => ({
             id: doc.$id,
             name: doc.name,
@@ -163,12 +185,13 @@ export async function listProducts(db: McpQueryDatabase, userId: string, opts: {
     }));
 }
 
-export async function listOffers(db: McpQueryDatabase, userId: string, opts: { limit?: number } = {}) {
+export async function listOffers(db: McpQueryDatabase, userId: string, opts: { limit?: number } & PeriodOptions = {}) {
     const [res, names] = await Promise.all([
         db.listDocuments(DATABASE_ID, COLLECTIONS.OFFERS, [
             Query.equal("userId", userId),
+            ...periodQueries("issueDate", opts),
             Query.orderDesc("$createdAt"),
-            Query.limit(clampLimit(opts.limit)),
+            Query.limit(clampLimit(opts.limit, 20, opts.maxLimit)),
         ]),
         clientNames(db, userId),
     ]);
@@ -183,11 +206,12 @@ export async function listOffers(db: McpQueryDatabase, userId: string, opts: { l
     }));
 }
 
-export async function listExpenses(db: McpQueryDatabase, userId: string, opts: { limit?: number } = {}) {
+export async function listExpenses(db: McpQueryDatabase, userId: string, opts: { limit?: number } & PeriodOptions = {}) {
     const res = await db.listDocuments(DATABASE_ID, COLLECTIONS.EXPENSES, [
         Query.equal("userId", userId),
+        ...periodQueries("date", opts),
         Query.orderDesc("$createdAt"),
-        Query.limit(clampLimit(opts.limit)),
+        Query.limit(clampLimit(opts.limit, 20, opts.maxLimit)),
     ]);
     return (res.documents as Doc[]).map((doc) => ({
         id: doc.$id,
@@ -198,6 +222,7 @@ export async function listExpenses(db: McpQueryDatabase, userId: string, opts: {
         amount_net: doc.amountNet ?? 0,
         category: doc.category ?? null,
         status: doc.status ?? null,
+        has_receipt: Boolean(doc.receiptFileId),
     }));
 }
 

@@ -291,10 +291,33 @@ export default function InvoiceDetailPage() {
         );
     };
 
+    // § 19 UStG: warn before a draft is issued that would cross the 100.000 € cap.
+    const [limitWarning, setLimitWarning] = useState<{
+        status: "sent" | "paid";
+        year: number;
+        after: number;
+        alreadyExceeded: boolean;
+    } | null>(null);
+
     const handleStatusChange = async (
         newStatus: "draft" | "sent" | "paid" | "cancelled",
+        confirmed = false,
     ) => {
         if (!invoice || !invoice.id) return;
+
+        if (!confirmed && invoice.status === "draft" && (newStatus === "sent" || newStatus === "paid") && company?.is_small_business) {
+            try {
+                const res = await fetch(`/api/reports/kleinunternehmer?invoiceId=${encodeURIComponent(invoice.id)}`, { credentials: "same-origin" });
+                const report = res.ok ? await res.json() : null;
+                const crossing = report?.crossing as { crosses: boolean; alreadyExceeded: boolean; after: number; year: number } | undefined;
+                if (crossing && (crossing.crosses || crossing.alreadyExceeded)) {
+                    setLimitWarning({ status: newStatus, year: crossing.year, after: crossing.after, alreadyExceeded: crossing.alreadyExceeded });
+                    return;
+                }
+            } catch {
+                // The check is a warning only; a failed check must not block the status change.
+            }
+        }
 
         try {
             await updateInvoiceStatus(invoice.id, newStatus);
@@ -850,6 +873,33 @@ export default function InvoiceDetailPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {/* § 19 UStG limit warning before finalising */}
+            <AlertDialog open={limitWarning !== null} onOpenChange={(open) => { if (!open) setLimitWarning(null); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{t("ku.confirmTitle")}</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {limitWarning &&
+                                (limitWarning.alreadyExceeded ? t("ku.confirmAlreadyText") : t("ku.confirmText"))
+                                    .replace("{year}", String(limitWarning.year))
+                                    .replace("{after}", formatCurrency(limitWarning.after, language))}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>{t("ku.confirmCancel")}</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={() => {
+                                const next = limitWarning?.status;
+                                setLimitWarning(null);
+                                if (next) void handleStatusChange(next, true);
+                            }}
+                        >
+                            {t("ku.confirmProceed")}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             {/* Delete confirmation */}
             <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>

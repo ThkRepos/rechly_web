@@ -4,7 +4,7 @@ import { Permission, Role } from "node-appwrite";
 import { eraseAccountData } from "../src/lib/server/accountDeletion";
 import { handleAccountDeletion } from "../src/lib/server/accountDeletionRequest";
 
-type RecordData = { $id: string; userId?: string; invoiceId?: string; receiptFileId?: string };
+type RecordData = { $id: string; userId?: string; invoiceId?: string; receiptFileId?: string; fileId?: string };
 function backend() {
     const data = new Map<string, RecordData[]>([
         ["workspace_records", [{ $id: "own-task", userId: "owner" }, { $id: "foreign-task", userId: "other" }]],
@@ -15,6 +15,7 @@ function backend() {
         ["invoices", [{ $id: "invoice", userId: "owner" }, { $id: "foreign-invoice", userId: "other" }]],
         ["invoice_items", [{ $id: "line", invoiceId: "invoice" }, { $id: "foreign-line", invoiceId: "foreign-invoice" }]],
         ["expenses", [{ $id: "expense", userId: "owner", receiptFileId: "foreign-file" }]],
+        ["incoming_invoices", [{ $id: "own-inbox", userId: "owner", fileId: "inbox-original" }, { $id: "foreign-inbox", userId: "other", fileId: "foreign-inbox-original" }]],
     ]);
     const calls: string[] = [];
     const files = ["owner", "other"].map(id => ({ $id: id === "owner" ? "orphan-upload" : "foreign-file", $permissions: [Permission.delete(Role.user(id))] }));
@@ -55,6 +56,10 @@ test("erases all 260 customers and child rows before identity; preserves other t
     assert.ok(fixture.calls.indexOf("invoice_items/line")<fixture.calls.indexOf("invoices/invoice"));
     assert.ok(fixture.calls.includes("file/orphan-upload"));assert.ok(!fixture.calls.includes("file/foreign-file"));
     assert.equal(fixture.calls.at(-1),"user/owner");
+    // Archived incoming invoices: own original and entry go, another tenant's stay.
+    assert.ok(fixture.calls.indexOf("file/inbox-original")<fixture.calls.indexOf("incoming_invoices/own-inbox"));
+    assert.ok(!fixture.calls.includes("file/foreign-inbox-original"));
+    assert.deepEqual(fixture.data.get("incoming_invoices"),[{ $id:"foreign-inbox",userId:"other",fileId:"foreign-inbox-original" }]);
 });
 test("failure retains parent/identity for retry, and a retry completes cleanup",async()=>{
     const fixture=backend();fixture.setFailure(true);

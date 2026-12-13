@@ -4,7 +4,7 @@
 
 Please do not report security vulnerabilities in public issues.
 
-Until a dedicated security contact is published, report vulnerabilities privately to the project maintainer through the contact address configured for the deployment or repository.
+Report vulnerabilities privately by email to admin@rechly.de. For a self-hosted instance, also inform its operator through the contact address on that instance's Impressum.
 
 Include:
 

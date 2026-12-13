@@ -774,6 +774,9 @@ export default function HomeLanding() {
                             <Link prefetch={false} href="/datenschutz">
                                 {l("Datenschutz", "Privacy")}
                             </Link>
+                            <Link prefetch={false} href="/vertrauen">
+                                {l("Vertrauen & Sicherheit", "Trust & security")}
+                            </Link>
                             <Link prefetch={false} href="/agb">
                                 {l("Nutzungsbedingungen", "Terms")}
                             </Link>

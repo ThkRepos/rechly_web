@@ -3,7 +3,7 @@ import { Query, type Databases } from "node-appwrite";
 import { COLLECTIONS, DATABASE_ID } from "@/lib/appwrite-server";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
-import { validateXRechnung } from "@/lib/eRechnung/xrechnung";
+import { generateXRechnungXML, validateXRechnung } from "@/lib/eRechnung/xrechnung";
 import { generateZUGFeRDPDF } from "@/lib/eRechnung/zugferd";
 
 /**
@@ -23,11 +23,10 @@ export class InvoicePdfError extends Error {
     }
 }
 
-export async function generateInvoicePdf(
-    databases: Databases,
-    userId: string,
-    invoiceId: string,
-): Promise<{ buffer: Buffer; invoiceNumber: string }> {
+type InvoiceDatabases = Pick<Databases, "getDocument" | "listDocuments">;
+
+/** One owned invoice with its items, client and company, in the shape the generators take. */
+async function loadInvoiceForExport(databases: InvoiceDatabases, userId: string, invoiceId: string) {
     if (!isAppwriteId(invoiceId)) throw new InvoicePdfError("Not found", 404);
     let doc;
     try {
@@ -147,9 +146,40 @@ export async function generateInvoicePdf(
         items,
     };
 
+    return { invoice, company, invoiceNumber: String(doc.invoiceNumber ?? invoiceId) };
+}
+
+export async function generateInvoicePdf(
+    databases: InvoiceDatabases,
+    userId: string,
+    invoiceId: string,
+): Promise<{ buffer: Buffer; invoiceNumber: string }> {
+    const { invoice, company, invoiceNumber } = await loadInvoiceForExport(databases, userId, invoiceId);
+
     const errors = validateXRechnung(invoice, company, "en16931");
     if (errors.length > 0) throw new InvoicePdfError("Validation failed", 422, errors);
 
     const buffer = await generateZUGFeRDPDF(invoice, company);
-    return { buffer, invoiceNumber: String(doc.invoiceNumber ?? invoiceId) };
+    return { buffer, invoiceNumber };
+}
+
+/**
+ * The ZUGFeRD PDF and, as a separate file, the same EN 16931 XML that is
+ * embedded in it. Used by the Steuerberater-Paket.
+ */
+export async function generateInvoicePdfAndXml(
+    databases: InvoiceDatabases,
+    userId: string,
+    invoiceId: string,
+): Promise<{ pdf: Buffer; xml: string; invoiceNumber: string }> {
+    const { invoice, company, invoiceNumber } = await loadInvoiceForExport(databases, userId, invoiceId);
+
+    const errors = validateXRechnung(invoice, company, "en16931");
+    if (errors.length > 0) throw new InvoicePdfError("Validation failed", 422, errors);
+
+    return {
+        pdf: await generateZUGFeRDPDF(invoice, company),
+        xml: generateXRechnungXML(invoice, company, "en16931"),
+        invoiceNumber,
+    };
 }

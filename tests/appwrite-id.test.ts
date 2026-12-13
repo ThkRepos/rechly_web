@@ -195,7 +195,8 @@ describe("server helpers turn malformed ids away before the backend", () => {
         const byId = recorder({ getDocument: () => ({ $id: "inv-1", userId: "user-a", status: "draft", totalGross: 10 }) });
         assert.equal((await findInvoiceDoc(byId.backend, "user-a", "inv-1"))?.$id, "inv-1");
         assert.equal((await setInvoiceStatus(byId.backend, "user-a", "inv-1", "sent", false)).applied, false);
-        assert.deepEqual(byId.calls.map((call) => call.args[2]), ["inv-1", "inv-1"]);
+        // The preview also reads the owner's company and invoices for the § 19 warning; those calls carry no id.
+        assert.deepEqual(byId.calls.filter((call) => call.method === "getDocument").map((call) => call.args[2]), ["inv-1", "inv-1"]);
     });
 
     it("invoice and offer PDFs", async () => {

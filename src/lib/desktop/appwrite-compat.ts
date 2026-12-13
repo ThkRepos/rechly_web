@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { randomUUID } from "node:crypto";
@@ -463,35 +463,73 @@ class DesktopAccount {
 }
 
 class DesktopStorage {
-    private readonly receiptsDirectory: string;
+    private readonly dataDirectory: string;
 
     constructor(dataDirectory: string) {
-        this.receiptsDirectory = path.join(dataDirectory, "receipts");
+        this.dataDirectory = dataDirectory;
+    }
+
+    /** One directory per bucket; ids are restricted so a path can never leave it. */
+    private location(bucketId: string, fileId: string): string {
+        if (!/^[A-Za-z0-9_-]{1,64}$/.test(bucketId) || !/^[A-Za-z0-9._-]{1,64}$/.test(fileId) || fileId.startsWith(".")) {
+            throw Object.assign(new Error("Invalid file reference"), { code: 400, type: "storage_invalid_file" });
+        }
+        return path.join(this.dataDirectory, bucketId, fileId);
     }
 
     async createFile(
-        _bucketId: string,
+        bucketId: string,
         fileId: string,
         file: File,
         _permissions: string[] = [],
     ) {
-        await mkdir(this.receiptsDirectory, { recursive: true });
-        const destination = path.join(this.receiptsDirectory, fileId);
+        const destination = this.location(bucketId, fileId);
+        await mkdir(path.dirname(destination), { recursive: true });
         await writeFile(destination, Buffer.from(await file.arrayBuffer()));
         return { $id: fileId, name: file.name, sizeOriginal: file.size };
     }
 
-    getFileView(_bucketId: string, fileId: string) {
-        return pathToFileURL(path.join(this.receiptsDirectory, fileId));
+    getFileView(bucketId: string, fileId: string) {
+        return pathToFileURL(this.location(bucketId, fileId));
     }
 
-    async deleteFile(_bucketId: string, fileId: string) {
-        await rm(path.join(this.receiptsDirectory, fileId), { force: true });
+    /** File metadata. The desktop app has one user, who owns every stored file. */
+    async getFile(bucketId: string, fileId: string) {
+        try {
+            const info = await stat(this.location(bucketId, fileId));
+            return {
+                $id: fileId,
+                sizeOriginal: info.size,
+                $permissions: [`read("user:${DESKTOP_USER_ID}")`, `delete("user:${DESKTOP_USER_ID}")`],
+            };
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+                throw Object.assign(new Error("File not found"), { code: 404, type: "storage_file_not_found" });
+            }
+            throw error;
+        }
+    }
+
+    /** Original bytes, as stored. */
+    async getFileDownload(bucketId: string, fileId: string): Promise<ArrayBuffer> {
+        try {
+            const data = await readFile(this.location(bucketId, fileId));
+            return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+                throw Object.assign(new Error("File not found"), { code: 404, type: "storage_file_not_found" });
+            }
+            throw error;
+        }
+    }
+
+    async deleteFile(bucketId: string, fileId: string) {
+        await rm(this.location(bucketId, fileId), { force: true });
         return {};
     }
 
-    async createBucket() {
-        await mkdir(this.receiptsDirectory, { recursive: true });
+    async createBucket(bucketId = "receipts") {
+        await mkdir(path.join(this.dataDirectory, /^[A-Za-z0-9_-]{1,64}$/.test(bucketId) ? bucketId : "receipts"), { recursive: true });
         return {};
     }
 }

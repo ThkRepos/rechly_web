@@ -17,6 +17,8 @@ export interface ToolDefinition {
     metaDescription: string;
     keywords: string[];
     badge?: string;
+    /** "server": the input is sent to the Rechly server and not stored. Default: browser only. */
+    processing?: "server";
     icon: string;
     lastModified?: string;
     guideSections: Array<{
@@ -76,10 +78,11 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             {
                 title: "Anzeigen ist keine vollständige E-Rechnungsvalidierung",
                 content: [
-                    "Ein erfolgreiches Einlesen bestätigt weder die Vollständigkeit einer Rechnung noch ihre Konformität mit EN 16931 oder XRechnung. Auch die PDF/A-3-Konformität wird hier nicht geprüft. Für eine technische XRechnungsprüfung benötigen Sie einen Validator mit passender KoSIT-Konfiguration.",
+                    "Ein erfolgreiches Einlesen bestätigt weder die Vollständigkeit einer Rechnung noch ihre Konformität mit EN 16931 oder XRechnung. Auch die PDF/A-3-Konformität wird hier nicht geprüft. Für eine technische Prüfung nutzen Sie den kostenlosen E-Rechnung Validator von Rechly oder einen anderen Validator mit passender KoSIT-Konfiguration.",
                     "Die Datei wird lokal auf Ihrem Gerät verarbeitet. Der Viewer lädt sie nicht auf den Rechly-Server hoch. Eine lesbare Anzeige ersetzt außerdem kein revisionsgerechtes Archiv: Bewahren Sie die Originaldatei in Ihrem dafür vorgesehenen System auf.",
                 ],
                 links: [
+                    { href: "/tools/e-rechnung-validator", label: "E-Rechnung Validator: XRechnung & ZUGFeRD kostenlos prüfen" },
                     { href: "https://github.com/itplr-kosit/validator", label: "KoSIT Validator: technische Prüfung von XML-Dokumenten" },
                     { href: "/e-rechnung-software", label: "E-Rechnungen mit Rechly erstellen und verwalten" },
                     { href: "/desktop", label: "Rechly Desktop: E-Rechnungen 100 % offline erstellen" },
@@ -94,7 +97,165 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             { question: "Prüft der Viewer die Gültigkeit meiner E-Rechnung?", answer: "Nein. Er liest Daten aus unterstützten XML-Strukturen. Eine vollständige Prüfung gegen XRechnung, EN 16931, KoSIT-Regeln oder PDF/A-3 findet nicht statt." },
             { question: "Werden meine Rechnungsdateien hochgeladen?", answer: "Nein. Das Einlesen erfolgt lokal im Browser. Die ausgewählte Rechnungsdatei wird durch diesen Viewer nicht an den Rechly-Server gesendet." },
         ],
-        relatedToolIds: ["ust-idnr-pruefen", "girocode-generator", "leitweg-id-pruefen"],
+        relatedToolIds: ["e-rechnung-validator", "e-rechnungspflicht-check", "ust-idnr-pruefen", "girocode-generator", "leitweg-id-pruefen"],
+    },
+    {
+        id: "e-rechnung-validator",
+        slug: "e-rechnung-validator",
+        path: "/tools/e-rechnung-validator",
+        processing: "server",
+        title: "E-Rechnung Validator kostenlos: XRechnung & ZUGFeRD online prüfen",
+        shortTitle: "E-Rechnung Validator",
+        eyebrow: "XRECHNUNG & ZUGFERD PRÜFEN",
+        category: "Tagesgeschäft & E-Rechnung",
+        description:
+            "Prüfen Sie XRechnung (XML) und ZUGFeRD-/Factur-X-PDFs kostenlos mit dem KoSIT-Validator und Mustang. Sie erhalten einen verständlichen Prüfbericht mit Erklärung zu jedem Fehler. Ohne Anmeldung; die Datei wird nicht gespeichert.",
+        metaTitle: "E-Rechnung Validator: XRechnung & ZUGFeRD kostenlos prüfen",
+        metaDescription:
+            "XRechnung und ZUGFeRD online validieren: Prüfung mit KoSIT-Validator und Mustang, Bericht auf Deutsch mit Erklärungen. Kostenlos, ohne Anmeldung, ohne Speicherung.",
+        keywords: [
+            "E-Rechnung Validator",
+            "XRechnung Validator",
+            "XRechnung prüfen",
+            "XRechnung validieren",
+            "ZUGFeRD Validator",
+            "ZUGFeRD prüfen",
+            "E-Rechnung prüfen kostenlos",
+            "KoSIT Validator online",
+        ],
+        badge: "Neu",
+        icon: "FileSearchOutlined",
+        lastModified: "2026-12-12",
+        guideSections: [
+            {
+                title: "So prüfen Sie eine E-Rechnung",
+                content: [
+                    "Laden Sie eine XRechnung als XML-Datei oder eine ZUGFeRD-/Factur-X-Rechnung als PDF hoch. Der Validator erkennt das Format am Inhalt der Datei, prüft sie und zeigt das Ergebnis: gültig, gültig mit Warnungen oder ungültig.",
+                    "Zu jedem Fehler sehen Sie die Regel (zum Beispiel BR-DE-15), eine kurze Erklärung auf Deutsch, die Originalmeldung des Prüfwerkzeugs und die Stelle im Dokument.",
+                ],
+                bullets: [
+                    "XRechnung in CII- oder UBL-Syntax: Prüfung mit dem KoSIT-Validator und der XRechnung-Konfiguration",
+                    "ZUGFeRD / Factur-X (PDF): Prüfung der eingebetteten XML und des PDF/A-3 mit Mustang",
+                    "Hinweis, wenn eine PDF-Datei keine Rechnungsdaten enthält oder das Profil (MINIMUM, BASIC WL) nicht als E-Rechnung gilt",
+                ],
+            },
+            {
+                title: "Womit wird geprüft?",
+                content: [
+                    "Die Prüfung nutzt dieselben frei verfügbaren Werkzeuge, mit denen Rechly seine eigenen E-Rechnungen testet: den KoSIT-Validator 1.6.3 mit der XRechnung-Konfiguration 3.0.2 (Stand 31.08.2026) und Mustang 2.26.0.",
+                    "Der KoSIT-Validator prüft XML-Schema, die Regeln der europäischen Norm EN 16931 und die deutschen XRechnung-Regeln. Er ist nur für Dokumente anwendbar, die sich als XRechnung ausweisen. Mustang prüft EN-16931-Regeln und bei PDF-Dateien zusätzlich das PDF/A-3 und die Metadaten.",
+                ],
+                links: [
+                    { href: "https://github.com/itplr-kosit/validator", label: "KoSIT-Validator (Open Source)" },
+                    { href: "https://github.com/itplr-kosit/validator-configuration-xrechnung", label: "Prüfkonfiguration XRechnung" },
+                    { href: "https://www.mustangproject.org/", label: "Mustang-Projekt (Open Source)" },
+                ],
+            },
+            {
+                title: "Was passiert mit meiner Datei?",
+                content: [
+                    "Die Datei wird zur Prüfung an den Rechly-Server übertragen, dort im Arbeitsspeicher geprüft und nicht gespeichert. Zum Schutz vor Missbrauch gelten eine Größengrenze von 10 MB und eine Begrenzung der Anzahl der Prüfungen.",
+                    "Die Prüfung ist technisch: Sie sagt nichts über die inhaltliche Richtigkeit, die steuerliche Behandlung oder besondere Anforderungen des Empfängers. Sie ist keine Steuer- oder Rechtsberatung.",
+                ],
+                links: [
+                    { href: "/tools/e-rechnung-viewer", label: "E-Rechnung im Browser ansehen (ohne Upload)" },
+                    { href: "/tools/e-rechnungspflicht-check", label: "E-Rechnungspflicht-Check: Ab wann gilt die Pflicht?" },
+                    { href: "/e-rechnung-software", label: "Gültige E-Rechnungen mit Rechly erstellen" },
+                ],
+            },
+        ],
+        faqs: [
+            { question: "Wie kann ich eine XRechnung kostenlos prüfen?", answer: "Laden Sie die XML-Datei hier hoch. Der Validator prüft sie mit dem KoSIT-Validator und der XRechnung-Konfiguration sowie mit Mustang und zeigt einen Bericht mit Erklärungen. Sie brauchen kein Konto." },
+            { question: "Kann ich auch eine ZUGFeRD-PDF prüfen?", answer: "Ja. Bei PDF-Dateien prüft Mustang die eingebettete Rechnungs-XML gegen die Norm EN 16931 und zusätzlich, ob die Datei ein gültiges PDF/A-3 ist." },
+            { question: "Wird meine Rechnung gespeichert?", answer: "Nein. Die Datei wird nur für die Prüfung im Arbeitsspeicher verarbeitet und danach verworfen. Sie wird nicht gespeichert." },
+            { question: "Was bedeutet ein Fehler wie BR-DE-15?", answer: "Das ist die Nummer einer Prüfregel. BR-DE-Regeln stammen aus dem deutschen Standard XRechnung, BR- und BR-CO-Regeln aus der europäischen Norm EN 16931. Der Bericht erklärt die häufigsten Regeln auf Deutsch." },
+            { question: "Warum ist der KoSIT-Validator bei meiner ZUGFeRD-Rechnung nicht anwendbar?", answer: "Die XRechnung-Konfiguration des KoSIT-Validators prüft nur Dokumente, die sich als XRechnung ausweisen. Eine ZUGFeRD-Rechnung im Profil EN 16931 wird deshalb mit Mustang geprüft." },
+            { question: "Ist eine gültige Prüfung eine Garantie?", answer: "Nein. Die Prüfung ist technisch. Sie bestätigt nicht die inhaltliche Richtigkeit oder die steuerliche Behandlung und ersetzt keine Steuer- oder Rechtsberatung." },
+        ],
+        relatedToolIds: ["e-rechnung-viewer", "e-rechnungspflicht-check", "leitweg-id-pruefen"],
+    },
+    {
+        id: "e-rechnungspflicht-check",
+        slug: "e-rechnungspflicht-check",
+        path: "/tools/e-rechnungspflicht-check",
+        title: "E-Rechnungspflicht-Check: Ab wann muss ich E-Rechnungen ausstellen?",
+        shortTitle: "E-Rechnungspflicht-Check",
+        eyebrow: "E-RECHNUNGSPFLICHT 2027 / 2028",
+        category: "Tagesgeschäft & E-Rechnung",
+        description:
+            "Prüfen Sie in 30 Sekunden, ab wann Sie E-Rechnungen ausstellen müssen: ab 1. Januar 2027 bei mehr als 800.000 € Gesamtumsatz 2026, sonst ab 1. Januar 2028. Mit Ausnahmen für Kleinunternehmer, Privatkunden und Kleinbeträge – ohne Anmeldung, nichts wird gespeichert.",
+        metaTitle: "E-Rechnungspflicht-Check 2027/2028: Bin ich betroffen?",
+        metaDescription:
+            "E-Rechnungspflicht kostenlos prüfen: Ausstellen ab 2027 (über 800.000 € Umsatz) oder 2028, Empfang seit 2025. Mit Ausnahmen für Kleinunternehmer und B2C.",
+        keywords: [
+            "E-Rechnungspflicht",
+            "E-Rechnungspflicht 2027",
+            "E-Rechnungspflicht 2028",
+            "E-Rechnung Pflicht ab wann",
+            "E-Rechnung Kleinunternehmer",
+            "E-Rechnung 800.000 Euro",
+            "E-Rechnung Übergangsfrist",
+        ],
+        badge: "Neu",
+        icon: "FileSearchOutlined",
+        lastModified: "2026-12-12",
+        guideSections: [
+            {
+                title: "Ab wann gilt die E-Rechnungspflicht?",
+                content: [
+                    "Seit dem 1. Januar 2025 müssen alle inländischen Unternehmen E-Rechnungen empfangen können. Für das Ausstellen gelten Übergangsfristen nach § 27 Abs. 38 UStG.",
+                    "Bis zum 31. Dezember 2026 dürfen alle Unternehmen weiter Papierrechnungen oder, mit Zustimmung des Empfängers, PDF-Rechnungen ausstellen. Im Jahr 2027 gilt das nur noch für Unternehmen, deren Gesamtumsatz im Vorjahr (2026) nicht mehr als 800.000 € betragen hat. Ab dem 1. Januar 2028 müssen alle Unternehmen für Leistungen an inländische Unternehmer E-Rechnungen ausstellen.",
+                ],
+                bullets: [
+                    "Seit 1. Januar 2025: E-Rechnungen empfangen können (alle Unternehmen)",
+                    "Ab 1. Januar 2027: E-Rechnungen ausstellen bei mehr als 800.000 € Gesamtumsatz 2026",
+                    "Ab 1. Januar 2028: E-Rechnungen ausstellen für alle übrigen Unternehmen",
+                ],
+            },
+            {
+                title: "Wer ist ausgenommen?",
+                content: [
+                    "Die Pflicht betrifft nur Leistungen zwischen Unternehmern, die beide im Inland ansässig sind (B2B). Rechnungen an Privatkunden und an Empfänger im Ausland sind nicht betroffen.",
+                    "Kleinunternehmer nach § 19 UStG dürfen ihre Rechnungen immer als sonstige Rechnung ausstellen (§ 34a UStDV). Empfangen können müssen sie E-Rechnungen trotzdem. Kleinbetragsrechnungen bis 250 € (§ 33 UStDV), Fahrausweise (§ 34 UStDV) und nach § 4 Nr. 8 bis 29 UStG steuerfreie Umsätze sind ebenfalls ausgenommen.",
+                ],
+            },
+            {
+                title: "Was zählt als E-Rechnung?",
+                content: [
+                    "Eine E-Rechnung ist ein strukturierter Datensatz nach der europäischen Norm EN 16931, zum Beispiel eine XRechnung (XML) oder eine ZUGFeRD-Rechnung ab Version 2.0.1 (PDF mit eingebetteter XML, nicht in den Profilen MINIMUM und BASIC-WL). Eine einfache PDF-Datei ist keine E-Rechnung.",
+                    "Mit Rechly erstellen Sie XRechnung und ZUGFeRD kostenlos. Dieser Check ist eine allgemeine Information und keine Steuer- oder Rechtsberatung.",
+                ],
+                links: [
+                    { href: "/tools/e-rechnung-validator", label: "E-Rechnung kostenlos prüfen (KoSIT & Mustang)" },
+                    { href: "/tools/e-rechnung-viewer", label: "E-Rechnung im Browser ansehen" },
+                    { href: "/lexikon/e-rechnung-pflicht", label: "Lexikon: E-Rechnungspflicht im Detail" },
+                    { href: "/e-rechnung-software", label: "E-Rechnungen mit Rechly erstellen" },
+                ],
+            },
+            {
+                title: "Quellen (Stand: 12.12.2026)",
+                content: [
+                    "Die Grenzwerte und Stichtage in diesem Check stammen aus den folgenden Vorschriften. Die Verwaltungsauffassung steht in den BMF-Schreiben vom 15.10.2024, 15.10.2025 und 15.10.2026 zur Einführung der E-Rechnung sowie in den FAQ des Bundesfinanzministeriums.",
+                ],
+                links: [
+                    { href: "https://www.gesetze-im-internet.de/ustg_1980/__27.html", label: "§ 27 Abs. 38 UStG: Übergangsregeln und 800.000-€-Grenze" },
+                    { href: "https://www.gesetze-im-internet.de/ustg_1980/__14.html", label: "§ 14 UStG: E-Rechnung zwischen inländischen Unternehmern" },
+                    { href: "https://www.gesetze-im-internet.de/ustg_1980/__19.html", label: "§ 19 UStG: Kleinunternehmer und Gesamtumsatz" },
+                    { href: "https://www.gesetze-im-internet.de/ustdv_1980/__34a.html", label: "§ 34a UStDV: Rechnungen von Kleinunternehmern" },
+                    { href: "https://www.gesetze-im-internet.de/ustdv_1980/__33.html", label: "§ 33 UStDV: Kleinbetragsrechnungen bis 250 €" },
+                    { href: "https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html", label: "Bundesfinanzministerium: FAQ zur E-Rechnung" },
+                ],
+            },
+        ],
+        faqs: [
+            { question: "Ab wann muss ich E-Rechnungen ausstellen?", answer: "Ab dem 1. Januar 2027, wenn Ihr Gesamtumsatz im Jahr 2026 mehr als 800.000 € betragen hat. Alle anderen Unternehmen müssen ab dem 1. Januar 2028 E-Rechnungen ausstellen. Das gilt für Leistungen an Unternehmer im Inland (§ 27 Abs. 38 UStG)." },
+            { question: "Müssen Kleinunternehmer E-Rechnungen ausstellen?", answer: "Nein. Kleinunternehmer nach § 19 UStG dürfen ihre Rechnungen immer als sonstige Rechnung, also auf Papier oder als PDF, ausstellen (§ 34a UStDV). Empfangen können müssen sie E-Rechnungen aber seit dem 1. Januar 2025." },
+            { question: "Gilt die E-Rechnungspflicht auch für Rechnungen an Privatkunden?", answer: "Nein. Die Pflicht gilt nur für Leistungen an andere Unternehmer, wenn beide im Inland ansässig sind. Rechnungen an Privatkunden (B2C) sind nicht betroffen." },
+            { question: "Was gilt bei genau 800.000 € Umsatz?", answer: "Die Übergangsregel für 2027 gilt, wenn der Gesamtumsatz 2026 nicht mehr als 800.000 € betragen hat. Bei genau 800.000 € beginnt die Ausstellungspflicht also erst am 1. Januar 2028." },
+            { question: "Muss ich schon jetzt E-Rechnungen empfangen können?", answer: "Ja. Seit dem 1. Januar 2025 muss jedes inländische Unternehmen E-Rechnungen empfangen können. Dafür genügt ein E-Mail-Postfach." },
+            { question: "Werden meine Angaben gespeichert?", answer: "Nein. Der Check rechnet nur in Ihrem Browser. Ihre Angaben werden nicht an Rechly übertragen und nicht gespeichert." },
+        ],
+        relatedToolIds: ["e-rechnung-validator", "e-rechnung-viewer", "kleinunternehmer-rechner"],
     },
     {
         id: "girocode-generator",
@@ -206,6 +367,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     {
         id: "ust-idnr-pruefen",
         slug: "ust-idnr-pruefen",
+        processing: "server",
         path: "/tools/ust-idnr-pruefen",
         title: "USt-IdNr. prüfen (VIES) – kostenloser EU-Prüfer mit Nachweis",
         shortTitle: "USt-IdNr. Prüfer (VIES)",
@@ -440,7 +602,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
                 answer: "Ja! Die gesetzliche Pflicht zum Empfang von E-Rechnungen nach § 14 UStG gilt seit 01.01.2025 auch für Kleinunternehmer.",
             },
         ],
-        relatedToolIds: ["stundensatz-rechner", "gewerbesteuer-rechner", "impressum-generator"],
+        relatedToolIds: ["e-rechnungspflicht-check", "stundensatz-rechner", "gewerbesteuer-rechner", "impressum-generator"],
     },
     {
         id: "impressum-generator",

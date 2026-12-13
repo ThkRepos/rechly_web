@@ -51,6 +51,8 @@ export interface ToolLayoutProps {
     rechlyCtaDescription?: string;
     rechlyCtaButtonText?: string;
     rechlyCtaHref?: string;
+    /** "server": the input is sent to the Rechly server (not stored). Default: computed in the browser. */
+    processing?: "browser" | "server";
 }
 
 export default function ToolLayout({
@@ -67,6 +69,7 @@ export default function ToolLayout({
     rechlyCtaDescription = "Rechly ist die 100% kostenlose Open-Source Rechnungssoftware für Freelancer und kleine Unternehmen in Deutschland. XRechnung, ZUGFeRD, PDF-Export, Kunden- und Mahnwesen – alles in einem System.",
     rechlyCtaButtonText = "Kostenlos mit Rechly starten",
     rechlyCtaHref = "/register",
+    processing = "browser",
 }: ToolLayoutProps) {
     const [copied, setCopied] = React.useState(false);
     const handleShare = () => {
@@ -163,7 +166,7 @@ export default function ToolLayout({
                     <div className={s.trust}>
                         <span><CheckCircle2 /> 100 % kostenlos</span>
                         <span><ShieldCheck /> Ohne Registrierung</span>
-                        <span><CheckCircle2 /> Direkt im Browser</span>
+                        <span><CheckCircle2 /> {processing === "server" ? "Ohne Speicherung" : "Direkt im Browser"}</span>
                         <div className={s.heroActions}>
                             <button type="button" className={s.toolBtn} onClick={handlePrint} title="Drucken / Als PDF speichern">
                                 <Printer /> Drucken

@@ -4,6 +4,7 @@ import {
     Databases,
     Storage,
     Users,
+    Teams,
     OAuthProvider,
 } from "node-appwrite";
 import { cookies, headers } from "next/headers";
@@ -110,6 +111,23 @@ export async function createSessionClient() {
         };
     }
 
+    const client = await signedInClient();
+
+    return {
+        get account() {
+            return new Account(client);
+        },
+        get databases() {
+            return new Databases(client);
+        },
+        get storage() {
+            return new Storage(client);
+        },
+    };
+}
+
+/** Appwrite client acting as the signed-in user (Bearer JWT or session cookie). */
+async function signedInClient(): Promise<Client> {
     const client = new Client()
         .setEndpoint(APPWRITE_ENDPOINT)
         .setProject(APPWRITE_PROJECT_ID);
@@ -129,17 +147,32 @@ export async function createSessionClient() {
 
         client.setSession(session.value);
     }
+    return client;
+}
 
+/**
+ * Appwrite Teams for the read-only adviser role (web only, not in the
+ * desktop app). Three identities on purpose:
+ * - `owner`: the signed-in user. Teams and invitations are created with it,
+ *   so Appwrite makes that user the team owner and sends the invitation
+ *   e-mail (a server key would add the member without their consent).
+ * - `admin`: the server key, for reading and removing memberships.
+ * - `guest`: no credentials, for accepting an invitation with its secret.
+ * IMPORTANT: Never share these clients between requests
+ */
+export async function createTeamsClients() {
+    if (isDesktopServer()) {
+        throw new Error("Appwrite Teams are not available in the desktop app");
+    }
+    if (!APPWRITE_API_KEY) {
+        throw new Error("APPWRITE_API_KEY is not configured");
+    }
+    const bare = () => new Client().setEndpoint(APPWRITE_ENDPOINT).setProject(APPWRITE_PROJECT_ID);
+    const admin = bare().setKey(APPWRITE_API_KEY);
     return {
-        get account() {
-            return new Account(client);
-        },
-        get databases() {
-            return new Databases(client);
-        },
-        get storage() {
-            return new Storage(client);
-        },
+        owner: async () => new Teams(await signedInClient()),
+        admin: { teams: new Teams(admin), users: new Users(admin), account: new Account(admin) },
+        guest: { teams: new Teams(bare()) },
     };
 }
 

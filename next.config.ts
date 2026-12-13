@@ -90,6 +90,11 @@ const nextConfig: NextConfig = {
 
     // Optimizations
     experimental: {
+        // Uploads are limited to 10 MB per file by the routes themselves.
+        // Requests pass through the middleware, which by default cuts
+        // bodies off at 10 MB, so a file of that size plus its multipart
+        // framing would arrive truncated.
+        proxyClientMaxBodySize: "12mb",
         optimizePackageImports: [
             "dayjs",
             "lucide-react",
