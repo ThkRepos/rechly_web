@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { Query, ID, Permission, Role } from "node-appwrite";
 import {
     createSessionClient,
@@ -31,6 +32,7 @@ export async function GET(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         let account;
         try {
             ({ account } = await createSessionClient());
@@ -69,6 +71,7 @@ export async function POST(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         let account;
         try {
             ({ account } = await createSessionClient());

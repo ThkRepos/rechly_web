@@ -3,6 +3,7 @@ import { Account, Client } from "node-appwrite";
 import { getAppwriteEndpoint, getAppwriteProjectId } from "@/lib/env";
 import { isDesktopRuntime } from "@/lib/runtime";
 import { AUTH_LIMITS, clientIp, rateLimit } from "@/lib/server/security";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 
 /**
  * POST /api/auth/verification/confirm
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
 
         const body = await request.json().catch(() => null);
         const { userId, secret } = body ?? {};
-        if (typeof userId !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(userId)
+        if (!isAppwriteId(userId)
             || typeof secret !== "string" || !secret || secret.length > 256) {
             return NextResponse.json({ code: "invalid_link", error: "Invalid request." }, { status: 400 });
         }

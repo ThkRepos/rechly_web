@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { ID, Query, type Databases, type Models } from "node-appwrite";
+import { isAppwriteId } from "../server/appwriteId";
 
 /**
  * Persistence for MCP credentials: personal access tokens, OAuth
@@ -206,6 +207,7 @@ export async function listUserTokens(db: McpDatabase, userId: string): Promise<T
 
 /** Owner-checked revocation. Returns false when the token isn't the user's. */
 export async function revokeToken(db: McpDatabase, userId: string, tokenId: string): Promise<boolean> {
+    if (!isAppwriteId(tokenId)) return false;
     let doc: McpTokenDoc;
     try {
         doc = (await db.getDocument(MCP_DATABASE_ID, MCP_TOKENS, tokenId)) as unknown as McpTokenDoc;
@@ -261,7 +263,7 @@ export async function registerClient(
 }
 
 export async function getClient(db: McpDatabase, clientId: string): Promise<McpClient | null> {
-    if (!clientId || clientId.length > 512) return null;
+    if (!isAppwriteId(clientId)) return null;
     try {
         const doc = (await db.getDocument(MCP_DATABASE_ID, MCP_CLIENTS, clientId)) as unknown as McpClientDoc;
         const redirectUris = JSON.parse(doc.redirectUris);

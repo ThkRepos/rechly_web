@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { createSessionClient, createAdminClient, DATABASE_ID, COLLECTIONS } from "@/lib/appwrite-server";
 import { getSiteUrl } from "@/lib/env";
 import { generateShareToken } from "@/lib/shareToken";
@@ -30,6 +31,7 @@ function schemaMissing(error: unknown): boolean {
 export async function POST(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
         const owned = await loadOwnedInvoice(id);
         if ("error" in owned) return owned.error;
         const { databases, doc } = owned;
@@ -60,6 +62,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
         const owned = await loadOwnedInvoice(id);
         if ("error" in owned) return owned.error;
         try {

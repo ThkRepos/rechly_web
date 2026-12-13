@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { INVALID_VAT_RATE_MESSAGE, isValidVatRate } from "@/lib/vatDefaults";
 import { Query } from "node-appwrite";
 import {
@@ -13,6 +14,7 @@ export async function GET(
     { params }: { params: Promise<{ id: string }> },
 ) {
     const { id } = await params;
+    if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
     try {
         let account;
         try {
@@ -43,9 +45,11 @@ export async function GET(
                 COLLECTIONS.RECURRING_INVOICE_ITEMS,
                 [Query.equal("recurringInvoiceId", id), Query.limit(200)],
             ),
-            databases
-                .getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, doc.clientId)
-                .catch(() => null),
+            isAppwriteId(doc.clientId)
+                ? databases
+                      .getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, doc.clientId)
+                      .catch(() => null)
+                : Promise.resolve(null),
         ]);
 
         const template = {
@@ -104,6 +108,7 @@ export async function PUT(
     { params }: { params: Promise<{ id: string }> },
 ) {
     const { id } = await params;
+    if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
     try {
         let account;
         try {
@@ -162,6 +167,7 @@ export async function DELETE(
     { params }: { params: Promise<{ id: string }> },
 ) {
     const { id } = await params;
+    if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
     try {
         let account;
         try {

@@ -1,4 +1,5 @@
 import { attemptDelivery } from "@/lib/termine/delivery";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 export const maxDuration = 60;
 import { NextResponse, type NextRequest } from "next/server";
 import { businessContext, authFail } from "../../../_lib";
@@ -14,8 +15,9 @@ function fail(error: unknown) {
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const { store } = await businessContext();
         const { id } = await params;
+        if (!isAppwriteId(id)) throw new TermineError("Datensatz nicht gefunden.", 404);
+        const { store } = await businessContext();
         let body: Record<string, unknown>;
         try {
             body = await request.json();

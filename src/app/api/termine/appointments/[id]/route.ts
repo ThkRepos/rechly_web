@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { businessContext, authFail } from "../../_lib";
 import { T, TermineError } from "@/lib/termine/store";
 import { updateBooking, cancelBooking, loadSettings, type AppointmentRow } from "@/lib/termine/booking";
@@ -22,8 +23,9 @@ function fail(error: unknown) {
 }
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const { store } = await businessContext(),
-            { id } = await params;
+        const { id } = await params;
+        if (!isAppwriteId(id)) throw new TermineError("Datensatz nicht gefunden.", 404);
+        const { store } = await businessContext();
         return NextResponse.json({ appointment: await store.own<AppointmentRow>(T.APPOINTMENTS, id) });
     } catch (error) {
         return fail(error);
@@ -31,9 +33,10 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 }
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
+        const { id } = await params;
+        if (!isAppwriteId(id)) throw new TermineError("Datensatz nicht gefunden.", 404);
         const body = await bookingJson(request),
-            { store } = await businessContext(),
-            { id } = await params;
+            { store } = await businessContext();
         if (body.status === "CANCELLED_BY_BUSINESS") {
             const settings = await loadSettings(store);
             if (!settings) throw new TermineError("Termineinstellungen fehlen.", 409);

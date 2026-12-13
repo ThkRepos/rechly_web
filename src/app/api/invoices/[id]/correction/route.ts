@@ -1,4 +1,5 @@
 import { calculateLineItemTotals, normalizePriceMode, roundCurrency } from "@/lib/currencyUtils";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { NextRequest, NextResponse } from "next/server";
 import { Query, ID, Permission, Role } from "node-appwrite";
 import {
@@ -13,6 +14,7 @@ export async function POST(
     { params }: { params: Promise<{ id: string }> },
 ) {
     const { id } = await params;
+    if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
     try {
         let account;
         try {

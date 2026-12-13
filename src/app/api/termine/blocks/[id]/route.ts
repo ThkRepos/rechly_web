@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { businessContext, authFail } from "../../_lib";
 import { DB, T, TermineError } from "@/lib/termine/store";
 
@@ -11,8 +12,9 @@ function fail(error: unknown, fallback: string) {
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const { store } = await businessContext();
         const { id } = await params;
+        if (!isAppwriteId(id)) throw new TermineError("Datensatz nicht gefunden.", 404);
+        const { store } = await businessContext();
         await store.own(T.BLOCKS, id);
         await store.db.deleteDocument(DB, T.BLOCKS, id);
         return NextResponse.json({ deleted: true });

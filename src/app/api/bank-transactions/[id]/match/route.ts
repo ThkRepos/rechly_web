@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import {
     createSessionClient,
     createAdminClient,
@@ -11,6 +12,7 @@ export async function POST(
     { params }: { params: Promise<{ id: string }> },
 ) {
     const { id } = await params;
+    if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
     try {
         let account;
         try {
@@ -32,6 +34,12 @@ export async function POST(
             return NextResponse.json(
                 { error: "invoiceId required" },
                 { status: 400 },
+            );
+        }
+        if (!isAppwriteId(invoiceId)) {
+            return NextResponse.json(
+                { error: "Invoice not found" },
+                { status: 404 },
             );
         }
 

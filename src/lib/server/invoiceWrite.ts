@@ -11,6 +11,7 @@ import {
 import { parseGTIN, readEInvoiceData, snapshotIdentifiers, type EInvoiceData } from "@/lib/eRechnung/identifiers";
 import { calculateInvoiceTotals, calculateLineItemTotals, normalizePriceMode, type PriceMode } from "@/lib/currencyUtils";
 import { allDocuments } from "@/lib/server/pagination";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 
 /**
  * Shared validation and persistence helpers for creating invoices
@@ -59,7 +60,8 @@ const ownerPermissions = (userId: string) => [
  * e-invoice identifier snapshot. Normalizes the line items (GTIN).
  */
 export async function resolveInvoiceSource(databases: Databases, userId: string, body: Body) {
-    const customer = await databases.getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, String(body.client_id));
+    if (!isAppwriteId(body.client_id)) throw new InvoiceWriteError("Not found", 404);
+    const customer = await databases.getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, body.client_id);
     if (customer.userId !== userId) throw new InvoiceWriteError("Not found", 404);
     const companies = await databases.listDocuments(DATABASE_ID, COLLECTIONS.COMPANY_INFO, [
         Query.equal("userId", userId),

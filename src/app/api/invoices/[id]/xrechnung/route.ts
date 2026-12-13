@@ -1,4 +1,5 @@
 import { normalizePriceMode } from "@/lib/currencyUtils";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
 import { buildAttachmentDisposition } from "@/lib/eRechnung/disposition";
 import { NextRequest, NextResponse } from "next/server";
@@ -19,6 +20,7 @@ export async function GET(
     { params }: { params: Promise<{ id: string }> },
 ) {
     const { id } = await params;
+    if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
     try {
         let account;
         try {
@@ -48,9 +50,11 @@ export async function GET(
                 Query.equal("invoiceId", id),
                 Query.limit(200),
             ]),
-            databases
-                .getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, doc.clientId)
-                .catch(() => null),
+            isAppwriteId(doc.clientId)
+                ? databases
+                      .getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, doc.clientId)
+                      .catch(() => null)
+                : Promise.resolve(null),
             databases.listDocuments(DATABASE_ID, COLLECTIONS.COMPANY_INFO, [
                 Query.equal("userId", user.$id),
                 Query.limit(1),

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { INVALID_VAT_RATE_MESSAGE, isValidVatRate } from "@/lib/vatDefaults";
 import { Query, ID, Permission, Role } from "node-appwrite";
 import {
@@ -134,6 +135,11 @@ export async function POST(request: NextRequest) {
         const body = await request.json();
         if (Array.isArray(body.items) && body.items.some((item: { tax_rate_percent?: unknown }) => !isValidVatRate(item?.tax_rate_percent))) {
             return NextResponse.json({ error: INVALID_VAT_RATE_MESSAGE }, { status: 400 });
+        }
+
+        // The client reference is used as a document id whenever the record is read.
+        if (!isAppwriteId(body.client_id)) {
+            return NextResponse.json({ error: "Invalid client" }, { status: 400 });
         }
 
         const templateId = ID.unique();

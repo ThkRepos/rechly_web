@@ -1,4 +1,5 @@
 import { IdentifierValidationError, readEInvoiceData } from "@/lib/eRechnung/identifiers";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { NextRequest, NextResponse } from "next/server";
 import { deleteTimeInvoice } from "@/lib/workspace/work";
 import { WorkspaceError } from "@/lib/workspace/repository";
@@ -20,6 +21,7 @@ export async function GET(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
         let account;
         try {
             const sessionClient = await createSessionClient();
@@ -69,7 +71,7 @@ export async function GET(
 
         // Get client
         let client = undefined;
-        if (doc.clientId) {
+        if (isAppwriteId(doc.clientId)) {
             try {
                 const clientDoc = await databases.getDocument(
                     DATABASE_ID,
@@ -168,6 +170,7 @@ export async function PUT(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
         let account;
         try {
             const sessionClient = await createSessionClient();
@@ -248,6 +251,7 @@ export async function DELETE(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
         let account;
         try {
             const sessionClient = await createSessionClient();

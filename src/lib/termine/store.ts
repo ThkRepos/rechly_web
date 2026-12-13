@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Query, Permission, Role, type Databases, type Models } from "node-appwrite";
 import { allDocuments } from "../server/pagination";
+import { isAppwriteId } from "../server/appwriteId";
 
 export const DB = "rechly-db";
 export const T = {
@@ -58,6 +59,7 @@ export class TermineStore {
     }
 
     async own<T extends Row>(collection: string, id: string): Promise<T> {
+        if (!isAppwriteId(id)) throw new TermineError("Datensatz nicht gefunden.", 404);
         let doc: T;
         try {
             doc = await this.db.getDocument(DB, collection, id, [], this.transactionId);

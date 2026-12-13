@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { INVALID_VAT_RATE_MESSAGE, isValidVatRate } from "@/lib/vatDefaults";
 import {
     createSessionClient,
@@ -14,6 +15,7 @@ export async function GET(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         let account;
         try {
             const sessionClient = await createSessionClient();
@@ -72,6 +74,7 @@ export async function PUT(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         let account;
         try {
             const sessionClient = await createSessionClient();
@@ -143,6 +146,7 @@ export async function DELETE(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         let account;
         try {
             const sessionClient = await createSessionClient();

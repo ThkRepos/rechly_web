@@ -1,5 +1,6 @@
 import { type Account, type Databases, type Storage, type Users, type Models, Query, Permission, Role } from "node-appwrite";
 import { allDocuments } from "./pagination";
+import { isAppwriteId } from "./appwriteId";
 
 const database = "rechly-db";
 const children: Record<string, [string, string]> = {
@@ -122,7 +123,7 @@ export async function eraseAccountData({ databases, storage, users, sessionFallb
     } else if (sessionFallback) {
         // Session client enforces user's own delete permission in Appwrite Storage
         for (const expense of records.get("expenses") || []) {
-            if (expense.userId === userId && typeof expense.receiptFileId === "string" && expense.receiptFileId) {
+            if (expense.userId === userId && isAppwriteId(expense.receiptFileId)) {
                 await deleteIfPresent(() => sessionFallback.storage.deleteFile("receipts", expense.receiptFileId!));
             }
         }

@@ -7,6 +7,7 @@ import { createInvoiceRecord, InvoiceWriteError, updateDraftInvoiceRecord } from
 import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
 import { findInvoiceDoc } from "./queries";
 import { roundCurrency } from "@/lib/currencyUtils";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 
 /**
  * Write-side MCP tool operations. Each mirrors the corresponding HTTP
@@ -200,6 +201,7 @@ export interface StatusPreview {
 }
 
 async function loadOwnedInvoice(db: Databases, userId: string, invoiceId: string) {
+    if (!isAppwriteId(invoiceId)) throw new McpWriteError("Invoice not found.");
     let doc;
     try {
         doc = await db.getDocument(DATABASE_ID, COLLECTIONS.INVOICES, invoiceId);

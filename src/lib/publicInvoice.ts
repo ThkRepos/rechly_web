@@ -2,6 +2,7 @@ import { Query } from "node-appwrite";
 import { createAdminClient, DATABASE_ID, COLLECTIONS } from "@/lib/appwrite-server";
 import { buildGirocodePayload } from "@/lib/girocode";
 import { isValidShareToken } from "@/lib/shareToken";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { displayUnitPrice, normalizePriceMode, type PriceMode } from "@/lib/currencyUtils";
 
 export interface PublicInvoice {
@@ -57,7 +58,7 @@ export async function getPublicInvoice(token: string): Promise<PublicInvoice | n
             Query.equal("userId", doc.userId),
             Query.limit(1),
         ]).catch(() => null),
-        doc.clientId
+        isAppwriteId(doc.clientId)
             ? databases.getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, doc.clientId).catch(() => null)
             : Promise.resolve(null),
     ]);

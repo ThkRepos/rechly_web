@@ -1,4 +1,5 @@
 import { buildAttachmentDisposition } from "@/lib/eRechnung/disposition";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { NextRequest, NextResponse } from "next/server";
 import { createSessionClient, createAdminClient } from "@/lib/appwrite-server";
 import { generateInvoicePdf, InvoicePdfError } from "@/lib/server/invoicePdf";
@@ -8,6 +9,7 @@ export async function GET(
     { params }: { params: Promise<{ id: string }> },
 ) {
     const { id } = await params;
+    if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
     try {
         let account;
         try {

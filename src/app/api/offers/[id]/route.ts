@@ -1,4 +1,5 @@
 import { normalizePriceMode } from "@/lib/currencyUtils";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { NextRequest, NextResponse } from "next/server";
 import { INVALID_VAT_RATE_MESSAGE, isValidVatRate } from "@/lib/vatDefaults";
 import { Query } from "node-appwrite";
@@ -15,6 +16,7 @@ export async function GET(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         let account;
         try {
             const sessionClient = await createSessionClient();
@@ -45,7 +47,7 @@ export async function GET(
         );
 
         let client = undefined;
-        if (doc.clientId) {
+        if (isAppwriteId(doc.clientId)) {
             try {
                 const clientDoc = await databases.getDocument(
                     DATABASE_ID,
@@ -124,6 +126,7 @@ export async function PUT(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         let account;
         try {
             const sessionClient = await createSessionClient();
@@ -171,6 +174,7 @@ export async function DELETE(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         let account;
         try {
             const sessionClient = await createSessionClient();

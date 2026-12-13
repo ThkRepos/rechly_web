@@ -1,4 +1,5 @@
 import type { Databases, Models } from "node-appwrite";
+import { isAppwriteId } from "./appwriteId";
 import {
     eInvoiceWrite,
     IdentifierValidationError,
@@ -242,6 +243,7 @@ export async function updateClientRecord(
     databaseId: string = DATABASE_ID,
     collectionId: string = CLIENTS_COLLECTION,
 ) {
+    if (!isAppwriteId(clientId)) throw new ClientUpdateError("Kunde wurde nicht gefunden.", 404);
     let existing: ClientDocument;
     try {
         existing = await databases.getDocument<ClientDocument>(

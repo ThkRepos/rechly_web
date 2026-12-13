@@ -1,4 +1,5 @@
 import { ClientMetadataUnavailableError } from "@/lib/server/clientMetadata";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { IdentifierValidationError } from "@/lib/eRechnung/identifiers";
 import {
     clientFailure,
@@ -21,6 +22,7 @@ export async function GET(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         let account;
         try {
             const sessionClient = await createSessionClient();
@@ -72,6 +74,7 @@ export async function PUT(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         let account;
         try {
             const sessionClient = await createSessionClient();
@@ -151,6 +154,7 @@ export async function DELETE(
 ) {
     try {
         const { id } = await params;
+        if (!isAppwriteId(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         let account;
         try {
             const sessionClient = await createSessionClient();

@@ -6,6 +6,7 @@ import { buildAttachmentDisposition } from "@/lib/eRechnung/disposition";
 import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
 import { generateOfferPDF } from "@/lib/eRechnung/zugferd";
 import type { OfferWithDetails, UserCompany } from "@/types";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 
 /**
  * Offer PDF ("Angebot") on the invoice letterhead. Same ownership rules as
@@ -63,6 +64,7 @@ export async function generateOfferPdf(
     userId: string,
     offerId: string,
 ): Promise<{ buffer: Buffer; offerNumber: string }> {
+    if (!isAppwriteId(offerId)) throw new OfferPdfError("Not found", 404);
     let doc: Doc;
     try {
         doc = (await databases.getDocument(DATABASE_ID, COLLECTIONS.OFFERS, offerId)) as unknown as Doc;
@@ -73,8 +75,8 @@ export async function generateOfferPdf(
 
     const [itemsRes, clientDoc, companyRes] = await Promise.all([
         databases.listDocuments(DATABASE_ID, COLLECTIONS.OFFER_ITEMS, [Query.equal("offerId", offerId), Query.limit(200)]),
-        doc.clientId
-            ? (databases.getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, String(doc.clientId)).catch(() => null) as Promise<Doc | null>)
+        isAppwriteId(doc.clientId)
+            ? (databases.getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, doc.clientId).catch(() => null) as Promise<Doc | null>)
             : Promise.resolve(null),
         databases.listDocuments(DATABASE_ID, COLLECTIONS.COMPANY_INFO, [Query.equal("userId", userId), Query.limit(1)]),
     ]);
@@ -140,6 +142,7 @@ export interface OfferPdfDeps {
 
 /** GET /api/offers/[id]/pdf. `?inline=1` shows the PDF in the browser (preview). */
 export async function handleOfferPdfRequest(url: string, offerId: string, deps: OfferPdfDeps): Promise<Response> {
+    if (!isAppwriteId(offerId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
     let userId: string;
     try {
         const { account } = await deps.createSessionClient();

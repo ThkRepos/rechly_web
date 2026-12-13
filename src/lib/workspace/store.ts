@@ -1,12 +1,18 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Query, Permission, Role, type Databases, type Models } from "node-appwrite";
 import { allDocuments } from "../server/pagination";
+import { isAppwriteId } from "../server/appwriteId";
 import { WORKSPACE_COLLECTION, WorkspaceError } from "./repository";
 
 export const DB = "rechly-db";
 export type WorkspaceRow = Models.Document & { userId: string; kind: string; payload: string };
 export const recordId = (user: string, key: string) => createHash("sha256").update(JSON.stringify([user, key])).digest("hex").slice(0, 36);
 export const missing = (error: unknown) => (error as { code?: number }).code === 404;
+/** A record id that cannot name a document is a record that does not exist. */
+function checked(id: unknown): string {
+    if (!isAppwriteId(id)) throw new WorkspaceError("Datensatz nicht gefunden.", 404);
+    return id;
+}
 
 /** Private records: writes always pass through server validation. */
 export class WorkspaceStore {
@@ -23,7 +29,7 @@ export class WorkspaceStore {
         return rows;
     }
     async own(collection: string, id: string) {
-        const doc = await this.db.getDocument(DB, collection, id, [], this.transactionId);
+        const doc = await this.db.getDocument(DB, collection, checked(id), [], this.transactionId);
         if (doc.userId !== this.userId) throw new WorkspaceError("Datensatz nicht gefunden.", 404);
         return doc;
     }
@@ -40,11 +46,11 @@ export class WorkspaceStore {
         } catch (error) { if (missing(error) || (error instanceof WorkspaceError && error.status === 404)) return undefined; throw error; }
     }
     async put<T extends { id: string }>(kind: string, record: T, exists: boolean) {
-        const fields = { userId: this.userId, kind, payload: JSON.stringify(record) };
-        if (exists) await this.db.updateDocument(DB, WORKSPACE_COLLECTION, record.id, fields, undefined, this.transactionId);
-        else await this.db.createDocument(DB, WORKSPACE_COLLECTION, record.id, fields, [Permission.read(Role.user(this.userId))], this.transactionId);
+        const id = checked(record.id), fields = { userId: this.userId, kind, payload: JSON.stringify(record) };
+        if (exists) await this.db.updateDocument(DB, WORKSPACE_COLLECTION, id, fields, undefined, this.transactionId);
+        else await this.db.createDocument(DB, WORKSPACE_COLLECTION, id, fields, [Permission.read(Role.user(this.userId))], this.transactionId);
     }
-    async remove(id: string) { await this.db.deleteDocument(DB, WORKSPACE_COLLECTION, id, this.transactionId); }
+    async remove(id: string) { await this.db.deleteDocument(DB, WORKSPACE_COLLECTION, checked(id), this.transactionId); }
 }
 
 /** No process-local locks: Appwrite commits entries and invoices together or rejects the conflict. */

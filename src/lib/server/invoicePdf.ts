@@ -1,6 +1,7 @@
 import { normalizePriceMode } from "@/lib/currencyUtils";
 import { Query, type Databases } from "node-appwrite";
 import { COLLECTIONS, DATABASE_ID } from "@/lib/appwrite-server";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
 import { validateXRechnung } from "@/lib/eRechnung/xrechnung";
 import { generateZUGFeRDPDF } from "@/lib/eRechnung/zugferd";
@@ -27,6 +28,7 @@ export async function generateInvoicePdf(
     userId: string,
     invoiceId: string,
 ): Promise<{ buffer: Buffer; invoiceNumber: string }> {
+    if (!isAppwriteId(invoiceId)) throw new InvoicePdfError("Not found", 404);
     let doc;
     try {
         doc = await databases.getDocument(DATABASE_ID, COLLECTIONS.INVOICES, invoiceId);
@@ -40,7 +42,9 @@ export async function generateInvoicePdf(
             Query.equal("invoiceId", invoiceId),
             Query.limit(200),
         ]),
-        databases.getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, doc.clientId).catch(() => null),
+        isAppwriteId(doc.clientId)
+            ? databases.getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, doc.clientId).catch(() => null)
+            : Promise.resolve(null),
         databases.listDocuments(DATABASE_ID, COLLECTIONS.COMPANY_INFO, [
             Query.equal("userId", userId),
             Query.limit(1),

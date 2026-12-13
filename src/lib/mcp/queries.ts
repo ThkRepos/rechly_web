@@ -1,5 +1,6 @@
 import { Query, type Databases, type Models } from "node-appwrite";
 import { roundCurrency } from "@/lib/currencyUtils";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 
 // Local copies (must match src/lib/appwrite-server.ts) so this module stays
 // importable without Appwrite env configured — e.g. in unit tests.
@@ -66,11 +67,14 @@ export async function listInvoices(
 export async function findInvoiceDoc(db: McpQueryDatabase, userId: string, ref: string): Promise<Doc | null> {
     const value = ref.trim();
     if (!value) return null;
-    try {
-        const doc = (await db.getDocument(DATABASE_ID, COLLECTIONS.INVOICES, value)) as Doc;
-        if (doc.userId === userId) return doc;
-    } catch {
-        // Not an id; try the invoice number below.
+    // Only a well-formed id is looked up as one; anything else can only be an invoice number.
+    if (isAppwriteId(value)) {
+        try {
+            const doc = (await db.getDocument(DATABASE_ID, COLLECTIONS.INVOICES, value)) as Doc;
+            if (doc.userId === userId) return doc;
+        } catch {
+            // Not an id; try the invoice number below.
+        }
     }
     const byNumber = await db.listDocuments(DATABASE_ID, COLLECTIONS.INVOICES, [
         Query.equal("userId", userId),

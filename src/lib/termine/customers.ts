@@ -1,4 +1,5 @@
 import { Query, Permission, Role, type Databases } from "node-appwrite";
+import { isAppwriteId } from "../server/appwriteId";
 
 // Mirrors COLLECTIONS/DATABASE_ID in src/lib/appwrite-server.ts (kept local so
 // this module loads without server env, e.g. in unit tests).
@@ -17,7 +18,7 @@ export async function findOrCreateCustomer(
     input: { customerId?: string; name: string; email: string; phone?: string },
     transactionId?: string,
 ): Promise<{ id: string; created: boolean }> {
-    if (input.customerId) {
+    if (isAppwriteId(input.customerId)) {
         try {
             const explicit = await db.getDocument(
                 DATABASE_ID,

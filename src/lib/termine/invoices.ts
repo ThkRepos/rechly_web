@@ -3,6 +3,7 @@ import { DB, T, TermineError, missing, recordId, type TermineStore } from "./sto
 import type { AppointmentRow, ServiceRow } from "./booking";
 import { findOrCreateCustomer } from "./customers";
 import { serviceVatRate } from "./pricing";
+import { isAppwriteId } from "../server/appwriteId";
 import { dateInTz } from "./time";
 
 // Mirrors COLLECTIONS/DATABASE_ID in src/lib/appwrite-server.ts.
@@ -35,7 +36,7 @@ export async function createDraftFromAppointment(
     if (appt.status !== "COMPLETED")
         throw new TermineError("Nur abgeschlossene Termine können abgerechnet werden.", 409);
 
-    if (appt.linkedInvoiceId) {
+    if (isAppwriteId(appt.linkedInvoiceId)) {
         try {
             const existingDoc = await store.db.getDocument(DATABASE_ID, INVOICES, appt.linkedInvoiceId);
             if (existingDoc && existingDoc.userId === store.userId) {
@@ -89,7 +90,7 @@ export async function createDraftFromAppointment(
         const service = await store.own<ServiceRow>(T.SERVICES, appt.serviceId).catch(() => null);
         let productTaxRate: number | undefined;
         let unitOfMeasure = "Stück";
-        if (service?.productId) {
+        if (service && isAppwriteId(service.productId)) {
             try {
                 const prod = await store.db.getDocument(DATABASE_ID, PRODUCTS, service.productId);
                 if (prod && prod.userId === store.userId) {

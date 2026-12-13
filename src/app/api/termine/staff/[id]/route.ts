@@ -1,4 +1,5 @@
 import { Query } from "node-appwrite";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { validateCatalogPatch } from "@/lib/termine/catalog-validation";
 import { NextResponse, type NextRequest } from "next/server";
 import { businessContext, authFail } from "../../_lib";
@@ -13,8 +14,9 @@ function fail(error: unknown, fallback: string) {
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const { store } = await businessContext();
         const { id } = await params;
+        if (!isAppwriteId(id)) throw new TermineError("Datensatz nicht gefunden.", 404);
+        const { store } = await businessContext();
         await store.own(T.STAFF, id);
         let body: Record<string, unknown>;
         try {
@@ -36,8 +38,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
-        const { store } = await businessContext();
         const { id } = await params;
+        if (!isAppwriteId(id)) throw new TermineError("Datensatz nicht gefunden.", 404);
+        const { store } = await businessContext();
         await store.own(T.STAFF, id);
         const references = await store.list(T.APPOINTMENTS, [Query.equal("staffId", id), Query.limit(1)]);
         if (references.length) throw new TermineError("Dieser Eintrag gehört zu bestehenden Buchungen. Bitte deaktivieren statt löschen.", 409);
