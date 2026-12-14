@@ -129,7 +129,7 @@ export default function DownloadSection() {
                         lineHeight: 1.2,
                     }}
                 >
-                    Rechly Desktop – 100 % offline
+                    Rechly Desktop – offline nutzbar
                 </h2>
 
                 {/* Short intro */}

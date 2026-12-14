@@ -32,7 +32,7 @@ const path = "/desktop";
 export const metadata: Metadata = createPageMetadata({
     title: "Rechnungsprogramm kostenlos downloaden: Offline Vollversion",
     description:
-        "Rechnungsprogramm kostenlos downloaden (Vollversion für Windows & macOS): 100 % offline, ohne Abo, Open Source, mit XRechnung 3.0, ZUGFeRD 2.3 & DATEV-Export.",
+        "Rechnungsprogramm kostenlos downloaden (Vollversion für Windows & macOS): offline, ohne Abo, Open Source, mit XRechnung 3.0, ZUGFeRD 2.3 & DATEV-Export.",
     path,
     category: "Desktop-Rechnungssoftware",
     keywords: [
@@ -58,8 +58,8 @@ const DESKTOP_FAQS = [
     },
     {
         question:
-            "Funktionieren alle Funktionen 100 % offline ohne Internet und ohne Cloud-Login?",
-        answer: "Ja. Rechly Desktop speichert sämtliche Rechnungen, Angebote, Kundendaten, Artikel und Einstellungen lokal in einer schnellen SQLite-Datenbank direkt auf Ihrer Festplatte. Sie benötigen weder ein Benutzerkonto noch eine Internetverbindung.",
+            "Funktioniert Rechly Desktop offline, ohne Internet und ohne Cloud-Login?",
+        answer: "Ja. Rechly Desktop speichert sämtliche Rechnungen, Angebote, Kundendaten, Artikel und Einstellungen lokal in einer schnellen SQLite-Datenbank direkt auf Ihrer Festplatte. Sie benötigen weder ein Benutzerkonto noch eine Internetverbindung. Nur optionale Funktionen wie die Update-Prüfung oder eine Cloud-KI nutzen das Internet.",
     },
     {
         question:
@@ -112,7 +112,7 @@ export default function DesktopSeoPage() {
                 license: "https://www.gnu.org/licenses/agpl-3.0.html",
                 isAccessibleForFree: true,
                 featureList: [
-                    "100 % Offline-Betrieb mit lokaler Datenbank ohne Cloud-Zwang",
+                    "Offline-Betrieb mit lokaler Datenbank ohne Cloud-Zwang",
                     "Uneingeschränkte Vollversion ohne Abo und ohne Rechnungslimit",
                     "E-Rechnung Generator & Viewer (XRechnung 3.0 XML & ZUGFeRD 2.3 PDF/A-3)",
                     "Angebote, Rechnungen, Abschlagsrechnungen und Gutschriften",
@@ -208,7 +208,7 @@ export default function DesktopSeoPage() {
                         </span>
                     </nav>
 
-                    <p className={s.kicker}>100 % Offline Vollversion · Kein Abo</p>
+                    <p className={s.kicker}>Offline-Vollversion · Kein Abo</p>
 
                     <h1>
                         Rechnungsprogramm kostenlos herunterladen: Echte Offline-Vollversion für Windows & Mac
@@ -223,7 +223,7 @@ export default function DesktopSeoPage() {
                     <div className={s.heroMeta}>
                         <span>
                             <Monitor size={15} aria-hidden="true" />
-                            100 % Offline Vollversion · Kein Abo
+                            Offline-Vollversion · Kein Abo
                         </span>
                         <span>Windows 10/11 & macOS (M1–M4 / Intel)</span>
                         <span>XRechnung 3.0 & ZUGFeRD 2.3 integriert</span>
@@ -290,7 +290,7 @@ export default function DesktopSeoPage() {
                             <span className={s.cardIcon}>
                                 <HardDrive size={22} aria-hidden="true" />
                             </span>
-                            <h3>1. 100 % Offline & Lokale SQLite-Datenbank</h3>
+                            <h3>1. Offline & lokale SQLite-Datenbank</h3>
                             <p>
                                 Ihre sensiblen Finanz- und Kundendaten verlassen Ihren Computer nur, wenn Sie optional eine Cloud-KI nutzen. Kein Cloud-Zwang, kein Login, volle DSGVO-Datensouveränität und blitzschnelle Reaktionszeiten – selbst im Funkloch oder auf der Baustelle.
                             </p>
@@ -342,7 +342,7 @@ export default function DesktopSeoPage() {
                             </span>
                             <h3>6. Optionale lokale KI (Ollama & Bring-Your-Own-Key)</h3>
                             <p>
-                                Nutzen Sie auf Wunsch lokale Sprachmodelle über Ollama (100 % offline auf Ihrer eigenen Hardware) oder Ihren eigenen API-Schlüssel für die Schnelleingabe: Rechnung aus einem kurzen Text erstellen.
+                                Nutzen Sie auf Wunsch lokale Sprachmodelle über Ollama (lokal auf Ihrer eigenen Hardware) oder Ihren eigenen API-Schlüssel für die Schnelleingabe: Rechnung aus einem kurzen Text erstellen.
                             </p>
                         </div>
                     </div>

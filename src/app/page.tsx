@@ -7,7 +7,7 @@ import { createPageMetadata } from "@/lib/seo";
 const siteUrl = getSiteUrl();
 const title = "Kostenlose Rechnungssoftware: Offline, Open Source | Rechly";
 const description =
-    "Echte kostenlose Vollversion ohne Abo & Limits: Rechnungen, XRechnung/ZUGFeRD, DATEV & 100 % Offline Desktop-App (Open Source) für Freelancer & KMU.";
+    "Kostenlose Vollversion ohne Abo: Rechnungen, Angebote, XRechnung/ZUGFeRD, DATEV-Export und Offline-Desktop-App (Open Source) für Freelancer & KMU.";
 
 export const metadata = createPageMetadata({ title, description, path: "/" });
 

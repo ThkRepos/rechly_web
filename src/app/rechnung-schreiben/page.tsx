@@ -167,7 +167,7 @@ export default function RechnungSchreibenPage() {
                 },
                 {
                     href: "/desktop",
-                    title: "Rechly Desktop (100 % offline)",
+                    title: "Rechly Desktop (offline nutzbar)",
                     description:
                         "Rechnungen lokal auf Windows und macOS schreiben – ohne Cloud und ohne Abo.",
                 },

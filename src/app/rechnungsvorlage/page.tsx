@@ -141,7 +141,7 @@ export default function RechnungsvorlagePage() {
                     href: "/desktop",
                     title: "Rechly Desktop (Kostenlose Vollversion)",
                     description:
-                        "Alle Vorlagen & Kunden dauerhaft 100 % offline auf Windows und Mac verwalten.",
+                        "Alle Vorlagen & Kunden dauerhaft offline auf Windows und Mac verwalten.",
                 },
             ]}
         />

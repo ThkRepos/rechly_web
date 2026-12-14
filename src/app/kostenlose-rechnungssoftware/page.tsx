@@ -26,7 +26,7 @@ export default function KostenloseRechnungssoftwarePage() {
             path={path}
             eyebrow="KOSTENLOSE VOLLVERSION · OFFLINE & OPEN SOURCE"
             title="Kostenlose Rechnungssoftware: Open Source, im Browser und ohne Abo"
-            intro="„Kostenlos“ bedeutet bei vielen Anbietern eine kurze Testphase oder ein hartes Rechnungslimit. Rechly ist eine kostenlose Vollversion (Open Source unter AGPL-3.0) – ohne Abo, mit XRechnung/ZUGFeRD und als 100 % Offline Desktop-App für Windows und macOS."
+            intro="„Kostenlos“ bedeutet bei vielen Anbietern eine kurze Testphase oder ein hartes Rechnungslimit. Rechly ist eine kostenlose Vollversion (Open Source unter AGPL-3.0) – ohne Abo, mit XRechnung/ZUGFeRD und als Offline-Desktop-App für Windows und macOS."
             summary="Sie erhalten alle Kernfunktionen für Freelancer und kleine Unternehmen ohne Ablaufdatum: Rechnungen, Angebote, wiederkehrende Rechnungen, E-Rechnung, Bankabgleich und DATEV-Export im Browser; Rechly Desktop bietet lokal Rechnungen, Angebote, E-Rechnung und DATEV-Export."
             keywordPills={[
                 "Rechnungsprogramm kostenlos Vollversion",
@@ -62,7 +62,7 @@ export default function KostenloseRechnungssoftwarePage() {
                 {
                     title: "Was in Rechly kostenlos enthalten ist (Web & Offline Desktop-App)",
                     body: [
-                        "Rechly deckt den kompletten Rechnungsprozess für Freelancer, Selbstständige und kleine Unternehmen ab – auf Deutsch, nach deutschen Regeln (§ 14 UStG / § 19 UStG), im Web und als Desktop-App mit 100 % Offline-Modus.",
+                        "Rechly deckt den kompletten Rechnungsprozess für Freelancer, Selbstständige und kleine Unternehmen ab – auf Deutsch, nach deutschen Regeln (§ 14 UStG / § 19 UStG), im Web und als Desktop-App mit Offline-Modus.",
                     ],
                     bullets: [
                         "Rechnungen, Angebote und wiederkehrende Rechnungen mit fortlaufenden Nummern",
@@ -105,7 +105,7 @@ export default function KostenloseRechnungssoftwarePage() {
             clusterLinks={[
                 {
                     href: "/desktop",
-                    title: "Rechly Desktop Vollversion (100 % offline, Win & Mac)",
+                    title: "Rechly Desktop Vollversion (offline, Win & Mac)",
                     description:
                         "Kostenloses Offline-Rechnungsprogramm ohne Cloud und ohne Abo direkt herunterladen.",
                 },

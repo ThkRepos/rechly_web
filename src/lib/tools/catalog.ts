@@ -4,6 +4,16 @@
  * and feeds directly into Rechly's deterministic workflow.
  */
 
+import { PER_DIEM_SOURCE, POPULAR_PER_DIEMS } from "./taxRates";
+
+export interface ToolTableData {
+    title?: string;
+    caption: string;
+    headers: string[];
+    rows: string[][];
+    source?: string;
+}
+
 export interface ToolDefinition {
     id: string;
     slug: string;
@@ -25,8 +35,11 @@ export interface ToolDefinition {
         title: string;
         content: string[];
         bullets?: string[];
+        table?: ToolTableData;
         links?: Array<{ href: string; label: string }>;
     }>;
+    /** Short facts table shown above the tool */
+    factTable?: ToolTableData;
     faqs: Array<{
         question: string;
         answer: string;
@@ -85,7 +98,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
                     { href: "/tools/e-rechnung-validator", label: "E-Rechnung Validator: XRechnung & ZUGFeRD kostenlos prüfen" },
                     { href: "https://github.com/itplr-kosit/validator", label: "KoSIT Validator: technische Prüfung von XML-Dokumenten" },
                     { href: "/e-rechnung-software", label: "E-Rechnungen mit Rechly erstellen und verwalten" },
-                    { href: "/desktop", label: "Rechly Desktop: E-Rechnungen 100 % offline erstellen" },
+                    { href: "/desktop", label: "Rechly Desktop: E-Rechnungen offline erstellen" },
                     { href: "/open-source", label: "Quellcode und Selbsthosting von Rechly" },
                 ],
             },
@@ -831,21 +844,65 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "Reisekostenabrechnung Vorlage",
         ],
         badge: "2027: 28 € / 14 €",
-        lastModified: "2026-12-04",
+        lastModified: "2026-12-14",
         icon: "CompassOutlined",
+        factTable: {
+            title: "Verpflegungspauschalen 2027 auf einen Blick",
+            caption: "Inland, je Kalendertag",
+            headers: ["Fall", "Pauschale 2027"],
+            rows: [
+                ["Abwesenheit 24 Stunden", "28 €"],
+                ["Eintägige Reise, mehr als 8 Stunden", "14 €"],
+                ["An- und Abreisetag bei Übernachtung", "14 €"],
+                ["Kürzung für gestelltes Frühstück", "− 5,60 €"],
+                ["Kürzung für gestelltes Mittag- oder Abendessen", "je − 11,20 €"],
+            ],
+            source: "§ 9 Abs. 4a EStG. Die Auslandssätze stehen in der Tabelle weiter unten.",
+        },
         guideSections: [
             {
-                title: "Offizielle Spesenpauschalen 2027 für Inland und Ausland (Quelle: § 9 Abs. 4a EStG / BMF)",
+                title: "Spesensätze 2027 im Inland: 28 € und 14 € (§ 9 Abs. 4a EStG)",
                 content: [
                     "Unternehmer, Selbstständige und Arbeitnehmer können beruflich veranlasste Mehraufwendungen für Verpflegung steuerfrei erstatten bzw. als Betriebsausgabe oder Werbungskosten geltend machen (§ 9 Abs. 4a EStG). Die deutschen Inlandspauschalen betragen auch 2027 unverändert 28 € bei 24 Stunden Abwesenheit sowie 14 € für eintägige Reisen über 8 Stunden und für jeden An- und Abreisetag einer mehrtägigen Reise.",
                     "Hinweis zur Quelle: Dies ist ein kostenloser, unabhängiger Online-Rechner von Rechly (nicht die Website des Bundesministeriums der Finanzen). Die hinterlegten Inlandssätze beruhen auf § 9 Abs. 4a EStG, die Auslands-Verpflegungspauschalen auf den offiziellen BMF-Schreiben zu den steuerlichen Pauschbeträgen für Auslandsdienstreisen.",
-                    "Wurden Mahlzeiten vom Kunden, Arbeitgeber, Veranstalter oder Hotel gestellt, schreibt das Gesetz feste Kürzungen bezogen auf die volle 24-Stunden-Pauschale vor: 20 % für ein Frühstück (5,60 € im Inland) sowie jeweils 40 % für ein Mittag- oder Abendessen (je 11,20 € im Inland).",
                 ],
                 bullets: [
                     "Inland 2027 (24 Stunden Abwesenheit): 28 € pro vollem Kalendertag",
                     "Inland 2027 (über 8 Stunden sowie An- und Abreisetag): 14 € pauschal",
                     "Kürzung bei gestellten Mahlzeiten: 20 % Frühstück, 40 % Mittagessen, 40 % Abendessen",
                     "Auslandsdienstreisen: länderspezifische BMF-Pauschalen (BMF-Schreiben vom 05.12.2025, gültig ab 2026) direkt im Rechner auswählbar",
+                ],
+            },
+            {
+                title: "Auslandspauschalen: Verpflegungsmehraufwand im Ausland nach BMF",
+                content: [
+                    "Für Dienstreisen ins Ausland gelten keine einheitlichen Sätze. Das Bundesfinanzministerium legt die Pauschbeträge je Land und teilweise je Stadt in einem eigenen BMF-Schreiben fest. Die Tabelle zeigt häufig gesuchte Ziele; dieselben Werte sind im Rechner oben hinterlegt.",
+                    "Am Anreisetag gilt der Satz des Ortes, den Sie vor 24 Uhr Ortszeit erreichen. Am Rückreisetag aus dem Ausland gilt der Satz des letzten Tätigkeitsortes im Ausland. Für Länder, die im BMF-Schreiben nicht genannt sind, ist der Satz für Luxemburg maßgebend.",
+                    "Die Sätze für 2027 übernehmen wir, sobald das BMF sie veröffentlicht. Bis dahin zeigt die Tabelle die Werte aus dem zuletzt veröffentlichten Schreiben.",
+                ],
+                table: {
+                    caption: "Verpflegungspauschalen für häufige Auslandsziele",
+                    headers: ["Land / Ort", "24 Stunden", "An-/Abreisetag, über 8 Stunden"],
+                    rows: POPULAR_PER_DIEMS.filter((p) => p.country !== "Deutschland").map((p) => [
+                        p.country,
+                        `${p.fullDay} €`,
+                        `${p.partialDay} €`,
+                    ]),
+                    source: PER_DIEM_SOURCE,
+                },
+            },
+            {
+                title: "Kürzung bei gestellten Mahlzeiten: Frühstück, Mittag- und Abendessen",
+                content: [
+                    "Wurden Mahlzeiten vom Kunden, Arbeitgeber, Veranstalter oder Hotel gestellt, schreibt das Gesetz feste Kürzungen bezogen auf die volle 24-Stunden-Pauschale vor: 20 % für ein Frühstück (5,60 € im Inland) sowie jeweils 40 % für ein Mittag- oder Abendessen (je 11,20 € im Inland). Im Ausland wird mit denselben Prozentsätzen vom 24-Stunden-Satz des jeweiligen Landes gekürzt.",
+                    "Beispiel: Zweitägige Reise im Inland mit einer Übernachtung, das Hotelfrühstück am zweiten Tag ist im Preis enthalten. Anreisetag 14 €, Abreisetag 14 € abzüglich 5,60 € = 8,40 €. Zusammen 22,40 €. Die Kürzung kann die Tagespauschale höchstens auf 0 € senken.",
+                ],
+            },
+            {
+                title: "An- und Abreisetag, 8-Stunden-Regel und Dreimonatsfrist",
+                content: [
+                    "Bei einer eintägigen Reise ohne Übernachtung gibt es die 14 € erst bei mehr als 8 Stunden Abwesenheit von der Wohnung und der ersten Tätigkeitsstätte. Bei mehrtägigen Reisen mit Übernachtung gelten die 14 € für den An- und den Abreisetag unabhängig von der Uhrzeit.",
+                    "Bei einer längeren Tätigkeit an derselben auswärtigen Tätigkeitsstätte sind die Pauschalen auf die ersten drei Monate begrenzt. Eine Unterbrechung von mindestens vier Wochen lässt die Frist neu beginnen (§ 9 Abs. 4a Satz 6 und 7 EStG).",
                 ],
                 links: [
                     { href: "/tools/bewirtungsbeleg-rechner", label: "Bewirtungsbeleg-Rechner für Geschäftsessen" },
@@ -1659,7 +1716,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "Betrag in Worten Quittung",
         ],
         badge: "PDF ohne Anmeldung",
-        lastModified: "2026-12-04",
+        lastModified: "2026-12-14",
         icon: "SnippetsOutlined",
         guideSections: [
             {
@@ -1671,6 +1728,44 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
                 links: [
                     { href: "/tools/rechnungsgenerator", label: "Rechnung über 250 € online erstellen" },
                     { href: "/rechnung-schreiben", label: "Pflichtangaben für reguläre Rechnungen (§ 14 UStG)" },
+                ],
+            },
+            {
+                title: "Was muss auf einer Quittung stehen?",
+                content: [
+                    "Eine Quittung bestätigt, dass eine Zahlung angekommen ist. Soll sie beim zahlenden Unternehmen zugleich als Kleinbetragsrechnung dienen (bis 250 € brutto), gehören die Angaben aus § 33 UStDV dazu.",
+                ],
+                bullets: [
+                    "Name und Anschrift des Ausstellers (Zahlungsempfänger)",
+                    "Ausstellungsdatum und Ort",
+                    "Betrag in Ziffern und in Worten",
+                    "Wofür gezahlt wurde: Art und Menge der Ware oder Umfang der Leistung",
+                    "Von wem das Geld kam",
+                    "Steuersatz, oder ein Hinweis auf die Steuerbefreiung",
+                    "Unterschrift des Zahlungsempfängers",
+                ],
+                links: [
+                    { href: "/lexikon/kleinbetragsrechnung", label: "Kleinbetragsrechnung bis 250 €: alle Angaben" },
+                ],
+            },
+            {
+                title: "Quittung ohne Mehrwertsteuer: Kleinunternehmer und Privatpersonen",
+                content: [
+                    "Kleinunternehmer nach § 19 UStG weisen keine Umsatzsteuer aus. Auf der Quittung steht dann kein Steuersatz, sondern ein Hinweis auf die Steuerbefreiung für Kleinunternehmer. Wählen Sie dafür im Formular unter „Besteuerung“ die Option „§ 19 UStG Kleinunternehmer“.",
+                    "Auch Privatpersonen können eine Quittung ausstellen, zum Beispiel beim Verkauf eines gebrauchten Fahrrads oder Möbelstücks oder bei einer Mietkaution in bar. Eine Privatquittung enthält keine Umsatzsteuer. Wählen Sie dafür „Privatquittung“.",
+                ],
+                links: [
+                    { href: "/lexikon/kleinunternehmerregelung", label: "Kleinunternehmerregelung nach § 19 UStG erklärt" },
+                    { href: "/vorlagen/privatperson", label: "Rechnungsvorlage für Privatpersonen" },
+                ],
+            },
+            {
+                title: "Quittung oder Rechnung: der Unterschied",
+                content: [
+                    "Die Rechnung fordert eine Zahlung an und beschreibt die Leistung. Die Quittung bestätigt, dass die Zahlung eingegangen ist. Bei Barzahlung kann ein Beleg beides sein, wenn er die nötigen Rechnungsangaben enthält. Über 250 € brutto braucht es für den Vorsteuerabzug eine vollständige Rechnung nach § 14 UStG.",
+                ],
+                links: [
+                    { href: "/lexikon/aufbewahrungsfristen", label: "Wie lange Quittungen und Belege aufbewahrt werden" },
                 ],
             },
         ],
@@ -1686,6 +1781,18 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             {
                 question: "Reicht eine Quittung über 250 Euro für das Finanzamt aus?",
                 answer: "Nein. Ab einem Bruttobetrag von 250,01 Euro greifen die vollen Pflichtangaben einer regulären Rechnung nach § 14 Abs. 4 UStG (insbesondere Name und Anschrift des Empfängers sowie eine fortlaufende Rechnungsnummer). Nutzen Sie dafür unseren kostenlosen Rechnungsgenerator.",
+            },
+            {
+                question: "Kann ich eine Quittung ohne Mehrwertsteuer ausstellen?",
+                answer: "Ja. Kleinunternehmer nach § 19 UStG und Privatpersonen stellen Quittungen ohne Umsatzsteuer aus. Kleinunternehmer vermerken statt eines Steuersatzes den Hinweis auf die Steuerbefreiung. Im Formular wählen Sie dafür unter „Besteuerung“ die passende Option.",
+            },
+            {
+                question: "Darf eine Privatperson eine Quittung ausstellen?",
+                answer: "Ja. Wer eine Zahlung erhält, muss dem Zahlenden auf Verlangen eine Quittung geben (§ 368 BGB). Das gilt auch zwischen Privatpersonen, etwa beim Verkauf gebrauchter Gegenstände.",
+            },
+            {
+                question: "Muss eine Quittung unterschrieben sein?",
+                answer: "§ 368 BGB verlangt ein schriftliches Empfangsbekenntnis. Dazu gehört in der Regel die eigenhändige Unterschrift des Zahlungsempfängers. Drucken Sie die Quittung deshalb aus und unterschreiben Sie Original und Durchschlag.",
             },
         ],
         relatedToolIds: ["kassenbuch-vorlage", "rechnungsgenerator", "mehrwertsteuer-rechner"],

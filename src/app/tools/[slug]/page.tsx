@@ -88,6 +88,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
             category={tool.category}
             keywords={tool.keywords}
             guideSections={tool.guideSections}
+            factTable={tool.factTable}
             faqs={tool.faqs}
             relatedTools={relatedTools}
             relatedGuides={relatedGuides}

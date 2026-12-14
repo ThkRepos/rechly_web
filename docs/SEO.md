@@ -56,3 +56,15 @@ check this table before adding a page or changing a title.
 Tool pages show a "Passend dazu" block built from the Lexikon and Vorlagen
 catalogs (`relatedToolSlugs`). To link a new entry from a tool page, list the
 tool slug there.
+
+## Figures people search for (Dec 2026)
+
+A tool can show a short `factTable` above the tool and a `table` inside a guide
+section (`ToolTableData` in `src/lib/tools/catalog.ts`). Use them where the
+search is for the figures themselves, as on the per-diem page. Build the rows
+from the same data the calculator uses (`POPULAR_PER_DIEMS`, `PER_DIEM_SOURCE`)
+so the page and the tool cannot disagree, and name the source under the table.
+Do not publish foreign per-diems for a new year before the BMF letter is out.
+
+Public copy says "offline nutzbar", not "100 % offline": update checks and an
+optional cloud AI use the internet.

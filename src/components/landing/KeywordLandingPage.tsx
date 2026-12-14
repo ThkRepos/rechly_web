@@ -489,7 +489,7 @@ export default function KeywordLandingPage({
                                         textDecoration: "none",
                                     }}
                                 >
-                                    Desktop-App Download (100 % Offline)
+                                    Desktop-App Download (offline nutzbar)
                                 </Link>
                                 <Link
                                     href="/register"

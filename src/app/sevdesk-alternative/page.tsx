@@ -6,7 +6,7 @@ const path = "/sevdesk-alternative";
 export const metadata = createPageMetadata({
     title: "sevdesk Alternative kostenlos: Open Source & Vollversion",
     description:
-        "Kostenlose sevdesk Alternative ohne Monatsabo: XRechnung, ZUGFeRD, DATEV-Export, Kundenverwaltung & 100% offline Desktop-App für Freelancer & Selbstständige.",
+        "Kostenlose sevdesk Alternative ohne Monatsabo: XRechnung, ZUGFeRD, DATEV-Export, Kundenverwaltung & Offline-Desktop-App für Freelancer & Selbstständige.",
     path,
     type: "article",
     keywords: [

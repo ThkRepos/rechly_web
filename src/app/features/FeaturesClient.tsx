@@ -76,7 +76,7 @@ export default function FeaturesClient() {
         { label: ["Rechnungs-Limit im Gratistarif", "Invoice limit on free tier"], rechly: l("Kein Limit", "No limit"), lex: "—", sev: l("3 / Monat", "3 / month") },
         { label: ["E-Rechnung (XRechnung & ZUGFeRD)", "E-invoicing (XRechnung & ZUGFeRD)"], rechly: true, lex: l("Ab Tarif M (EU-B2B ab XL)", "From plan M (EU B2B from XL)"), sev: true },
         { label: ["Terminbuchung inklusive", "Appointment booking included"], rechly: true, lex: false, sev: false },
-        { label: ["Desktop-App, 100 % offline", "Desktop app, 100% offline"], rechly: true, lex: false, sev: false },
+        { label: ["Desktop-App, offline nutzbar", "Desktop app, works offline"], rechly: true, lex: false, sev: false },
         { label: ["Open Source & selbst hostbar", "Open source & self-hostable"], rechly: true, lex: false, sev: false },
         { label: ["DATEV-Export", "DATEV export"], rechly: true, lex: true, sev: l("Ab Tarif „Rechnung“", "From \"Rechnung\" plan") },
     ];

@@ -52,7 +52,7 @@ export default function ERechnungSoftwarePage() {
                 {
                     title: "Wie Rechly E-Rechnungen einfach macht",
                     body: [
-                        "Viele Softwareanbieter verlangen für das E-Rechnungsmodul teure Zusatzabos. Bei Rechly ist die E-Rechnung vollwertiger Kernbestandteil der kostenlosen Software – sowohl in der Web-App als auch in der 100% offline nutzbaren Desktop-App.",
+                        "Viele Softwareanbieter verlangen für das E-Rechnungsmodul teure Zusatzabos. Bei Rechly ist die E-Rechnung vollwertiger Kernbestandteil der kostenlosen Software – sowohl in der Web-App als auch in der offline nutzbaren Desktop-App.",
                         "Du erfasst deine Rechnung ganz normal in der gewohnten Eingabemaske. Mit einem einzigen Klick erzeugt Rechly neben dem gewohnten PDF-Dokument die standardkonforme XRechnung-XML oder bettet die Daten direkt als ZUGFeRD ein.",
                     ],
                     bullets: [
@@ -110,7 +110,7 @@ export default function ERechnungSoftwarePage() {
                 },
                 {
                     href: "/desktop",
-                    title: "Rechly Desktop (E-Rechnung 100 % offline)",
+                    title: "Rechly Desktop (E-Rechnung offline)",
                     description:
                         "XRechnung 3.0 und ZUGFeRD 2.3 lokal auf Windows und macOS ohne Cloud erstellen.",
                 },

@@ -4,13 +4,20 @@
 
 ⭐ **If Rechly helps you, [star the project on GitHub](https://github.com/myaxyo/rechly_web)** — it helps others find it.
 
-Rechly is an open-source invoicing app for freelancers and small businesses. In addition to the Next.js web application, Rechly is available as a standalone 100% offline desktop application: **[Rechly Desktop](https://github.com/myaxyo/rechly_desktop)**.
+Rechly is an open-source invoicing app for freelancers and small businesses. In addition to the Next.js web application, Rechly is available as a standalone offline desktop application: **[Rechly Desktop](https://github.com/myaxyo/rechly_desktop)**.
 
-## Desktop Edition (100 % Offline)
+- Website: [rechly.de](https://rechly.de)
+- [Free online tools and calculators](https://rechly.de/tools) (invoice generator, XRechnung/ZUGFeRD viewer, GiroCode, per-diem calculator)
+- [Invoice templates by trade](https://rechly.de/vorlagen)
+- [Desktop download for Windows and macOS](https://rechly.de/desktop)
+- [Why Rechly is open source](https://rechly.de/open-source)
+- [Help centre (German)](https://rechly.de/hilfe)
+
+## Desktop Edition (Offline)
 
 Prefer running everything locally without cloud or account requirements? **[Rechly Desktop](https://github.com/myaxyo/rechly_desktop)** stores all data on-device in a local vault:
 
-- **100% Offline & Privacy-First**: No internet connection, cloud login, or remote server required.
+- **Offline & Privacy-First**: Works without an internet connection, cloud login or remote server. Optional features such as update checks or a cloud AI provider use the internet.
 - **E-Rechnung**: XRechnung 3.0 & ZUGFeRD 2.3 XML export for German B2B e-invoicing compliance (EN 16931).
 - **DATEV Export**: Standard DATEV EXTF format 700 CSV export for tax consultants (*Steuerberater*).
 - **Optional Local AI**: Natural language text-to-invoice quick fill with local Ollama models (e.g. [`jonprompter/Rechly-DE-3B`](https://ollama.com/jonprompter/Rechly-DE-3B)).
@@ -158,7 +165,7 @@ installers still need platform signing before distribution.
 | Repository | Description |
 |---|---|
 | [rechly_web](https://github.com/myaxyo/rechly_web) | Next.js web application (this repo) |
-| [rechly_desktop](https://github.com/myaxyo/rechly_desktop) | 100% offline desktop application for Windows and macOS |
+| [rechly_desktop](https://github.com/myaxyo/rechly_desktop) | Offline desktop application for Windows and macOS |
 
 ## Current Gaps
 

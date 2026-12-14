@@ -29,6 +29,43 @@ export interface RelatedTool {
     badge?: string;
 }
 
+export interface ToolTable {
+    /** Visible heading above the table */
+    title?: string;
+    caption: string;
+    headers: string[];
+    rows: string[][];
+    /** Source line shown under the table, e.g. the statute or BMF letter */
+    source?: string;
+}
+
+function DataTable({ table }: { table: ToolTable }) {
+    return (
+        <div className={s.tableWrap}>
+            <table className={s.dataTable}>
+                <caption>{table.caption}</caption>
+                <thead>
+                    <tr>
+                        {table.headers.map((h) => (
+                            <th key={h} scope="col">{h}</th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody>
+                    {table.rows.map((row) => (
+                        <tr key={row[0]}>
+                            {row.map((cell, cIdx) =>
+                                cIdx === 0 ? <th key={cIdx} scope="row">{cell}</th> : <td key={cIdx}>{cell}</td>,
+                            )}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+            {table.source && <p className={s.tableSource}>Quelle: {table.source}</p>}
+        </div>
+    );
+}
+
 export interface ToolLayoutProps {
     path: string;
     title: string;
@@ -41,8 +78,11 @@ export interface ToolLayoutProps {
         title: string;
         content: string[];
         bullets?: string[];
+        table?: ToolTable;
         links?: Array<{ href: string; label: string }>;
     }>;
+    /** Short facts table shown above the tool, for pages where people search for the figures */
+    factTable?: ToolTable;
     faqs?: FaqItem[];
     relatedTools?: RelatedTool[];
     /** Glossary entries and templates on the same topic */
@@ -62,6 +102,7 @@ export default function ToolLayout({
     category,
     children,
     guideSections = [],
+    factTable,
     faqs = [],
     relatedTools = [],
     relatedGuides = [],
@@ -180,6 +221,13 @@ export default function ToolLayout({
             </section>
 
             <main className={s.main}>
+                {factTable && (
+                    <section className={s.facts}>
+                        {factTable.title && <h2>{factTable.title}</h2>}
+                        <DataTable table={factTable} />
+                    </section>
+                )}
+
                 <div className={s.surface}>{children}</div>
 
                 <div className={s.cta}>
@@ -213,6 +261,7 @@ export default function ToolLayout({
                                             ))}
                                         </ul>
                                     )}
+                                    {sec.table && <DataTable table={sec.table} />}
                                     {sec.links && (
                                         <ul>
                                             {sec.links.map((link) => (

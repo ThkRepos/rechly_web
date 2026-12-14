@@ -136,7 +136,7 @@ export default function AngebotSchreibenPage() {
                     href: "/desktop",
                     title: "Rechly Desktop (Kostenlose Vollversion)",
                     description:
-                        "Angebote & Rechnungen 100 % offline auf Windows & Mac verwalten – mit 1-Klick-Umwandlung.",
+                        "Angebote & Rechnungen offline auf Windows & Mac verwalten – mit 1-Klick-Umwandlung.",
                 },
                 {
                     href: "/rechnung-schreiben",

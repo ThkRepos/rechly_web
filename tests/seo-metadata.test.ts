@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import { TOOLS_CATALOG, getToolBySlug } from "../src/lib/tools/catalog";
 import { LEXIKON_CATALOG } from "../src/lib/tools/lexikonCatalog";
 import { VORLAGEN_CATALOG } from "../src/lib/tools/vorlagenCatalog";
+import { PER_DIEM_SOURCE, POPULAR_PER_DIEMS } from "../src/lib/tools/taxRates";
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -202,6 +203,42 @@ describe("no competitor prices on public pages", () => {
             "src/components/auth/AuthShell.tsx",
         ]) {
             assert.ok(!/€\s*\/\s*Monat|€ im Monat|a month|\/month|Office-Abo/.test(readSource(file)), `${file} still mentions a competitor price`);
+        }
+    });
+
+    it("shows the per-diem rates as tables that match the calculator data", () => {
+        const spesen = getToolBySlug("verpflegungsmehraufwand-rechner")!;
+        assert.ok(spesen.factTable, "Spesen page should show the Inland rates above the tool");
+        assert.deepEqual(spesen.factTable!.rows.slice(0, 3).map((row) => row[1]), ["28 €", "14 €", "14 €"]);
+
+        const abroad = spesen.guideSections.find((section) => section.table)?.table;
+        assert.ok(abroad, "Spesen page should list the foreign per-diems");
+        assert.equal(abroad!.source, PER_DIEM_SOURCE);
+        assert.equal(abroad!.rows.length, POPULAR_PER_DIEMS.length - 1);
+        for (const perDiem of POPULAR_PER_DIEMS.filter((p) => p.country !== "Deutschland")) {
+            assert.deepEqual(
+                abroad!.rows.find((row) => row[0] === perDiem.country),
+                [perDiem.country, `${perDiem.fullDay} €`, `${perDiem.partialDay} €`],
+            );
+        }
+    });
+
+    it("keeps absolute offline claims out of public pages", () => {
+        const publicSources = [
+            "src/app/page.tsx",
+            "src/app/desktop/page.tsx",
+            "src/app/features/FeaturesClient.tsx",
+            "src/app/kostenlose-rechnungssoftware/page.tsx",
+            "src/app/lexoffice-alternative/page.tsx",
+            "src/app/sevdesk-alternative/page.tsx",
+            "src/app/e-rechnung-software/page.tsx",
+            "src/components/landing/KeywordLandingPage.tsx",
+            "src/components/landing/sections/DownloadSection.tsx",
+            "src/lib/tools/catalog.ts",
+            "README.md",
+        ];
+        for (const file of publicSources) {
+            assert.doesNotMatch(readSource(file), /100 ?% ?offline/i, `${file} should not claim "100 % offline"`);
         }
     });
 });

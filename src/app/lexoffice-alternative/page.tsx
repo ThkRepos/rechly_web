@@ -6,7 +6,7 @@ const path = "/lexoffice-alternative";
 export const metadata = createPageMetadata({
     title: "lexoffice Alternative kostenlos: Ohne Abo & Open Source",
     description:
-        "Kostenlose lexoffice Alternative ohne Abo: Rechnungen, XRechnung/ZUGFeRD, DATEV-Export, CSV-Umzug aus Lexware Office & 100 % Offline Desktop-App (Open Source).",
+        "Kostenlose lexoffice Alternative ohne Abo: Rechnungen, XRechnung/ZUGFeRD, DATEV-Export, CSV-Umzug aus Lexware Office & Offline-Desktop-App (Open Source).",
     path,
     type: "article",
     keywords: [
@@ -27,7 +27,7 @@ export default function LexofficeAlternativePage() {
             competitorNote="Angaben zu Lexware Office und sevdesk: Stand Dezember 2026, laut lexware.de/preise bzw. sevdesk.de/preise, ohne Gewähr."
             eyebrow="LEXOFFICE ALTERNATIVE · OHNE ABO & OPEN SOURCE"
             title="lexoffice Alternative kostenlos: Ohne Abo, Open Source & auch offline"
-            intro="Sie suchen eine echte lexoffice Alternative ohne monatliches Abo? Rechly bietet Rechnungen, Angebote, XRechnung/ZUGFeRD, DATEV-Export und einen direkten Daten-Umzug aus Lexware Office – kostenlos, Open Source (AGPL-3.0) und wahlweise als 100 % Offline Desktop-App."
+            intro="Sie suchen eine echte lexoffice Alternative ohne monatliches Abo? Rechly bietet Rechnungen, Angebote, XRechnung/ZUGFeRD, DATEV-Export und einen direkten Daten-Umzug aus Lexware Office – kostenlos, Open Source (AGPL-3.0) und wahlweise als Offline-Desktop-App."
             summary="Mit Rechly erhalten Sie eine schlanke, offene Vollversion ohne Rechnungslimit – im Browser auf EU-Servern oder komplett lokal auf Windows und macOS."
             keywordPills={[
                 "lexoffice Alternative kostenlos",
@@ -46,7 +46,7 @@ export default function LexofficeAlternativePage() {
                     bullets: [
                         "Kostenlos und Open Source – keine Testphase, kein Abo",
                         "XRechnung, ZUGFeRD und DATEV-Export von Anfang an enthalten",
-                        "Wahlfreiheit: Cloud-Web-App oder 100 % Offline Desktop-App für Windows & macOS",
+                        "Wahlfreiheit: Cloud-Web-App oder Offline-Desktop-App für Windows & macOS",
                         "Offener Quellcode (AGPL-3.0) statt proprietärer Blackbox",
                     ],
                 },
@@ -91,7 +91,7 @@ export default function LexofficeAlternativePage() {
                 {
                     question:
                         "Warum ist Open Source bei einer lexoffice Alternative relevant?",
-                    answer: "Open Source schafft Unabhängigkeit von Preiserhöhungen und Tarif-Sperren. Ihre Daten bleiben jederzeit vollständig exportierbar, die Software ist selbst hostbar und mit Rechly Desktop auch 100 % offline nutzbar.",
+                    answer: "Open Source schafft Unabhängigkeit von Preiserhöhungen und Tarif-Sperren. Ihre Daten bleiben jederzeit vollständig exportierbar, die Software ist selbst hostbar und mit Rechly Desktop auch offline nutzbar.",
                 },
                 {
                     question:
@@ -102,7 +102,7 @@ export default function LexofficeAlternativePage() {
             clusterLinks={[
                 {
                     href: "/desktop",
-                    title: "Rechly Desktop (100 % offline & kostenlos)",
+                    title: "Rechly Desktop (offline & kostenlos)",
                     description:
                         "Rechnungsprogramm als Offline-Vollversion für Windows & macOS – ohne Cloud-Zwang und ohne Abo.",
                 },
