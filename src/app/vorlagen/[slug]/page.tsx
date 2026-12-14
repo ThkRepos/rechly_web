@@ -146,7 +146,7 @@ export default async function VorlageDetailPage({ params }: VorlagePageProps) {
             />
             <Navbar />
 
-            <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-28 pb-20 space-y-12 flex-1">
+            <main className="w-full min-w-0 max-w-5xl mx-auto px-4 sm:px-6 pt-28 pb-20 space-y-12 flex-1">
                 {/* Breadcrumbs */}
                 <nav
                     aria-label="Breadcrumb"
@@ -364,6 +364,31 @@ export default async function VorlageDetailPage({ params }: VorlagePageProps) {
                             <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
                     </div>
+                </section>
+
+                {/* How to use the template */}
+                <section className="bg-white rounded-[10px] border border-slate-200 p-6 sm:p-8 space-y-4">
+                    <h2 className="text-xl font-extrabold text-slate-900">
+                        So nutzen Sie die Vorlage in 4 Schritten
+                    </h2>
+                    <ol className="list-decimal pl-5 space-y-2 text-sm sm:text-base text-slate-700 leading-relaxed">
+                        <li>
+                            <Link
+                                href={`/tools/rechnungsgenerator?template=${vorlage.slug}`}
+                                rel="nofollow"
+                                className="font-semibold text-[#2855d9] underline underline-offset-2"
+                            >
+                                Vorlage im Rechnungsgenerator öffnen
+                            </Link>
+                            . Die Beispieldaten aus dem Muster sind dort schon eingetragen.
+                        </li>
+                        <li>Beispielfirma und Beispielkunde durch die eigenen Angaben ersetzen, dazu Rechnungsnummer, Rechnungsdatum und Leistungszeitraum.</li>
+                        <li>Positionen, Mengen und Preise anpassen. Danach Steuermodus und Hinweistext mit der Checkliste oben abgleichen.</li>
+                        <li>Rechnung als PDF speichern oder drucken.</li>
+                    </ol>
+                    <p className="text-xs text-slate-500">
+                        Die Vorlage ist ein Muster und ersetzt keine Steuer- oder Rechtsberatung.
+                    </p>
                 </section>
 
                 {/* Guide Sections */}

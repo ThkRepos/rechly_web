@@ -388,6 +388,7 @@ export const VORLAGEN_CATALOG: InvoiceTemplateDefinition[] = [
         metaTitle: "§ 13b UStG Rechnung Muster: Subunternehmer & Bau (PDF)",
         metaDescription:
             "Kostenlose § 13b UStG Rechnungsvorlage & Muster für Subunternehmer und Bauleistungen: Netto-Rechnung mit amtlichem Reverse-Charge-Pflichttext sofort als PDF.",
+        lastModified: "2026-12-14",
         keywords: [
             "Rechnungsvorlage 13b Bauleistungen",
             "§ 13b UStG Rechnung Muster",
@@ -442,11 +443,58 @@ export const VORLAGEN_CATALOG: InvoiceTemplateDefinition[] = [
                     "Bloße Materiallieferungen oder reine Planungsleistungen (Architekten/Statiker) fallen NICHT unter § 13b UStG",
                 ],
             },
+            {
+                title: "Rechnung als Subunternehmer nach § 13b UStG: So ist das Muster aufgebaut",
+                body: [
+                    "Das Muster oben zeigt eine typische Subunternehmer-Rechnung am Bau: Leistungen netto je Position, eine Nettosumme, kein Steuersatz und kein Steuerbetrag. Stattdessen steht der Hinweis „Steuerschuldnerschaft des Leistungsempfängers“ auf der Rechnung (§ 14a Abs. 5 UStG).",
+                ],
+                bullets: [
+                    "Bauvorhaben und Leistungszeitraum nennen, zum Beispiel „BV Bürokomplex Süd, Leistungszeitraum Oktober 2026“",
+                    "Positionen mit Menge, Einheit und Netto-Einzelpreis aufführen",
+                    "Nettosumme als Rechnungsbetrag ausweisen, ohne Umsatzsteuer",
+                    "Wortlaut „Steuerschuldnerschaft des Leistungsempfängers“ aufnehmen",
+                    "Eigene Steuernummer oder USt-IdNr. und eine fortlaufende Rechnungsnummer angeben",
+                ],
+            },
+            {
+                title: "Was zählt als Bauleistung nach § 13b UStG? Beispiele",
+                body: [
+                    "Bauleistungen sind Werklieferungen und sonstige Leistungen, die der Herstellung, Instandsetzung, Instandhaltung, Änderung oder Beseitigung von Bauwerken dienen (§ 13b Abs. 2 Nr. 4 UStG). Die Finanzverwaltung nennt in Abschnitt 13b.2 des Umsatzsteuer-Anwendungserlasses Beispiele für beide Seiten.",
+                    "Liegt keine Bauleistung vor oder erbringt Ihr Auftraggeber selbst keine Bauleistungen, rechnen Sie regulär mit Umsatzsteuer ab. Im Zweifel hilft die Bescheinigung USt 1 TG des Auftraggebers.",
+                ],
+                bullets: [
+                    "Typische Bauleistungen: Rohbau, Trockenbau, Maurer-, Putz-, Fliesen- und Dachdeckerarbeiten, Einbau von Fenstern, Türen, Heizungs- und Elektroanlagen",
+                    "Keine Bauleistungen: reine Materiallieferungen, Planungs- und Überwachungsleistungen (z. B. Architekten, Statiker), Reparatur- und Wartungsarbeiten bis 500 € netto",
+                ],
+            },
+            {
+                title: "Freistellungsbescheinigung nach § 48b EStG auf der Rechnung",
+                body: [
+                    "Unabhängig von der Umsatzsteuer gibt es am Bau die Bauabzugsteuer: Unternehmer als Auftraggeber müssen 15 % der Zahlung einbehalten und an das Finanzamt abführen (§ 48 EStG), wenn der Auftragnehmer keine gültige Freistellungsbescheinigung vorlegt. Der Abzug entfällt auch, wenn die Zahlungen an den Auftragnehmer im Kalenderjahr voraussichtlich 5.000 € nicht übersteigen (15.000 € bei Auftraggebern, die ausschließlich steuerfrei vermieten).",
+                    "Üblich ist ein kurzer Hinweis auf der Rechnung, zum Beispiel: „Eine gültige Freistellungsbescheinigung nach § 48b EStG liegt vor (Sicherheitsnummer …, gültig bis …).“ Legen Sie eine Kopie bei. Der Auftraggeber kann die Bescheinigung online beim Bundeszentralamt für Steuern prüfen.",
+                ],
+            },
         ],
         faqs: [
             {
                 question: "Was passiert, wenn ich trotz § 13b UStG versehentlich 19 % MwSt. ausweise?",
                 answer: "Dann schulden Sie die unrichtig ausgewiesene Steuer nach § 14c Abs. 1 UStG dem Finanzamt, während Ihr Auftraggeber diese Umsatzsteuer NICHT als Vorsteuer abziehen darf. Die Rechnung muss zwingend storniert und netto neu ausgestellt werden.",
+            },
+            {
+                question: "Wie schreibe ich als Subunternehmer eine Rechnung nach § 13b UStG?",
+                answer: "Sie rechnen Ihre Bauleistung netto ab, weisen keine Umsatzsteuer aus und nehmen den Hinweis „Steuerschuldnerschaft des Leistungsempfängers“ auf. Voraussetzung ist, dass Ihr Auftraggeber selbst nachhaltig Bauleistungen erbringt. Alle übrigen Pflichtangaben einer Rechnung nach § 14 Abs. 4 UStG bleiben bestehen.",
+            },
+            {
+                question: "Welcher Text muss bei § 13b UStG auf der Rechnung stehen?",
+                answer: "Das Gesetz verlangt die Angabe „Steuerschuldnerschaft des Leistungsempfängers“ (§ 14a Abs. 5 UStG). Ein Verweis auf § 13b UStG kann zusätzlich stehen, ersetzt diese Angabe aber nicht.",
+            },
+            {
+                question: "Gilt § 13b UStG auch, wenn ich Kleinunternehmer bin?",
+                answer: "Erbringt ein Kleinunternehmer nach § 19 UStG die Bauleistung, geht die Steuerschuld nicht auf den Auftraggeber über (§ 13b Abs. 5 UStG). Er stellt eine Kleinunternehmer-Rechnung ohne Umsatzsteuer und ohne den Hinweis auf die Steuerschuldnerschaft aus.",
+            },
+            {
+                question: "Was ist die Bescheinigung USt 1 TG?",
+                answer: "Mit dem Vordruck USt 1 TG bestätigt das Finanzamt dem Auftraggeber, dass er nachhaltig Bauleistungen erbringt. Legt er sie vor, schuldet er die Umsatzsteuer für bezogene Bauleistungen. Die Bescheinigung ist befristet, längstens auf drei Jahre.",
             },
         ],
         relatedToolSlugs: ["reverse-charge-rechner", "rechnungsgenerator", "bautagebuch-vorlage"],
@@ -925,6 +973,7 @@ export const VORLAGEN_CATALOG: InvoiceTemplateDefinition[] = [
         metaTitle: "Honorarrechnung Dozent, Lehrer & Nachhilfe: Vorlage (PDF)",
         metaDescription:
             "Honorarrechnung Vorlage für Dozenten, Trainer & Nachhilfelehrer: Unterrichtseinheiten (UE) und Umsatzsteuerbefreiung nach § 4 Nr. 21 UStG korrekt abrechnen.",
+        lastModified: "2026-12-14",
         keywords: [
             "Rechnungsvorlage Dozent",
             "Honorarrechnung Dozent Muster",
@@ -972,11 +1021,52 @@ export const VORLAGEN_CATALOG: InvoiceTemplateDefinition[] = [
                     "Selbstständige Lehrer und Dozenten, die an Hochschulen, öffentlichen Schulen, Volkshochschulen oder anerkannten privaten Bildungseinrichtungen (mit Bescheinigung der Landesbehörde) unterrichten, rechnen ihre Lehrleistungen nach § 4 Nr. 21 Buchst. b UStG umsatzsteuerfrei ab.",
                 ],
             },
+            {
+                title: "Honorarrechnung als Dozent: Aufbau und Pflichtangaben",
+                body: [
+                    "Eine Honorarrechnung ist eine normale Rechnung über eine selbstständig erbrachte Leistung; das Entgelt heißt hier Honorar. Es gelten die Pflichtangaben nach § 14 Abs. 4 UStG.",
+                ],
+                bullets: [
+                    "Name und Anschrift von Dozent und Auftraggeber",
+                    "Steuernummer oder USt-IdNr. des Dozenten",
+                    "Rechnungsdatum und fortlaufende Rechnungsnummer",
+                    "Kurs oder Lehrauftrag mit Kurstagen bzw. Leistungszeitraum",
+                    "Anzahl der Unterrichtseinheiten und Honorar je Einheit",
+                    "Steuersatz und Steuerbetrag oder ein Hinweis auf die Steuerbefreiung",
+                    "Sinnvoll, aber keine Pflichtangabe: Zahlungsziel und Bankverbindung",
+                ],
+            },
+            {
+                title: "Unterrichtseinheiten, Vorbereitung und Fahrtkosten abrechnen",
+                body: [
+                    "Üblich ist die Abrechnung nach Unterrichtseinheiten (UE) zu 45 Minuten oder nach Zeitstunden. Beispiel aus dem Muster: 24 UE zu je 52,00 € ergeben 1.248,00 €, dazu 180,00 € für die Klausuren, zusammen 1.428,00 €.",
+                    "Vorbereitung, Korrekturen und Fahrtkosten werden nur bezahlt, wenn sie im Lehrauftrag oder Honorarvertrag vereinbart sind. Weisen Sie sie dann als eigene Positionen aus. Nebenleistungen wie Fahrtkosten werden umsatzsteuerlich in der Regel wie die Hauptleistung behandelt.",
+                ],
+            },
+            {
+                title: "Nachhilfe und Privatunterricht: steuerfrei oder Kleinunternehmer?",
+                body: [
+                    "Für privaten Nachhilfe- und Musikunterricht ist die Befreiung nach § 4 Nr. 21 UStG nicht in jedem Fall anwendbar; es kommt auf die Art des Unterrichts und die gesetzlichen Voraussetzungen an. Viele Nachhilfelehrer bleiben unter den Umsatzgrenzen des § 19 UStG und rechnen als Kleinunternehmer ohne Umsatzsteuer ab. Dann gehört statt des Hinweises auf § 4 Nr. 21 UStG der Kleinunternehmer-Hinweis auf die Rechnung.",
+                    "Welche Regel für Sie gilt, klärt im Zweifel das Finanzamt oder eine Steuerberatung.",
+                ],
+            },
         ],
         faqs: [
             {
                 question: "Sind Dozenten rentenversicherungspflichtig?",
                 answer: "Ja, selbstständige Lehrer und Dozenten, die keinen sozialversicherungspflichtigen Arbeitnehmer beschäftigen, unterliegen kraft Gesetzes nach § 2 Satz 1 Nr. 1 SGB VI der gesetzlichen Rentenversicherungspflicht (18,6 %).",
+            },
+            {
+                question: "Was ist eine Honorarrechnung?",
+                answer: "Eine Honorarrechnung ist die Rechnung eines Selbstständigen über sein Honorar, etwa für Unterricht, Vorträge oder Beratung. Rechtlich ist sie eine normale Rechnung mit den Pflichtangaben nach § 14 Abs. 4 UStG.",
+            },
+            {
+                question: "Muss auf einer Honorarrechnung für Dozenten Umsatzsteuer stehen?",
+                answer: "Nicht immer. Sind die Voraussetzungen des § 4 Nr. 21 UStG erfüllt, ist die Unterrichtsleistung umsatzsteuerfrei, und die Rechnung enthält einen Hinweis auf die Befreiung. Kleinunternehmer nach § 19 UStG weisen ebenfalls keine Umsatzsteuer aus. In den übrigen Fällen gilt der Regelsteuersatz von 19 %.",
+            },
+            {
+                question: "Wie rechne ich Unterrichtseinheiten ab?",
+                answer: "Nennen Sie den Kurs, die Kurstage, die Zahl der Unterrichtseinheiten und das Honorar je Einheit, zum Beispiel „24 UE à 45 Minuten zu je 52,00 €“. Vereinbarte Zusatzleistungen wie Klausurkorrekturen oder Fahrtkosten stehen als eigene Positionen darunter.",
             },
         ],
         relatedToolSlugs: ["rechnungsgenerator", "stundensatz-rechner", "fahrtkosten-rechner"],
@@ -1278,6 +1368,7 @@ export const VORLAGEN_CATALOG: InvoiceTemplateDefinition[] = [
         metaTitle: "Abschlagsrechnung Vorlage & Muster kostenlos (§ 632a PDF)",
         metaDescription:
             "Abschlagsrechnung & Anzahlungsrechnung online erstellen: Vorlage nach § 632a BGB und VOB/B mit Umsatzsteuerausweis für Handwerk, Bau, Agenturen und IT-Projekte.",
+        lastModified: "2026-12-14",
         keywords: [
             "Abschlagsrechnung Vorlage",
             "Abschlagsrechnung Muster kostenlos",
@@ -1319,11 +1410,49 @@ export const VORLAGEN_CATALOG: InvoiceTemplateDefinition[] = [
                     "Wichtig für die spätere Schlussrechnung: In der Schlussrechnung müssen alle zuvor gestellten und vereinnahmten Abschläge inklusive der darauf entfallenden Umsatzsteuerbeträge offen wieder abgezogen werden!",
                 ],
             },
+            {
+                title: "Abschlagsrechnung für Handwerker: Aufbau am Beispiel",
+                body: [
+                    "Im Muster oben rechnet ein Zimmereibetrieb nach dem Abbund 40 % der Auftragssumme ab: 8.400,00 € netto von 21.000,00 € netto. Dazu kommen 19 % Umsatzsteuer, also 1.596,00 €. Der Rechnungsbetrag liegt bei 9.996,00 € brutto.",
+                ],
+                bullets: [
+                    "Bezeichnung mit laufender Nummer, zum Beispiel „1. Abschlagsrechnung“",
+                    "Bezug auf Angebot oder Vertrag und auf den erreichten Leistungsstand",
+                    "Gesamtauftragssumme nennen, damit der Abschlag einzuordnen ist",
+                    "Nettobetrag, Steuersatz und Steuerbetrag des Abschlags",
+                    "Eigene fortlaufende Rechnungsnummer",
+                ],
+            },
+            {
+                title: "Abschlagszahlung, Anzahlung und Teilrechnung: die Unterschiede",
+                body: [
+                    "Eine Abschlagszahlung vergütet Arbeit, die bereits geleistet ist (§ 632a BGB). Eine Anzahlung oder Vorauszahlung wird vor Beginn der Arbeit fällig und muss vereinbart sein. Eine Teilrechnung oder Teilschlussrechnung rechnet einen abgeschlossenen und abgenommenen Teil des Auftrags endgültig ab.",
+                    "Für Abschläge und Anzahlungen gilt: Geht das Geld ein, bevor die Leistung erbracht ist, entsteht die Umsatzsteuer mit dem Zahlungseingang (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 4 UStG). Bei einer abgenommenen Teilleistung entsteht sie dagegen mit der Teilleistung.",
+                ],
+            },
+            {
+                title: "Abschläge bei Verträgen mit Verbrauchern",
+                body: [
+                    "Beim Verbraucherbauvertrag dürfen die Abschlagszahlungen zusammen höchstens 90 % der vereinbarten Gesamtvergütung betragen (§ 650m Abs. 1 BGB). Das betrifft den Bau eines neuen Gebäudes und erhebliche Umbauten für Verbraucher (§ 650i BGB), nicht die übliche Reparatur oder Renovierung.",
+                ],
+            },
         ],
         faqs: [
             {
                 question: "Wann muss ich die Umsatzsteuer aus einer Abschlagsrechnung ans Finanzamt abführen?",
                 answer: "Sowohl bei Soll- als auch bei Ist-Versteuerung entsteht die Umsatzsteuer für Anzahlungen und Abschläge nach § 13 Abs. 1 Nr. 1a Satz 4 UStG in dem Voranmeldungszeitraum, in dem das Geld tatsächlich auf Ihrem Konto eingeht.",
+            },
+            {
+                question: "Wie viele Abschlagsrechnungen darf ich stellen?",
+                answer: "Das Gesetz nennt keine feste Zahl. Entscheidend ist, dass der Abschlag dem Wert der bereits erbrachten Leistung entspricht (§ 632a BGB). In der Praxis wird meist ein Zahlungsplan mit festen Bauabschnitten vereinbart.",
+            },
+            {
+                question: "Braucht eine Abschlagsrechnung eine eigene Rechnungsnummer?",
+                answer: "Ja. Jede Abschlagsrechnung ist eine Rechnung und erhält eine eigene fortlaufende Rechnungsnummer (§ 14 Abs. 4 Nr. 4 UStG).",
+            },
+            {
+                question: "Was passiert mit den Abschlägen in der Schlussrechnung?",
+                answer: "Die Schlussrechnung weist die gesamte Leistung aus. Die bereits erhaltenen Abschläge und die darauf entfallende Umsatzsteuer werden darin offen abgesetzt (§ 14 Abs. 5 Satz 2 UStG), sodass nur der Restbetrag zu zahlen ist.",
             },
         ],
         relatedToolSlugs: ["rechnungsgenerator", "angebotsgenerator", "bautagebuch-vorlage"],

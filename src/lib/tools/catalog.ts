@@ -758,6 +758,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "B2G Rechnung Bund Länder",
         ],
         badge: "KoSIT 3.0",
+        lastModified: "2026-12-14",
         icon: "AuditOutlined",
         guideSections: [
             {
@@ -767,11 +768,54 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
                     "Eine Leitweg-ID gliedert sich in: Grobadressierung (Bundesland + Kennziffer), Feinadressierung und eine 2-stellige Prüfziffer nach ISO 7064 Mod 97-10.",
                 ],
             },
+            {
+                title: "Aufbau der Leitweg-ID: Grobadressierung, Feinadressierung, Prüfziffer",
+                content: [
+                    "Die drei Teile werden durch Bindestriche getrennt, zum Beispiel in der Form 04011000-12345-03 (frei gewähltes Beispiel mit rechnerisch stimmiger Prüfziffer). Geben Sie die Leitweg-ID genau so in das Prüffeld ein, wie Ihr Auftraggeber sie mitgeteilt hat.",
+                ],
+                table: {
+                    caption: "Bestandteile einer Leitweg-ID",
+                    headers: ["Teil", "Inhalt", "Länge"],
+                    rows: [
+                        ["Grobadressierung", "Ziffern; die ersten zwei stehen für das Bundesland (01 bis 16) oder 99 für den Bund", "2 bis 12 Stellen"],
+                        ["Feinadressierung", "Buchstaben und Ziffern, vom Auftraggeber vergeben; kann entfallen", "bis zu 30 Stellen"],
+                        ["Prüfziffer", "Zwei Ziffern, berechnet nach ISO 7064 Mod 97-10", "2 Stellen"],
+                    ],
+                    source: "Formatspezifikation Leitweg-ID der KoSIT",
+                },
+            },
+            {
+                title: "Was tun, wenn die Leitweg-ID als ungültig angezeigt wird?",
+                content: [
+                    "Meist liegt ein Tippfehler vor. Der Prüfer rechnet die Prüfziffer nach und zeigt an, welche Ziffern er erwartet hätte. Ob die Leitweg-ID tatsächlich an eine Behörde vergeben ist, kann er nicht feststellen; das weiß nur der Auftraggeber.",
+                ],
+                bullets: [
+                    "Bindestriche und Reihenfolge der drei Teile prüfen",
+                    "Die Ziffer 0 und den Buchstaben O sowie die Ziffer 1 und den Buchstaben I vergleichen",
+                    "Leitweg-ID in der Bestellung oder im Auftragsschreiben nachlesen und bei der Behörde nachfragen",
+                ],
+                links: [
+                    { href: "/tools/e-rechnung-viewer", label: "XRechnung öffnen und das Feld BT-10 ansehen" },
+                    { href: "/lexikon/xrechnung-vs-zugferd", label: "XRechnung und ZUGFeRD im Vergleich" },
+                ],
+            },
         ],
         faqs: [
             {
                 question: "Woher bekomme ich die Leitweg-ID meiner Kundenbehörde?",
                 answer: "Die Leitweg-ID wird vom öffentlichen Auftraggeber bei der Auftragserteilung oder in der schriftlichen Bestellung mitgeteilt.",
+            },
+            {
+                question: "Wie ist eine Leitweg-ID aufgebaut?",
+                answer: "Sie besteht aus der Grobadressierung (2 bis 12 Ziffern, beginnend mit der Kennung des Bundeslandes oder 99 für den Bund), einer optionalen Feinadressierung (bis zu 30 Buchstaben und Ziffern) und einer zweistelligen Prüfziffer. Die Teile sind durch Bindestriche getrennt.",
+            },
+            {
+                question: "Wo trage ich die Leitweg-ID in der XRechnung ein?",
+                answer: "Im Feld BT-10 „Buyer reference“ (Käuferreferenz). Ohne dieses Feld ist eine XRechnung nicht gültig; bei Rechnungen an Behörden steht dort die Leitweg-ID.",
+            },
+            {
+                question: "Ist die Leitweg-ID dasselbe wie die USt-IdNr. oder die Steuernummer?",
+                answer: "Nein. Die Leitweg-ID adressiert die Rechnung an die richtige Stelle der Verwaltung. Steuernummer und USt-IdNr. bezeichnen dagegen Unternehmen gegenüber dem Finanzamt.",
             },
         ],
         relatedToolIds: ["e-rechnung-viewer", "ust-idnr-pruefen", "girocode-generator"],

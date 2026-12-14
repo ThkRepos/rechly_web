@@ -55,7 +55,11 @@ function DataTable({ table }: { table: ToolTable }) {
                     {table.rows.map((row) => (
                         <tr key={row[0]}>
                             {row.map((cell, cIdx) =>
-                                cIdx === 0 ? <th key={cIdx} scope="row">{cell}</th> : <td key={cIdx}>{cell}</td>,
+                                cIdx === 0 ? (
+                                    <th key={cIdx} scope="row">{cell}</th>
+                                ) : (
+                                    <td key={cIdx} className={cell.length <= 12 ? s.short : undefined}>{cell}</td>
+                                ),
                             )}
                         </tr>
                     ))}

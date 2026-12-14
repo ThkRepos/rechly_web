@@ -131,7 +131,8 @@
 .dataTable th, .dataTable td { border: 1px solid var(--line); padding: 9px 12px; text-align: left; vertical-align: top; }
 .dataTable thead th { background: #f5f8fc; font-weight: 650; }
 .dataTable tbody th { font-weight: 500; color: #24344d; }
-.dataTable td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dataTable td { font-variant-numeric: tabular-nums; }
+.dataTable td.short { white-space: nowrap; }
 .tableSource { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
 @media (max-width: 480px) {
     .dataTable { font-size: 13.5px; }
