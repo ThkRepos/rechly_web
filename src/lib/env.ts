@@ -10,7 +10,10 @@ const PRODUCTION_CONTACT_EMAIL = "admin@rechly.de";
 export const CHATGPT_APP_URL =
     "https://chatgpt.com/plugins/plugin_asdk_app_6b152793ccb881919c62f28c91f57f35";
 
-/** The ChatGPT app only reaches accounts on rechly.de, not on own installations. */
+/** Public listing of the Rechly connector in Claude's connector directory (connects to rechly.de). */
+export const CLAUDE_CONNECTOR_URL = "https://claude.ai/directory/rechly";
+
+/** The ChatGPT app and the Claude directory connector only reach accounts on rechly.de, not on own installations. */
 export function isHostedRechlyOrigin(origin: string): boolean {
     return /^https:\/\/(www\.)?rechly\.de$/.test(origin);
 }

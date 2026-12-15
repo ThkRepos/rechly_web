@@ -24,7 +24,7 @@ import {
 import Footer from "@/components/landing/Footer";
 import Navbar from "@/components/landing/Navbar";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { CHATGPT_APP_URL, getSiteUrl } from "@/lib/env";
+import { CHATGPT_APP_URL, CLAUDE_CONNECTOR_URL, getSiteUrl } from "@/lib/env";
 import { mcpFaqsDe, mcpFaqsEn } from "@/lib/mcp-faq";
 import s from "./mcp.module.css";
 
@@ -123,10 +123,10 @@ const connectGuides: Record<ClientKey, { label: string; title: Pair; intro: Pair
     claude: {
         label: "Claude",
         title: ["Claude verbinden", "Connect Claude"],
-        intro: ["Claude nimmt Remote-MCP-Server als benutzerdefinierte Connectoren auf. Die Anmeldung läuft über OAuth; ein Token ist nur eine Alternative für Clients mit Header-Feld.", "Claude accepts remote MCP servers as custom connectors. Sign-in uses OAuth; a token is only an alternative for clients with a header field."],
+        intro: ["Am einfachsten fügst du den Rechly-Connector über „In Claude hinzufügen“ oben auf dieser Seite aus dem Connector-Verzeichnis von Claude hinzu. Für eine eigene Rechly-Installation legst du einen benutzerdefinierten Connector an. Die Anmeldung läuft über OAuth; ein Token ist nur eine Alternative für Clients mit Header-Feld.", "The easiest way is the Rechly connector from Claude's connector directory via “Add to Claude” at the top of this page. For your own Rechly installation, add a custom connector. Sign-in uses OAuth; a token is only an alternative for clients with a header field."],
         steps: [
-            ["Öffne Customize → Connectors.", "Open Customize → Connectors."],
-            ["Wähle Add custom connector.", "Choose Add custom connector."],
+            ["Öffne den Rechly-Connector im Claude-Verzeichnis und füge ihn hinzu. Für eine eigene Installation öffnest du stattdessen Customize → Connectors.", "Open the Rechly connector in Claude's directory and add it. For your own installation, open Customize → Connectors instead."],
+            ["Für eine eigene Installation: Wähle Add custom connector.", "For your own installation: choose Add custom connector."],
             ["Trage „Rechly“ und die MCP-Adresse ein und speichere den Connector.", "Enter “Rechly” and the MCP address, then save the connector."],
             ["Wähle Connect, melde dich bei Rechly an und bestätige die Berechtigungen.", "Choose Connect, sign in to Rechly and confirm the permissions."],
             ["Erwähne Rechly in deiner ersten Frage oder wähle den Connector aus, falls Claude ihn nicht automatisch nutzt.", "Mention Rechly in your first prompt or select the connector if Claude does not use it automatically."],
@@ -238,6 +238,9 @@ export default function McpClient() {
                             <a href={CHATGPT_APP_URL} target="_blank" rel="noopener noreferrer" className={s.button}>
                                 {tx("In ChatGPT installieren", "Add to ChatGPT")} <ArrowUpRight size={18} aria-hidden="true" />
                             </a>
+                            <a href={CLAUDE_CONNECTOR_URL} target="_blank" rel="noopener noreferrer" className={s.button}>
+                                {tx("In Claude hinzufügen", "Add to Claude")} <ArrowUpRight size={18} aria-hidden="true" />
+                            </a>
                             <Link href="#verbinden" className={s.buttonSecondary}>{tx("Andere KI verbinden", "Connect another AI")}</Link>
                         </div>
                         <div className={s.heroFacts} aria-label={tx("Vorteile", "Benefits")}>
@@ -281,7 +284,7 @@ export default function McpClient() {
                         <p>{tx("Ein Anschluss für die Assistenten, die du schon nutzt", "One connection for the assistants you already use")}</p>
                         {[
                             ["ChatGPT", ["Plugin oder eigener MCP-Server", "Plugin or custom MCP server"] as Pair],
-                            ["Claude", ["Custom Connector", "Custom connector"] as Pair],
+                            ["Claude", ["Verzeichnis oder Custom Connector", "Directory or custom connector"] as Pair],
                             ["Grok", ["Custom Connector", "Custom connector"] as Pair],
                             ["Gemini", ["Custom Connected App", "Custom Connected App"] as Pair],
                         ].map(([name, note]) => (

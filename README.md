@@ -13,6 +13,16 @@ Rechly is an open-source invoicing app for freelancers and small businesses. In 
 - [Why Rechly is open source](https://rechly.de/open-source)
 - [Help centre (German)](https://rechly.de/hilfe)
 
+## Use Rechly from AI assistants (MCP)
+
+The web version can be connected to AI assistants through its MCP connector: ask about open invoices, create clients and draft invoices, record expenses and fetch invoice PDFs. You sign in with your Rechly account (OAuth), choose read-only or read-and-write access, and can revoke the connection at any time.
+
+- **ChatGPT**: [Rechly app in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b152793ccb881919c62f28c91f57f35)
+- **Claude**: [Rechly in Claude's connector directory](https://claude.ai/directory/rechly)
+- **Grok, Gemini and other MCP clients**: add `https://rechly.de/api/mcp` as a custom connector. See [rechly.de/mcp](https://rechly.de/mcp) and the [setup guide (German)](https://rechly.de/hilfe/ki-assistenten-verbinden).
+
+The ChatGPT app and the Claude directory listing connect to accounts on rechly.de. For a self-hosted instance, add its own `/api/mcp` address as a custom connector. Technical details: [docs/MCP.md](docs/MCP.md).
+
 ## Desktop Edition (Offline)
 
 Prefer running everything locally without cloud or account requirements? **[Rechly Desktop](https://github.com/myaxyo/rechly_desktop)** stores all data on-device in a local vault:

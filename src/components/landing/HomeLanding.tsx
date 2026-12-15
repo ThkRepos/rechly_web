@@ -20,7 +20,7 @@ import {
     Users,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { CHATGPT_APP_URL, getRepoUrl } from "@/lib/env";
+import { CHATGPT_APP_URL, CLAUDE_CONNECTOR_URL, getRepoUrl } from "@/lib/env";
 import { homeFaqsDe, homeFaqsEn } from "@/lib/home-faq";
 import s from "./home.module.css";
 import Navbar from "./Navbar";
@@ -132,16 +132,28 @@ export default function HomeLanding() {
                                 "No subscription. No credit card. At your own pace.",
                             )}
                         </p>
-                        <a className={s.chatgptApp} href={CHATGPT_APP_URL} target="_blank" rel="noopener noreferrer">
-                            <span className={s.chatgptIcon} aria-hidden="true">
-                                <Sparkles size={18} />
-                            </span>
-                            <span>
-                                <small>{l("Neu: Rechly in ChatGPT", "New: Rechly in ChatGPT")}</small>
-                                <strong>{l("In ChatGPT installieren", "Add to ChatGPT")}</strong>
-                            </span>
-                            <ArrowUpRight size={18} aria-hidden="true" />
-                        </a>
+                        <div className={s.aiApps}>
+                            <a className={s.chatgptApp} href={CHATGPT_APP_URL} target="_blank" rel="noopener noreferrer">
+                                <span className={s.chatgptIcon} aria-hidden="true">
+                                    <Sparkles size={18} />
+                                </span>
+                                <span>
+                                    <small>{l("Neu: Rechly in ChatGPT", "New: Rechly in ChatGPT")}</small>
+                                    <strong>{l("In ChatGPT installieren", "Add to ChatGPT")}</strong>
+                                </span>
+                                <ArrowUpRight size={18} aria-hidden="true" />
+                            </a>
+                            <a className={s.chatgptApp} href={CLAUDE_CONNECTOR_URL} target="_blank" rel="noopener noreferrer">
+                                <span className={s.chatgptIcon} aria-hidden="true">
+                                    <Sparkles size={18} />
+                                </span>
+                                <span>
+                                    <small>{l("Neu: Rechly in Claude", "New: Rechly in Claude")}</small>
+                                    <strong>{l("In Claude hinzufügen", "Add to Claude")}</strong>
+                                </span>
+                                <ArrowUpRight size={18} aria-hidden="true" />
+                            </a>
+                        </div>
                     </div>
                     <figure className={s.preview}>
                         <div className={s.appFrame} aria-hidden="true">

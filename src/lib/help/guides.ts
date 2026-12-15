@@ -1,6 +1,6 @@
 import { MCP_PROMPT_GUIDE } from "./mcp-prompt-guide";
 import { PLATFORM_GUIDES } from "./platform-guides";
-import { CHATGPT_APP_URL } from "@/lib/env";
+import { CHATGPT_APP_URL, CLAUDE_CONNECTOR_URL } from "@/lib/env";
 
 export interface HelpSection {
     id: string;
@@ -221,6 +221,7 @@ export const HELP_GUIDES: HelpGuide[] = [
                 id: "claude",
                 title: "5. Mit Claude verbinden",
                 steps: [
+                    "Am einfachsten öffnest du den Rechly-Connector im Connector-Verzeichnis von Claude (Link unten) und fügst ihn hinzu; danach geht es mit der Anmeldung bei Rechly weiter. Nutzt du eine eigene Rechly-Installation oder wird dir der Eintrag nicht angeboten, folge den nächsten Schritten für einen eigenen Connector.",
                     "Öffne Claude und gehe zu Customize → Connectors.",
                     "Wähle Add custom connector beziehungsweise die Schaltfläche zum Hinzufügen eines eigenen Connectors.",
                     "Trage „Rechly“ als Namen und https://rechly.de/api/mcp als Remote-MCP-URL ein. Bei einer eigenen Installation verwendest du deren öffentliche MCP-Adresse aus den Rechly-Einstellungen.",
@@ -231,6 +232,7 @@ export const HELP_GUIDES: HelpGuide[] = [
                     "Manche Claude-Tarife begrenzen die Zahl benutzerdefinierter Connectoren. In Team- oder Enterprise-Arbeitsbereichen muss ein Eigentümer einen Connector gegebenenfalls zuerst für die Organisation hinzufügen; einzelne Mitglieder verbinden danach ihr eigenes Rechly-Konto.",
                     "Falls deine Claude-Oberfläche statt OAuth einen Request-Header anbietet, kannst du alternativ ein persönliches Token verwenden. Die Einrichtung und die Risiken dieser Variante beschreibt der Abschnitt „Zugriffsarten“ weiter unten.",
                 ],
+                links: [{ label: "Rechly-Connector in Claude öffnen", href: CLAUDE_CONNECTOR_URL }],
             },
             {
                 id: "grok-gemini",

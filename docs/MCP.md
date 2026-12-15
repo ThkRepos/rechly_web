@@ -28,8 +28,13 @@ unset, the endpoint, OAuth endpoints, and discovery documents all return 404.
 
 ## Connecting an AI app (user view)
 
-1. In ChatGPT, Claude, or Grok, add a custom connector with the MCP address
-   above (also shown under Settings → AI Connections in Rechly).
+1. For accounts on rechly.de, use the public listings: the
+   [Rechly app in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b152793ccb881919c62f28c91f57f35)
+   or the [Rechly connector in Claude's directory](https://claude.ai/directory/rechly).
+   Otherwise (or for a self-hosted instance), add a custom connector in
+   ChatGPT, Claude, or Grok with the MCP address above (also shown under
+   Settings → AI Connections in Rechly). Both listing URLs live in
+   `src/lib/env.ts` (`CHATGPT_APP_URL`, `CLAUDE_CONNECTOR_URL`).
 2. Click **Connect**. Your browser opens Rechly: sign in with your Rechly
    account and allow access on the consent screen ("Login with Rechly" —
    OAuth 2.1 with PKCE; your password never leaves this instance).

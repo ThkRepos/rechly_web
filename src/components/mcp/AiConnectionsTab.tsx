@@ -25,7 +25,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { apiDelete, apiFetch, apiGet, apiPost } from "@/lib/apiClient";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { CHATGPT_APP_URL, isHostedRechlyOrigin } from "@/lib/env";
+import { CHATGPT_APP_URL, CLAUDE_CONNECTOR_URL, isHostedRechlyOrigin } from "@/lib/env";
 
 interface ConnectionItem {
     id: string;
@@ -70,10 +70,10 @@ const SETUP_GUIDES: Record<SetupKey, { label: string; title: Pair; intro: Pair; 
     claude: {
         label: "Claude",
         title: ["Claude verbinden", "Connect Claude"],
-        intro: ["Claude nimmt den Server als benutzerdefinierten Connector auf. OAuth ist der empfohlene Weg; ein Token ist nur nötig, wenn deine Oberfläche Header verlangt.", "Claude accepts the server as a custom connector. OAuth is recommended; a token is only needed if your interface requires headers."],
+        intro: ["Am einfachsten über den Rechly-Connector im Connector-Verzeichnis von Claude; für eine eigene Installation als benutzerdefinierter Connector. OAuth ist der empfohlene Weg; ein Token ist nur nötig, wenn deine Oberfläche Header verlangt.", "Easiest via the Rechly connector in Claude's connector directory; for your own installation, as a custom connector. OAuth is recommended; a token is only needed if your interface requires headers."],
         steps: [
-            ["Customize → Connectors öffnen.", "Open Customize → Connectors."],
-            ["Add custom connector wählen.", "Choose Add custom connector."],
+            ["Den Rechly-Connector im Claude-Verzeichnis öffnen und hinzufügen. Für eine eigene Installation stattdessen Customize → Connectors öffnen.", "Open the Rechly connector in Claude's directory and add it. For your own installation, open Customize → Connectors instead."],
+            ["Für eine eigene Installation Add custom connector wählen.", "For your own installation, choose Add custom connector."],
             ["Namen „Rechly“ und die MCP-Adresse eintragen und speichern.", "Enter “Rechly” and the MCP address, then save."],
             ["Connect wählen, bei Rechly anmelden und die Berechtigungen erlauben.", "Choose Connect, sign in to Rechly and allow the permissions."],
             ["In einer neuen Unterhaltung Rechly ausdrücklich erwähnen oder den Connector auswählen.", "Mention Rechly explicitly in a new conversation or select the connector."],
@@ -380,6 +380,23 @@ export default function AiConnectionsTab() {
                             <Button asChild>
                                 <a href={CHATGPT_APP_URL} target="_blank" rel="noopener noreferrer">
                                     {tx("In ChatGPT installieren", "Add to ChatGPT")}
+                                    <ExternalLink />
+                                </a>
+                            </Button>
+                        </div>
+                    )}
+
+                    {isHostedRechlyOrigin(origin) && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background p-4">
+                            <div className="min-w-0">
+                                <p className="font-medium">{tx("Claude: Rechly-Connector hinzufügen", "Claude: add the Rechly connector")}</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {tx("Rechly steht im Connector-Verzeichnis von Claude – ohne MCP-Adresse oder Token.", "Rechly is listed in Claude's connector directory – no MCP address or token needed.")}
+                                </p>
+                            </div>
+                            <Button asChild>
+                                <a href={CLAUDE_CONNECTOR_URL} target="_blank" rel="noopener noreferrer">
+                                    {tx("In Claude hinzufügen", "Add to Claude")}
                                     <ExternalLink />
                                 </a>
                             </Button>
