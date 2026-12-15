@@ -232,6 +232,11 @@ export const de = {
         "dashboard.gettingStarted": "Erste Schritte",
         "dashboard.gettingStartedTitle": "In drei Schritten zur ersten Rechnung",
         "dashboard.gettingStartedText": "Dauert etwa zwei Minuten. Jeder Schritt lässt sich überspringen und später erledigen.",
+        "clients.noneYetHint": "Noch kein Kunde angelegt. Legen Sie zuerst einen Kunden an, danach geht es hier weiter.",
+        "company.missingTitle": "Ihre Firmendaten fehlen noch",
+        "company.missingText": "Ohne Name und Anschrift steht kein Absender auf der Rechnung. Tragen Sie die Angaben einmal in den Einstellungen ein, bevor Sie die Rechnung versenden.",
+        "company.missingAction": "Firmendaten ausfüllen",
+        "dashboard.stepsDone": "{0} von 3 erledigt",
         "dashboard.stepCompany": "Firmendaten hinterlegen",
         "dashboard.stepCompanyHint": "Erscheinen automatisch auf jeder Rechnung.",
         "dashboard.stepCompanyCta": "Ausfüllen",
@@ -325,7 +330,7 @@ export const de = {
 
         // Clients page
         "clients.title": "Kunden",
-        "clients.search": "Suchen...",
+        "clients.search": "Name, E-Mail oder Ort suchen …",
         "clients.new": "Neuer Kunde",
         "clients.name": "Name",
         "clients.contactPerson": "Kontaktperson",
@@ -381,7 +386,7 @@ export const de = {
 
         // Products page
         "products.title": "Produkte & Dienstleistungen",
-        "products.search": "Suchen...",
+        "products.search": "Name oder Beschreibung suchen …",
         "products.new": "Neues Produkt",
         "products.name": "Name",
         "products.description": "Beschreibung",
@@ -866,6 +871,7 @@ export const de = {
         "invoiceCreate.draftRestore": "Wiederherstellen",
         "invoiceCreate.draftDiscard": "Verwerfen",
         "invoiceCreate.newClientBtn": "Neuer Kunde",
+        "invoiceCreate.noClientsYet": "Noch kein Kunde angelegt. Mit „Neuer Kunde“ legen Sie den ersten direkt hier an.",
         "invoiceCreate.newClientTitle": "Neuen Kunden anlegen",
         "invoiceCreate.newProductBtn": "Neues Produkt",
         "invoiceCreate.newProductTitle": "Neues Produkt anlegen",
@@ -958,7 +964,7 @@ export const de = {
 
         // Offers page
         "offers.title": "Angebote",
-        "offers.search": "Suchen...",
+        "offers.search": "Nummer oder Kunde suchen …",
         "offers.new": "Neues Angebot",
         "offers.number": "Angebots-Nr.",
         "offers.client": "Kunde",
@@ -1498,7 +1504,7 @@ export const de = {
 
         // Expenses page
         "expenses.title": "Ausgaben",
-        "expenses.search": "Suchen...",
+        "expenses.search": "Lieferant oder Beschreibung suchen …",
         "expenses.importEInvoice": "E-Rechnung importieren",
         "expenses.eInvoiceParsed": "E-Rechnung erkannt – bitte prüfen und speichern.",
         "expenses.eInvoiceNoXml": "In diesem PDF wurde keine eingebettete E-Rechnung gefunden. Bitte laden Sie die XML-Datei direkt hoch.",

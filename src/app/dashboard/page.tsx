@@ -168,6 +168,12 @@ export default function DashboardPage() {
     const showTermine = isTermineEnabled();
     const showWorkspace = isWorkspaceEnabled();
 
+    // Getting started: the next open step carries the one primary button.
+    const companyDone = Boolean(company?.name);
+    const clientDone = clients.length > 0;
+    const stepsDone = Number(companyDone) + Number(clientDone);
+    const nextStep = !companyDone ? 1 : !clientDone ? 2 : 3;
+
     return (
         <div className="flex flex-col gap-6">
             <section className="flex flex-wrap items-center justify-between gap-4">
@@ -177,10 +183,12 @@ export default function DashboardPage() {
                     </h2>
                     <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.subtitle")}</p>
                 </div>
-                <Button type="button" size="lg" onClick={() => router.push("/dashboard/invoices/create")}>
-                    <Plus />
-                    {t("dashboard.newInvoice")}
-                </Button>
+                {invoices.length > 0 && (
+                    <Button type="button" size="lg" onClick={() => router.push("/dashboard/invoices/create")}>
+                        <Plus />
+                        {t("dashboard.newInvoice")}
+                    </Button>
+                )}
             </section>
 
             {invoices.length === 0 ? (
@@ -188,26 +196,41 @@ export default function DashboardPage() {
                     <div className="dashboard-getting-started-head">
                         <h2>{t("dashboard.gettingStartedTitle")}</h2>
                         <p>{t("dashboard.gettingStartedText")}</p>
+                        <div className="mt-3 flex items-center gap-3">
+                            <div
+                                className="h-1.5 w-full max-w-56 overflow-hidden rounded-full bg-muted"
+                                role="progressbar"
+                                aria-valuemin={0}
+                                aria-valuemax={3}
+                                aria-valuenow={stepsDone}
+                                aria-label={t("dashboard.gettingStarted")}
+                            >
+                                <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(stepsDone / 3) * 100}%` }} />
+                            </div>
+                            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                                {t("dashboard.stepsDone").replace("{0}", String(stepsDone))}
+                            </span>
+                        </div>
                     </div>
                     <ol className="dashboard-getting-started-list">
-                        <li className={company?.name ? "is-done" : ""}>
-                            <span className="dashboard-step-state">{company?.name ? <CircleCheck /> : "1"}</span>
+                        <li className={companyDone ? "is-done" : ""}>
+                            <span className="dashboard-step-state">{companyDone ? <CircleCheck /> : "1"}</span>
                             <div>
                                 <strong>{t("dashboard.stepCompany")}</strong>
                                 <span>{t("dashboard.stepCompanyHint")}</span>
                             </div>
-                            {!company?.name && (
-                                <Button type="button" variant="outline" onClick={() => router.push("/dashboard/settings")}>{t("dashboard.stepCompanyCta")}</Button>
+                            {!companyDone && (
+                                <Button type="button" variant={nextStep === 1 ? "default" : "outline"} onClick={() => router.push("/dashboard/settings")}>{t("dashboard.stepCompanyCta")}</Button>
                             )}
                         </li>
-                        <li className={clients.length > 0 ? "is-done" : ""}>
-                            <span className="dashboard-step-state">{clients.length > 0 ? <CircleCheck /> : "2"}</span>
+                        <li className={clientDone ? "is-done" : ""}>
+                            <span className="dashboard-step-state">{clientDone ? <CircleCheck /> : "2"}</span>
                             <div>
                                 <strong>{t("dashboard.stepClient")}</strong>
                                 <span>{t("dashboard.stepClientHint")}</span>
                             </div>
-                            {clients.length === 0 && (
-                                <Button type="button" variant="outline" onClick={() => router.push("/dashboard/clients")}>{t("dashboard.stepClientCta")}</Button>
+                            {!clientDone && (
+                                <Button type="button" variant={nextStep === 2 ? "default" : "outline"} onClick={() => router.push("/dashboard/clients?new=1")}>{t("dashboard.stepClientCta")}</Button>
                             )}
                         </li>
                         <li>
@@ -216,7 +239,7 @@ export default function DashboardPage() {
                                 <strong>{t("dashboard.stepInvoice")}</strong>
                                 <span>{t("dashboard.stepInvoiceHint")}</span>
                             </div>
-                            <Button type="button" onClick={() => router.push("/dashboard/invoices/create")}>
+                            <Button type="button" variant={nextStep === 3 ? "default" : "outline"} onClick={() => router.push("/dashboard/invoices/create")}>
                                 {t("dashboard.createFirst")}
                             </Button>
                         </li>
@@ -234,7 +257,7 @@ export default function DashboardPage() {
                         <CardHeader>
                             <CardTitle className="text-base">{t("dashboard.recentInvoices")}</CardTitle>
                             <CardAction>
-                                <Button asChild variant="link" className="h-auto p-0">
+                                <Button asChild variant="link" className="h-auto p-0 leading-none">
                                     <Link href="/dashboard/invoices">{t("dashboard.showAll")} <ArrowRight /></Link>
                                 </Button>
                             </CardAction>
@@ -243,6 +266,8 @@ export default function DashboardPage() {
                             <ul className="flex flex-col divide-y divide-border">
                                 {recentInvoices.map((invoice) => {
                                     const overdue = daysOverdue(invoice, today);
+                                    const overdueLabel = (days: number) =>
+                                        (days === 1 ? t("invoices.dayOverdue") : t("invoices.daysOverdue")).replace("{0}", String(days));
                                     return (
                                         <li key={invoice.id}>
                                             <Link
@@ -256,15 +281,21 @@ export default function DashboardPage() {
                                                     <span className="block truncate text-xs text-muted-foreground">
                                                         {invoice.invoice_number} · {formatDateGerman(invoice.issue_date)}
                                                         {overdue > 0 && (
-                                                            <span className="font-medium text-destructive">
+                                                            <span className="font-medium text-destructive max-sm:hidden">
                                                                 {" · "}
-                                                                {(overdue === 1 ? t("invoices.dayOverdue") : t("invoices.daysOverdue")).replace("{0}", String(overdue))}
+                                                                {overdueLabel(overdue)}
                                                             </span>
                                                         )}
                                                     </span>
+                                                    {/* Phones: own line, so the hint is not cut off */}
+                                                    {overdue > 0 && (
+                                                        <span className="block text-xs font-medium text-destructive sm:hidden">{overdueLabel(overdue)}</span>
+                                                    )}
                                                 </span>
-                                                <InvoiceStatusBadge invoice={invoice} className="max-sm:hidden" />
-                                                <span className="shrink-0 text-sm font-semibold tabular-nums">{money(invoice.total_gross)}</span>
+                                                <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row-reverse sm:items-center sm:gap-3">
+                                                    <span className="text-sm font-semibold tabular-nums">{money(invoice.total_gross)}</span>
+                                                    <InvoiceStatusBadge invoice={invoice} />
+                                                </span>
                                             </Link>
                                         </li>
                                     );
@@ -284,7 +315,7 @@ export default function DashboardPage() {
                                         {t("dashboard.appointments")}
                                     </CardTitle>
                                     <CardAction>
-                                        <Button asChild variant="link" className="h-auto p-0">
+                                        <Button asChild variant="link" className="h-auto p-0 leading-none">
                                             <Link href="/dashboard/calendar" aria-label={t("dashboard.openCalendar")}><ArrowRight /></Link>
                                         </Button>
                                     </CardAction>
@@ -331,7 +362,7 @@ export default function DashboardPage() {
                                         {t("dashboard.projects")}
                                     </CardTitle>
                                     <CardAction>
-                                        <Button asChild variant="link" className="h-auto p-0">
+                                        <Button asChild variant="link" className="h-auto p-0 leading-none">
                                             <Link href="/dashboard/workspace" aria-label={t("dashboard.openProjects")}><ArrowRight /></Link>
                                         </Button>
                                     </CardAction>

@@ -425,7 +425,7 @@ export default function SettingsPage() {
                                     onChange={(e) => set({ address_line2: e.target.value })} />
                             </Field>
 
-                            <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+                            <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 sm:grid-cols-[1fr_2fr] sm:gap-4">
                                 <Field label={t("settings.postalCode")} htmlFor="co-postal" required error={errors.postal_code}>
                                     <Input id="co-postal" placeholder="12345" value={values.postal_code}
                                         onChange={(e) => set({ postal_code: e.target.value })} aria-invalid={!!errors.postal_code} />
@@ -438,7 +438,7 @@ export default function SettingsPage() {
 
                             <Field label={t("settings.country")}>
                                 <Select value={values.country} onValueChange={(v) => set({ country: v })}>
-                                    <SelectTrigger aria-label={t("settings.country")}><SelectValue placeholder={t("settings.country")} /></SelectTrigger>
+                                    <SelectTrigger className="w-full" aria-label={t("settings.country")}><SelectValue placeholder={t("settings.country")} /></SelectTrigger>
                                     <SelectContent>
                                         {euCountryOptions(language, values.country).map((o) => (
                                             <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>

@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, ArrowLeftRight, Check, ExternalLink, Eye, FileDown, Loader2, Mail, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Check, ChevronDown, Ellipsis, ExternalLink, Eye, FileDown, Loader2, Mail, Send, Trash2, X } from "lucide-react";
+import {
+    DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
@@ -16,7 +19,7 @@ import { formatDateGerman } from "@/lib/dateUtils";
 import type { OfferWithDetails, OfferStatus } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -200,79 +203,108 @@ export default function OfferDetailPage() {
 
     const facts: Array<{ label: string; value: React.ReactNode; span?: boolean }> = [
         { label: t("offers.client"), value: offer.client?.name || "—" },
-        { label: t("offers.date"), value: offer.issue_date },
-        { label: t("offers.validUntil"), value: offer.valid_until || "—" },
-        ...(offer.purchase_order_ref ? [{ label: "Referenz", value: offer.purchase_order_ref }] : []),
+        { label: t("offers.date"), value: formatDateGerman(offer.issue_date) },
+        { label: t("offers.validUntil"), value: offer.valid_until ? formatDateGerman(offer.valid_until) : "—" },
+        ...(offer.purchase_order_ref ? [{ label: "Referenz", value: offer.purchase_order_ref, span: true }] : []),
         ...(offer.payment_terms ? [{ label: t("offerCreate.paymentTerms"), value: offer.payment_terms, span: true }] : []),
         ...(offer.notes ? [{ label: t("offerCreate.notes"), value: offer.notes, span: true }] : []),
     ];
 
-    return (
-        <div className="flex flex-col gap-4">
-            <div>
-                <Button type="button" variant="outline" onClick={() => router.push("/dashboard/offers")}>
-                    <ArrowLeft />
-                    {t("offerDetail.backToOffers")}
+    // One main action for the current status; the rest sits in two menus, like the invoice page.
+    const primaryAction = canConvert && offer.status === "accepted"
+        ? (
+            <Button type="button" disabled={converting} onClick={() => setConfirm("convert")}>
+                {converting ? <Loader2 className="animate-spin" /> : <ArrowLeftRight />}
+                {t("offers.convertToInvoice")}
+            </Button>
+        )
+        : offer.status === "draft"
+            ? (
+                <Button type="button" onClick={() => void handleStatusUpdate("sent")}>
+                    <Send />
+                    {t("offers.markSent")}
                 </Button>
+            )
+            : offer.status === "sent"
+                ? (
+                    <Button type="button" onClick={() => void handleStatusUpdate("accepted")}>
+                        <Check />
+                        {t("offers.markAccepted")}
+                    </Button>
+                )
+                : null;
+
+    return (
+        <div className="flex flex-col gap-6">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                    <Button type="button" variant="ghost" size="icon" aria-label={t("offerDetail.backToOffers")} onClick={() => router.push("/dashboard/offers")}>
+                        <ArrowLeft />
+                    </Button>
+                    <h2 className="text-xl font-semibold">{offer.offer_number}</h2>
+                    <Badge className={statusBadgeClass[offer.status]}>
+                        {t(`status.${offer.status}`) || offer.status}
+                    </Badge>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                    {primaryAction}
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button type="button" variant={primaryAction ? "outline" : "default"} disabled={pdfBusy !== null}>
+                                {pdfBusy ? <Loader2 className="animate-spin" /> : <FileDown />}
+                                PDF
+                                <ChevronDown />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuItem onClick={() => void runPdfAction("preview")}><Eye />{t("offerDetail.preview")}</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => void runPdfAction("download")}><FileDown />{t("offerDetail.downloadPdf")}</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => void runPdfAction("email")}><Mail />{t("offerDetail.sendEmail")}</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button type="button" variant="outline">
+                                <Ellipsis />
+                                {t("invoiceDetail.more")}
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-64">
+                            {offer.status === "draft" && (
+                                <DropdownMenuItem onClick={() => void handleStatusUpdate("accepted")}>
+                                    <Check />{t("offers.markAccepted")}
+                                </DropdownMenuItem>
+                            )}
+                            {offer.status === "sent" && (
+                                <DropdownMenuItem onClick={() => void handleStatusUpdate("rejected")}>
+                                    <X />{t("offers.markRejected")}
+                                </DropdownMenuItem>
+                            )}
+                            {canConvert && offer.status !== "accepted" && (
+                                <DropdownMenuItem disabled={converting} onClick={() => setConfirm("convert")}>
+                                    <ArrowLeftRight />{t("offers.convertToInvoice")}
+                                </DropdownMenuItem>
+                            )}
+                            {(offer.status === "draft" || offer.status === "sent" || canConvert) && <DropdownMenuSeparator />}
+                            <DropdownMenuItem variant="destructive" onClick={() => setConfirm("delete")}>
+                                <Trash2 />{t("offers.delete")}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-                <Card className="md:col-span-2">
-                    <CardHeader className="gap-3">
-                        <CardTitle className="flex flex-wrap items-center gap-2">
-                            <span>{offer.offer_number}</span>
-                            <Badge className={statusBadgeClass[offer.status]}>
-                                {t(`status.${offer.status}`) || offer.status}
-                            </Badge>
-                        </CardTitle>
-                        <div className="flex flex-wrap gap-2">
-                            <Button type="button" variant="outline" size="sm" disabled={pdfBusy !== null} onClick={() => void runPdfAction("preview")}>
-                                {pdfBusy === "preview" ? <Loader2 className="animate-spin" /> : <Eye />}
-                                {t("offerDetail.preview")}
-                            </Button>
-                            <Button type="button" variant="outline" size="sm" disabled={pdfBusy !== null} onClick={() => void runPdfAction("download")}>
-                                {pdfBusy === "download" ? <Loader2 className="animate-spin" /> : <FileDown />}
-                                {t("offerDetail.downloadPdf")}
-                            </Button>
-                            <Button type="button" variant="outline" size="sm" disabled={pdfBusy !== null} onClick={() => void runPdfAction("email")}>
-                                {pdfBusy === "email" ? <Loader2 className="animate-spin" /> : <Mail />}
-                                {t("offerDetail.sendEmail")}
-                            </Button>
-                            {offer.status === "draft" && (
-                                <Button type="button" variant="outline" size="sm" onClick={() => void handleStatusUpdate("sent")}>
-                                    <Send />
-                                    {t("offers.markSent")}
-                                </Button>
-                            )}
-                            {(offer.status === "sent" || offer.status === "draft") && (
-                                <Button type="button" variant="outline" size="sm" onClick={() => void handleStatusUpdate("accepted")}>
-                                    <Check />
-                                    {t("offers.markAccepted")}
-                                </Button>
-                            )}
-                            {offer.status === "sent" && (
-                                <Button type="button" variant="destructive" size="sm" onClick={() => void handleStatusUpdate("rejected")}>
-                                    <X />
-                                    {t("offers.markRejected")}
-                                </Button>
-                            )}
-                            {canConvert && (
-                                <Button type="button" size="sm" disabled={converting} onClick={() => setConfirm("convert")}>
-                                    {converting ? <Loader2 className="animate-spin" /> : <ArrowLeftRight />}
-                                    {t("offers.convertToInvoice")}
-                                </Button>
-                            )}
-                            <Button type="button" variant="destructive" size="icon-sm" onClick={() => setConfirm("delete")} aria-label={t("offers.delete")}>
-                                <Trash2 />
-                            </Button>
-                        </div>
-                    </CardHeader>
+                <Card className={offer.converted_invoice_id ? "min-w-0 md:col-span-2" : "min-w-0 md:col-span-3"}>
                     <CardContent className="flex flex-col gap-4">
-                        <dl className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
+                        <dl className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
                             {facts.map((fact) => (
-                                <div key={fact.label} className={`flex flex-col gap-1 bg-card px-3 py-2.5 ${fact.span ? "sm:col-span-2" : ""}`}>
+                                <div key={fact.label} className={`flex flex-col gap-1 bg-card px-3 py-2.5 ${fact.span ? "sm:col-span-3" : ""}`}>
                                     <dt className="text-xs text-muted-foreground">{fact.label}</dt>
-                                    <dd className="text-sm">{fact.value}</dd>
+                                    <dd className="text-sm break-words whitespace-pre-line">{fact.value}</dd>
                                 </div>
                             ))}
                         </dl>
@@ -283,7 +315,22 @@ export default function OfferDetailPage() {
                             <Separator className="flex-1" />
                         </div>
 
-                        <div className="overflow-x-auto">
+                        {/* Phones: one block per item instead of a five-column table */}
+                        <ul className="divide-y divide-border sm:hidden">
+                            {(offer.items ?? []).map((item) => (
+                                <li key={item.id} className="flex items-start justify-between gap-3 py-2.5">
+                                    <span className="min-w-0">
+                                        <span className="block text-sm break-words">{item.description}</span>
+                                        <span className="block text-xs text-muted-foreground">
+                                            {item.quantity} × {formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(offer.price_mode)))} · MwSt. {item.tax_rate_percent}%
+                                        </span>
+                                    </span>
+                                    <span className="shrink-0 text-sm font-medium tabular-nums">{formatCurrency(item.total)}</span>
+                                </li>
+                            ))}
+                        </ul>
+
+                        <div className="hidden overflow-x-auto sm:block">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -297,22 +344,25 @@ export default function OfferDetailPage() {
                                 <TableBody>
                                     {(offer.items ?? []).map((item) => (
                                         <TableRow key={item.id}>
-                                            <TableCell>{item.description}</TableCell>
-                                            <TableCell className="text-right">{item.quantity}</TableCell>
-                                            <TableCell className="text-right">{formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(offer.price_mode)))}</TableCell>
-                                            <TableCell className="text-right">{item.tax_rate_percent}%</TableCell>
-                                            <TableCell className="text-right">{formatCurrency(item.total)}</TableCell>
+                                            <TableCell className="whitespace-normal">{item.description}</TableCell>
+                                            <TableCell className="text-right tabular-nums">{item.quantity}</TableCell>
+                                            <TableCell className="text-right tabular-nums">{formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(offer.price_mode)))}</TableCell>
+                                            <TableCell className="text-right tabular-nums">{item.tax_rate_percent}%</TableCell>
+                                            <TableCell className="text-right tabular-nums">{formatCurrency(item.total)}</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
                             </Table>
                         </div>
 
-                        <div className="flex flex-col items-end gap-1 text-sm">
-                            <span>{t("invoiceCreate.subtotal")}: {formatCurrency(offer.subtotal)}</span>
-                            <span>MwSt.: {formatCurrency(offer.total_vat)}</span>
-                            <span className="text-base font-semibold">{t("invoiceCreate.total")}: {formatCurrency(offer.total_gross)}</span>
-                        </div>
+                        <dl className="ml-auto grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t border-border pt-3 text-sm">
+                            <dt className="text-muted-foreground">{t("invoiceCreate.subtotal")}</dt>
+                            <dd className="text-right tabular-nums">{formatCurrency(offer.subtotal)}</dd>
+                            <dt className="text-muted-foreground">MwSt.</dt>
+                            <dd className="text-right tabular-nums">{formatCurrency(offer.total_vat)}</dd>
+                            <dt className="pt-1 text-base font-semibold">{t("invoiceCreate.total")}</dt>
+                            <dd className="pt-1 text-right text-base font-semibold tabular-nums">{formatCurrency(offer.total_gross)}</dd>
+                        </dl>
                     </CardContent>
                 </Card>
 

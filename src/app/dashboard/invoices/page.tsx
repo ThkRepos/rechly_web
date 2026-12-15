@@ -314,11 +314,13 @@ function InvoicesPageContent() {
     return (
         <div className="flex flex-col gap-4">
             {/* Money overview; each tile filters the list */}
-            <InvoiceSummaryTiles
-                summary={summary}
-                activeKey={statusFilter === "all" || statusFilter === "cancelled" ? null : statusFilter}
-                onSelect={applyFilter}
-            />
+            {!hasNoInvoices && (
+                <InvoiceSummaryTiles
+                    summary={summary}
+                    activeKey={statusFilter === "all" || statusFilter === "cancelled" ? null : statusFilter}
+                    onSelect={applyFilter}
+                />
+            )}
 
             {hasNoInvoices ? (
                 <Card>

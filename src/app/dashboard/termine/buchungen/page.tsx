@@ -394,7 +394,7 @@ export default function TermineSchedulingHubPage() {
                                 setSearchText(e.target.value);
                                 setBookingPage(1);
                             }}
-                            className="w-60"
+                            className="w-full sm:w-60"
                         />
                         <Select
                             value={statusFilter ?? "__all__"}
@@ -403,7 +403,7 @@ export default function TermineSchedulingHubPage() {
                                 setBookingPage(1);
                             }}
                         >
-                            <SelectTrigger className="w-[190px]">
+                            <SelectTrigger className="w-full sm:w-[190px]">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
                             <SelectContent>
@@ -430,7 +430,7 @@ export default function TermineSchedulingHubPage() {
                                     setBookingPage(1);
                                 }}
                             >
-                                <SelectTrigger className="w-[170px]">
+                                <SelectTrigger className="w-full sm:w-[170px]">
                                     <SelectValue placeholder={l("Mitarbeiter", "Staff")} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -443,7 +443,7 @@ export default function TermineSchedulingHubPage() {
                                 </SelectContent>
                             </Select>
                         )}
-                        <div className="w-44">
+                        <div className="w-full sm:w-44">
                             <DatePicker
                                 value={day}
                                 onChange={(d) => {

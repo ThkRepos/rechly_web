@@ -172,6 +172,11 @@ li.is-done .dashboard-step-state {
  background: #ecfdf5;
  color: #059669;
 }
+.dashboard-appearance[data-appearance="dark"] li.is-done .dashboard-step-state {
+ border-color: #14532d;
+ background: #052e1a;
+ color: #34d399;
+}
 @media (max-width: 640px) {
  .dashboard-getting-started {
  padding: 18px 14px;

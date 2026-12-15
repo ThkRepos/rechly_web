@@ -6,13 +6,15 @@ import { ArrowLeftRight, Check, EllipsisVertical, Eye, Loader2, Plus, Search, Se
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
 import EmptyState from "@/components/dashboard/EmptyState";
+import StatTile from "@/components/dashboard/StatTile";
+import { formatDateGerman } from "@/lib/dateUtils";
 import { useOfferStore } from "@/store/offerStore";
 import { formatCurrency } from "@/lib/currencyUtils";
 import { convertOfferToInvoice } from "@/lib/offerService";
 import type { OfferWithClient, OfferStatus } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -24,7 +26,6 @@ import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { cn } from "@/lib/utils";
 
 const statusBadgeClass: Record<OfferStatus, string> = {
     draft: "bg-secondary text-secondary-foreground",
@@ -112,26 +113,74 @@ export default function OffersPage() {
     const acceptedOffers = offers.filter((o) => o.status === "accepted").length;
     const expiredOffers = offers.filter((o) => o.status === "expired").length;
 
+    // Colour a figure only when it says something: a green or amber "0" reads as a signal.
     const stats = [
         { label: t("offers.total"), value: String(totalOffers), className: "" },
         { label: t("offers.sent"), value: String(sentOffers), className: "" },
-        { label: t("offers.accepted"), value: String(acceptedOffers), className: "text-emerald-500" },
-        { label: t("offers.expired"), value: String(expiredOffers), className: "text-amber-500" },
+        { label: t("offers.accepted"), value: String(acceptedOffers), className: acceptedOffers > 0 ? "text-emerald-600 dark:text-emerald-400" : "" },
+        { label: t("offers.expired"), value: String(expiredOffers), className: expiredOffers > 0 ? "text-amber-600 dark:text-amber-400" : "" },
     ];
+
+    const statusBadge = (record: OfferWithClient) => (
+        <Badge className={statusBadgeClass[record.status]}>
+            {t(`status.${record.status}`) || record.status}
+        </Badge>
+    );
+
+    const rowActions = (record: OfferWithClient) => (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="icon" aria-label={t("offers.actions")}>
+                    <EllipsisVertical />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={() => router.push(`/dashboard/offers/${record.id}`)}>
+                    <Eye />{t("offers.view")}
+                </DropdownMenuItem>
+                {record.status === "draft" && (
+                    <DropdownMenuItem onClick={() => void handleStatusUpdate(record.id!, "sent")}>
+                        <Send />{t("offers.markSent")}
+                    </DropdownMenuItem>
+                )}
+                {(record.status === "sent" || record.status === "draft") && (
+                    <DropdownMenuItem onClick={() => void handleStatusUpdate(record.id!, "accepted")}>
+                        <Check />{t("offers.markAccepted")}
+                    </DropdownMenuItem>
+                )}
+                {record.status === "sent" && (
+                    <DropdownMenuItem onClick={() => void handleStatusUpdate(record.id!, "rejected")}>
+                        <X />{t("offers.markRejected")}
+                    </DropdownMenuItem>
+                )}
+                {(record.status === "accepted" || record.status === "sent") && (
+                    <DropdownMenuItem disabled={converting === record.id} onClick={() => setConfirm({ kind: "convert", id: record.id! })}>
+                        <ArrowLeftRight />
+                        {converting === record.id ? t("offers.converting") : t("offers.convertToInvoice")}
+                    </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onClick={() => setConfirm({ kind: "delete", id: record.id! })}>
+                    <Trash2 />{t("offers.delete")}
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+
+    // A brand-new list shows only the empty state: no rows of zeros, no search over nothing.
+    const hasNoOffers = !loading && offers.length === 0;
 
     return (
         <div className="flex flex-col gap-4">
+            {!hasNoOffers && (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 {stats.map((stat) => (
-                    <Card key={stat.label}>
-                        <CardContent className="pt-1">
-                            <p className="text-sm text-muted-foreground">{stat.label}</p>
-                            <p className={cn("mt-1 text-2xl font-semibold", stat.className)}>{stat.value}</p>
-                        </CardContent>
-                    </Card>
+                    <StatTile key={stat.label} label={stat.label} value={stat.value} valueClassName={stat.className} />
                 ))}
             </div>
+            )}
 
+            {!hasNoOffers && (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <div className="relative w-full sm:max-w-md">
                     <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -150,107 +199,88 @@ export default function OffersPage() {
                     </Button>
                 </div>
             </div>
+            )}
 
-            <Card>
-                <div className="overflow-x-auto">
-                    <Table>
-                        {filtered.length > 0 && (
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>{t("offers.number")}</TableHead>
-                                    <TableHead>{t("offers.client")}</TableHead>
-                                    <TableHead>{t("offers.date")}</TableHead>
-                                    <TableHead>{t("offers.validUntil")}</TableHead>
-                                    <TableHead className="text-right">{t("offers.amount")}</TableHead>
-                                    <TableHead>{t("offers.status")}</TableHead>
-                                    <TableHead className="text-right">{t("offers.actions")}</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                        )}
-                        <TableBody>
-                            {loading && pageOffers.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                                        <Loader2 className="mr-2 inline size-4 animate-spin" />…
-                                    </TableCell>
-                                </TableRow>
-                            ) : pageOffers.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="p-0">
-                                        {offers.length === 0 ? (
-                                            <EmptyState icon={Tags} title={t("offers.emptyTitle")} text={t("offers.emptyText")}>
-                                                <Button type="button" onClick={() => router.push("/dashboard/offers/create")}>
-                                                    <Plus />
-                                                    {t("offers.new")}
-                                                </Button>
-                                            </EmptyState>
-                                        ) : (
-                                            <EmptyState icon={SearchX} title={t("empty.noMatches")}>
-                                                <Button type="button" variant="outline" onClick={() => { setSearch(""); setPage(1); }}>{t("empty.resetSearch")}</Button>
-                                            </EmptyState>
+            <Card className="gap-0 py-0">
+                {loading && pageOffers.length === 0 ? (
+                    <p className="py-10 text-center text-sm text-muted-foreground">
+                        <Loader2 className="mr-2 inline size-4 animate-spin" />…
+                    </p>
+                ) : pageOffers.length === 0 ? (
+                    offers.length === 0 ? (
+                        <EmptyState icon={Tags} title={t("offers.emptyTitle")} text={t("offers.emptyText")}>
+                            <Button type="button" onClick={() => router.push("/dashboard/offers/create")}>
+                                <Plus />
+                                {t("offers.new")}
+                            </Button>
+                        </EmptyState>
+                    ) : (
+                        <EmptyState icon={SearchX} title={t("empty.noMatches")}>
+                            <Button type="button" variant="outline" onClick={() => { setSearch(""); setPage(1); }}>{t("empty.resetSearch")}</Button>
+                        </EmptyState>
+                    )
+                ) : (
+                    <>
+                        {/* Phones: one compact row per offer instead of a wide table */}
+                        <ul className="divide-y divide-border md:hidden">
+                            {pageOffers.map((record) => (
+                                <li key={record.id} className="flex items-start gap-1 py-3 pr-1 pl-4">
+                                    <button
+                                        type="button"
+                                        className="flex min-w-0 flex-1 flex-col gap-1 text-left"
+                                        onClick={() => router.push(`/dashboard/offers/${record.id}`)}
+                                    >
+                                        <span className="flex items-center justify-between gap-3">
+                                            <span className="truncate font-medium">{record.client?.name || "—"}</span>
+                                            <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(record.total_gross)}</span>
+                                        </span>
+                                        <span className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                                            <span className="truncate">{record.offer_number} · {formatDateGerman(record.issue_date)}</span>
+                                            {statusBadge(record)}
+                                        </span>
+                                        {record.valid_until && (
+                                            <span className="text-xs text-muted-foreground">
+                                                {t("offers.validUntil")} {formatDateGerman(record.valid_until)}
+                                            </span>
                                         )}
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                pageOffers.map((record) => (
-                                    <TableRow key={record.id} className="cursor-pointer" onClick={() => router.push(`/dashboard/offers/${record.id}`)}>
-                                        <TableCell className="font-medium">{record.offer_number}</TableCell>
-                                        <TableCell>{record.client?.name || "—"}</TableCell>
-                                        <TableCell>{record.issue_date}</TableCell>
-                                        <TableCell>{record.valid_until || "—"}</TableCell>
-                                        <TableCell className="text-right">{formatCurrency(record.total_gross)}</TableCell>
-                                        <TableCell>
-                                            <Badge className={statusBadgeClass[record.status]}>
-                                                {t(`status.${record.status}`) || record.status}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell onClick={(e) => e.stopPropagation()}>
-                                            <div className="flex justify-end">
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button type="button" variant="ghost" size="icon" aria-label={t("offers.actions")}>
-                                                            <EllipsisVertical />
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end" className="w-56">
-                                                        <DropdownMenuItem onClick={() => router.push(`/dashboard/offers/${record.id}`)}>
-                                                            <Eye />{t("offers.view")}
-                                                        </DropdownMenuItem>
-                                                        {record.status === "draft" && (
-                                                            <DropdownMenuItem onClick={() => void handleStatusUpdate(record.id!, "sent")}>
-                                                                <Send />{t("offers.markSent")}
-                                                            </DropdownMenuItem>
-                                                        )}
-                                                        {(record.status === "sent" || record.status === "draft") && (
-                                                            <DropdownMenuItem onClick={() => void handleStatusUpdate(record.id!, "accepted")}>
-                                                                <Check />{t("offers.markAccepted")}
-                                                            </DropdownMenuItem>
-                                                        )}
-                                                        {record.status === "sent" && (
-                                                            <DropdownMenuItem onClick={() => void handleStatusUpdate(record.id!, "rejected")}>
-                                                                <X />{t("offers.markRejected")}
-                                                            </DropdownMenuItem>
-                                                        )}
-                                                        {(record.status === "accepted" || record.status === "sent") && (
-                                                            <DropdownMenuItem disabled={converting === record.id} onClick={() => setConfirm({ kind: "convert", id: record.id! })}>
-                                                                <ArrowLeftRight />
-                                                                {converting === record.id ? t("offers.converting") : t("offers.convertToInvoice")}
-                                                            </DropdownMenuItem>
-                                                        )}
-                                                        <DropdownMenuSeparator />
-                                                        <DropdownMenuItem variant="destructive" onClick={() => setConfirm({ kind: "delete", id: record.id! })}>
-                                                            <Trash2 />{t("offers.delete")}
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            </div>
-                                        </TableCell>
+                                    </button>
+                                    {rowActions(record)}
+                                </li>
+                            ))}
+                        </ul>
+
+                        <div className="hidden md:block">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>{t("offers.number")}</TableHead>
+                                        <TableHead>{t("offers.client")}</TableHead>
+                                        <TableHead>{t("offers.date")}</TableHead>
+                                        <TableHead>{t("offers.validUntil")}</TableHead>
+                                        <TableHead className="text-right">{t("offers.amount")}</TableHead>
+                                        <TableHead>{t("offers.status")}</TableHead>
+                                        <TableHead className="w-[50px]"><span className="sr-only">{t("offers.actions")}</span></TableHead>
                                     </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
+                                </TableHeader>
+                                <TableBody>
+                                    {pageOffers.map((record) => (
+                                        <TableRow key={record.id} className="cursor-pointer" onClick={() => router.push(`/dashboard/offers/${record.id}`)}>
+                                            <TableCell className="font-medium">{record.offer_number}</TableCell>
+                                            <TableCell className="max-w-[280px] truncate">{record.client?.name || "—"}</TableCell>
+                                            <TableCell>{formatDateGerman(record.issue_date)}</TableCell>
+                                            <TableCell>{record.valid_until ? formatDateGerman(record.valid_until) : "—"}</TableCell>
+                                            <TableCell className="text-right tabular-nums">{formatCurrency(record.total_gross)}</TableCell>
+                                            <TableCell>{statusBadge(record)}</TableCell>
+                                            <TableCell onClick={(e) => e.stopPropagation()}>
+                                                <div className="flex justify-end">{rowActions(record)}</div>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
+                    </>
+                )}
                 {filtered.length > 0 && (
                 <div className="flex items-center justify-between border-t border-border px-4 py-3">
                     <p className="text-sm text-muted-foreground">

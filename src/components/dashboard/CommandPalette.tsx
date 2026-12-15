@@ -32,9 +32,9 @@ export default function CommandPalette({
     const l = (de: string, en: string) => (language === "de" ? de : en);
 
     const commands: CommandEntry[] = [
-        { key: "help", label: l("Hilfe & Anleitungen", "Help (German)"), icon: <CircleHelp />, path: "/hilfe" },
         { key: "new-invoice", label: l("Neue Rechnung erstellen", "Create new invoice"), hint: l("Aktion", "Action"), icon: <Plus />, path: "/dashboard/invoices/create" },
         { key: "new-offer", label: l("Neues Angebot erstellen", "Create new quote"), hint: l("Aktion", "Action"), icon: <Plus />, path: "/dashboard/offers/create" },
+        { key: "new-client", label: l("Neuen Kunden anlegen", "Add new client"), hint: l("Aktion", "Action"), icon: <Plus />, path: "/dashboard/clients?new=1" },
         { key: "home", label: l("Übersicht", "Overview"), icon: <LayoutDashboard />, path: "/dashboard" },
         { key: "invoices", label: l("Rechnungen", "Invoices"), icon: <FileText />, path: "/dashboard/invoices" },
         { key: "offers", label: l("Angebote", "Quotes"), icon: <Tags />, path: "/dashboard/offers" },
@@ -52,6 +52,7 @@ export default function CommandPalette({
         { key: "time", label: l("Zeiterfassung", "Time tracking"), icon: <Clock />, path: "/dashboard/workspace/time" },
         { key: "migration", label: l("Daten-Umzug & Import", "Migration & import"), icon: <ArrowLeftRight />, path: "/dashboard/migration" },
         { key: "settings", label: l("Einstellungen", "Settings"), icon: <Settings />, path: "/dashboard/settings" },
+        { key: "help", label: l("Hilfe & Anleitungen", "Help (German)"), icon: <CircleHelp />, path: "/hilfe" },
         ...(isMcpEnabled() ? [{ key: "mcp-connections", label: l("KI & MCP verbinden (ChatGPT, Claude, Grok, Gemini)", "Connect AI & MCP (ChatGPT, Claude, Grok, Gemini)"), hint: "MCP", icon: <Plug />, path: "/dashboard/ai?tab=connections" }] : []),
     ];
 
@@ -71,12 +72,13 @@ export default function CommandPalette({
                             <span className="text-primary">{command.icon}</span>
                             <span className="flex-1">{command.label}</span>
                             {command.hint && <Badge variant="secondary" className="text-[11px]">{command.hint}</Badge>}
-                            <span className="text-[11px] text-muted-foreground">{command.path.replace("/dashboard", "") || "/"}</span>
+                            {/* The route is a hint for keyboard users; on phones it only squeezes the label */}
+                            <span className="hidden text-[11px] text-muted-foreground sm:inline">{command.path.replace("/dashboard", "").replace(/\?.*$/, "") || "/"}</span>
                         </CommandItem>
                     ))}
                 </CommandGroup>
             </CommandList>
-            <div className="flex gap-4 border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
+            <div className="hidden gap-4 border-t border-border px-4 py-2.5 text-xs text-muted-foreground sm:flex">
                 <span>↑↓ {l("Navigieren", "Navigate")}</span>
                 <span>↵ {l("Öffnen", "Open")}</span>
                 <span>Esc {l("Schließen", "Close")}</span>

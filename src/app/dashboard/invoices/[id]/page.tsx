@@ -39,6 +39,7 @@ import DunningCard from "@/components/DunningCard";
 import InvoiceStatusBadge from "@/components/dashboard/InvoiceStatusBadge";
 import { daysOverdue } from "@/lib/invoiceStatus";
 import { ComplianceReportCard } from "@/components/dashboard/ComplianceReportCard";
+import MissingCompanyHint from "@/components/dashboard/MissingCompanyHint";
 import { runInvoiceAssistant } from "@/lib/aiService";
 import { displayUnitPrice, formatCurrency, normalizePriceMode } from "@/lib/currencyUtils";
 import { formatDateGerman } from "@/lib/dateUtils";
@@ -546,6 +547,9 @@ export default function InvoiceDetailPage() {
                 </div>
             </div>
 
+            {/* A new user can get here before the settings: say that the sender is still empty */}
+            {!company?.name?.trim() && <MissingCompanyHint />}
+
             {/* Overdue invoices and their reminder history come first */}
             <DunningCard invoice={invoice} company={company} />
 
@@ -725,7 +729,7 @@ export default function InvoiceDetailPage() {
                             </div>
 
                             {girocodeUrl && (
-                                <div className="rounded-lg border border-border bg-muted/40 p-4 text-center">
+                                <div className="rounded-lg border border-border bg-muted/40 p-4 text-center max-sm:w-full">
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img src={girocodeUrl} alt="SEPA GiroCode" className="mx-auto mb-2 block size-[140px]" />
                                     <p className="mx-auto mb-2.5 block max-w-[180px] text-[11px] text-muted-foreground">

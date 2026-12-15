@@ -5,11 +5,11 @@ import { VAT_RATE_OPTIONS } from "@/lib/vatDefaults";
 
 import { useEffect, useState, useCallback } from "react";
 import dayjs from "dayjs";
-import { Import, Loader2, Pencil, Plus, Receipt, ScanLine, Trash2, Upload } from "lucide-react";
+import { Import, Loader2, Pencil, Plus, Receipt, ScanLine, Search, SearchX, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -28,6 +28,8 @@ import {
 import { DatePicker } from "@/components/ui/date-picker";
 import { useLanguage } from "@/contexts/LanguageContext";
 import EmptyState from "@/components/dashboard/EmptyState";
+import StatTile from "@/components/dashboard/StatTile";
+import { formatDateGerman } from "@/lib/dateUtils";
 import { useExpenseStore } from "@/store/expenseStore";
 import { ocrExpenseReceipt, uploadExpenseReceipt } from "@/lib/expenseService";
 import { formatCurrency } from "@/lib/currencyUtils";
@@ -308,7 +310,11 @@ export default function ExpensesPage() {
         },
     ];
 
-    const sortedExpenses = [...expenses].sort((a, b) => b.date.localeCompare(a.date));
+    const [search, setSearch] = useState("");
+    const query = search.trim().toLowerCase();
+    const sortedExpenses = [...expenses]
+        .filter((e) => !query || e.vendor_name?.toLowerCase().includes(query) || e.description?.toLowerCase().includes(query))
+        .sort((a, b) => b.date.localeCompare(a.date));
     const pageSize = 20;
     const pageCount = Math.max(1, Math.ceil(sortedExpenses.length / pageSize));
     const [page, setPage] = useState(1);
@@ -321,93 +327,139 @@ export default function ExpensesPage() {
         { label: t("expenses.count"), value: String(expenses.length) },
     ];
 
+    const categoryBadge = (record: Expense) => (
+        <Badge className={categoryBadgeClass[record.category]}>
+            {t(`expenses.category.${record.category}`) || record.category}
+        </Badge>
+    );
+
+    const rowActions = (record: Expense) => (
+        <div className="flex shrink-0 justify-end gap-0.5">
+            <Button type="button" variant="ghost" size="icon-sm" onClick={() => openEdit(record)} aria-label={t("expenses.editTitle")}>
+                <Pencil />
+            </Button>
+            <Button type="button" variant="ghost" size="icon-sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setDeleteTarget(record.id!)} aria-label={t("expenses.delete")}>
+                <Trash2 />
+            </Button>
+        </div>
+    );
+
+    // A brand-new list shows only the empty state: no rows of zeros, no search over nothing.
+    const hasNoExpenses = !loading && expenses.length === 0;
+
     return (
         <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3 sm:gap-4">
-                {stats.map((stat) => (
-                    <Card key={stat.label}>
-                        <CardContent className="pt-1">
-                            <p className="text-sm text-muted-foreground">{stat.label}</p>
-                            <p className="mt-1 text-2xl font-semibold">{stat.value}</p>
-                        </CardContent>
-                    </Card>
+            {!hasNoExpenses && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                {stats.map((stat, index) => (
+                    <StatTile
+                        key={stat.label}
+                        label={stat.label}
+                        value={stat.value}
+                        className={index === stats.length - 1 ? "col-span-2 sm:col-span-1" : undefined}
+                    />
                 ))}
             </div>
+            )}
 
-            <div className="flex flex-wrap justify-end gap-2">
-                <Button type="button" variant="outline" onClick={handleImportEInvoice}>
-                    <Import />
-                    {t("expenses.importEInvoice")}
-                </Button>
-                <Button type="button" onClick={openCreate}>
-                    <Plus />
-                    {t("expenses.new")}
-                </Button>
-            </div>
-
-            <Card>
-                <div className="overflow-x-auto">
-                    <Table>
-                        {sortedExpenses.length > 0 && (
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>{t("expenses.date")}</TableHead>
-                                    <TableHead>{t("expenses.vendor")}</TableHead>
-                                    <TableHead>{t("expenses.description")}</TableHead>
-                                    <TableHead>{t("expenses.category")}</TableHead>
-                                    <TableHead className="text-right">{t("expenses.gross")}</TableHead>
-                                    <TableHead className="text-right">{t("expenses.vat")}</TableHead>
-                                    <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
-                                </TableRow>
-                            </TableHeader>
-                        )}
-                        <TableBody>
-                            {loading && pageExpenses.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                                        <Loader2 className="mr-2 inline size-4 animate-spin" />…
-                                    </TableCell>
-                                </TableRow>
-                            ) : pageExpenses.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="p-0">
-                                        <EmptyState icon={Receipt} title={t("expenses.emptyTitle")} text={t("expenses.emptyText")}>
-                                            <Button type="button" onClick={openCreate}>
-                                                <Plus />
-                                                {t("expenses.new")}
-                                            </Button>
-                                        </EmptyState>
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                pageExpenses.map((record) => (
-                                    <TableRow key={record.id}>
-                                        <TableCell>{record.date}</TableCell>
-                                        <TableCell className="font-medium">{record.vendor_name}</TableCell>
-                                        <TableCell>{record.description || "—"}</TableCell>
-                                        <TableCell>
-                                            <Badge className={categoryBadgeClass[record.category]}>
-                                                {t(`expenses.category.${record.category}`) || record.category}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right">{formatCurrency(record.amount_gross, language)}</TableCell>
-                                        <TableCell className="text-right">{formatCurrency(record.vat_amount, language)}</TableCell>
-                                        <TableCell>
-                                            <div className="flex justify-end gap-1">
-                                                <Button type="button" variant="outline" size="icon-sm" onClick={() => openEdit(record)} aria-label={t("expenses.editTitle")}>
-                                                    <Pencil />
-                                                </Button>
-                                                <Button type="button" variant="destructive" size="icon-sm" onClick={() => setDeleteTarget(record.id!)} aria-label={t("expenses.delete")}>
-                                                    <Trash2 />
-                                                </Button>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
+            {!hasNoExpenses && (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="relative w-full sm:max-w-md">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        placeholder={t("expenses.search")}
+                        value={search}
+                        onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                        className="pl-9"
+                        aria-label={t("expenses.search")}
+                    />
                 </div>
+                <div className="flex flex-wrap gap-2 max-sm:*:flex-1 sm:ml-auto">
+                    <Button type="button" variant="outline" onClick={handleImportEInvoice}>
+                        <Import />
+                        {t("expenses.importEInvoice")}
+                    </Button>
+                    <Button type="button" onClick={openCreate}>
+                        <Plus />
+                        {t("expenses.new")}
+                    </Button>
+                </div>
+            </div>
+            )}
+
+            <Card className="gap-0 py-0">
+                {loading && pageExpenses.length === 0 ? (
+                    <p className="py-10 text-center text-sm text-muted-foreground">
+                        <Loader2 className="mr-2 inline size-4 animate-spin" />…
+                    </p>
+                ) : pageExpenses.length === 0 ? (
+                    expenses.length === 0 ? (
+                        <EmptyState icon={Receipt} title={t("expenses.emptyTitle")} text={t("expenses.emptyText")}>
+                            <Button type="button" onClick={openCreate}>
+                                <Plus />
+                                {t("expenses.new")}
+                            </Button>
+                            <Button type="button" variant="outline" onClick={handleImportEInvoice}>
+                                <Import />
+                                {t("expenses.importEInvoice")}
+                            </Button>
+                        </EmptyState>
+                    ) : (
+                        <EmptyState icon={SearchX} title={t("empty.noMatches")}>
+                            <Button type="button" variant="outline" onClick={() => { setSearch(""); setPage(1); }}>{t("empty.resetSearch")}</Button>
+                        </EmptyState>
+                    )
+                ) : (
+                    <>
+                        {/* Phones: one compact row per expense instead of a wide table */}
+                        <ul className="divide-y divide-border md:hidden">
+                            {pageExpenses.map((record) => (
+                                <li key={record.id} className="flex items-start gap-1 py-3 pr-1 pl-4">
+                                    <button type="button" className="flex min-w-0 flex-1 flex-col gap-1 text-left" onClick={() => openEdit(record)}>
+                                        <span className="flex items-center justify-between gap-3">
+                                            <span className="truncate font-medium">{record.vendor_name}</span>
+                                            <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(record.amount_gross, language)}</span>
+                                        </span>
+                                        <span className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                                            <span className="truncate">{formatDateGerman(record.date)}{record.description ? ` · ${record.description}` : ""}</span>
+                                            {categoryBadge(record)}
+                                        </span>
+                                    </button>
+                                    {rowActions(record)}
+                                </li>
+                            ))}
+                        </ul>
+
+                        <div className="hidden md:block">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>{t("expenses.date")}</TableHead>
+                                        <TableHead>{t("expenses.vendor")}</TableHead>
+                                        <TableHead>{t("expenses.description")}</TableHead>
+                                        <TableHead>{t("expenses.category")}</TableHead>
+                                        <TableHead className="text-right">{t("expenses.gross")}</TableHead>
+                                        <TableHead className="text-right">{t("expenses.vat")}</TableHead>
+                                        <TableHead className="w-0"><span className="sr-only">{t("expenses.actions")}</span></TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {pageExpenses.map((record) => (
+                                        <TableRow key={record.id}>
+                                            <TableCell>{formatDateGerman(record.date)}</TableCell>
+                                            <TableCell className="max-w-[240px] truncate font-medium">{record.vendor_name}</TableCell>
+                                            <TableCell className="max-w-[280px] truncate text-muted-foreground">{record.description || "—"}</TableCell>
+                                            <TableCell>{categoryBadge(record)}</TableCell>
+                                            <TableCell className="text-right tabular-nums">{formatCurrency(record.amount_gross, language)}</TableCell>
+                                            <TableCell className="text-right text-muted-foreground tabular-nums">{formatCurrency(record.vat_amount, language)}</TableCell>
+                                            <TableCell>{rowActions(record)}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
+                    </>
+                )}
                 {pageCount > 1 && (
                     <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
                         <Button type="button" variant="outline" size="sm" disabled={safePage <= 1} onClick={() => setPage((pg) => Math.max(1, pg - 1))}>‹</Button>
@@ -502,7 +554,7 @@ export default function ExpensesPage() {
                         <div className="flex flex-col gap-1.5">
                             <Label>{t("expenses.vatRate")}</Label>
                             <Select value={String(form.vat_rate_percent)} onValueChange={(v) => handleVatRateChange(Number(v))}>
-                                <SelectTrigger aria-label={t("expenses.vatRate")}><SelectValue /></SelectTrigger>
+                                <SelectTrigger className="w-full" aria-label={t("expenses.vatRate")}><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     {vatOptions.map((o) => (
                                         <SelectItem key={o.value} value={String(o.value)}>{o.label}</SelectItem>
@@ -516,7 +568,7 @@ export default function ExpensesPage() {
                                 value={form.category}
                                 onValueChange={(v) => setForm((prev) => ({ ...prev, category: v as ExpenseCategory }))}
                             >
-                                <SelectTrigger aria-label={t("expenses.category")}><SelectValue /></SelectTrigger>
+                                <SelectTrigger className="w-full" aria-label={t("expenses.category")}><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     {categoryOptions.map((o) => (
                                         <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
@@ -530,7 +582,7 @@ export default function ExpensesPage() {
                                 value={form.payment_method}
                                 onValueChange={(v) => setForm((prev) => ({ ...prev, payment_method: v as ExpenseFormData["payment_method"] }))}
                             >
-                                <SelectTrigger aria-label={t("expenses.paymentMethod")}><SelectValue /></SelectTrigger>
+                                <SelectTrigger className="w-full" aria-label={t("expenses.paymentMethod")}><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     {paymentMethodOptions.map((o) => (
                                         <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
@@ -556,6 +608,7 @@ export default function ExpensesPage() {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t("expenses.deleteConfirm")}</AlertDialogTitle>
+                        <AlertDialogDescription>{t("expenses.deleteDesc")}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t("expenses.cancel")}</AlertDialogCancel>

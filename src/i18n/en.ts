@@ -227,6 +227,11 @@ export const en = {
         "dashboard.gettingStarted": "Getting started",
         "dashboard.gettingStartedTitle": "Your first invoice in three steps",
         "dashboard.gettingStartedText": "Takes about two minutes. Any step can be skipped and finished later.",
+        "clients.noneYetHint": "No clients yet. Add a client first, then continue here.",
+        "company.missingTitle": "Your company details are still missing",
+        "company.missingText": "Without a name and address the invoice has no sender. Enter the details once in the settings before you send the invoice.",
+        "company.missingAction": "Add company details",
+        "dashboard.stepsDone": "{0} of 3 done",
         "dashboard.stepCompany": "Add your company details",
         "dashboard.stepCompanyHint": "They appear automatically on every invoice.",
         "dashboard.stepCompanyCta": "Add now",
@@ -322,7 +327,7 @@ export const en = {
 
         // Clients page
         "clients.title": "Clients",
-        "clients.search": "Search...",
+        "clients.search": "Search name, email or city …",
         "clients.new": "New Client",
         "clients.name": "Name",
         "clients.contactPerson": "Contact Person",
@@ -376,7 +381,7 @@ export const en = {
 
         // Products page
         "products.title": "Products & Services",
-        "products.search": "Search...",
+        "products.search": "Search name or description …",
         "products.new": "New Product",
         "products.name": "Name",
         "products.description": "Description",
@@ -855,6 +860,7 @@ export const en = {
         "invoiceCreate.draftRestore": "Restore",
         "invoiceCreate.draftDiscard": "Discard",
         "invoiceCreate.newClientBtn": "New client",
+        "invoiceCreate.noClientsYet": "No clients yet. Use “New client” to add the first one right here.",
         "invoiceCreate.newClientTitle": "Create new client",
         "invoiceCreate.newProductBtn": "New product",
         "invoiceCreate.newProductTitle": "Create new product",
@@ -947,7 +953,7 @@ export const en = {
 
         // Offers page
         "offers.title": "Offers",
-        "offers.search": "Search...",
+        "offers.search": "Search number or client …",
         "offers.new": "New Offer",
         "offers.number": "Offer No.",
         "offers.client": "Client",
@@ -1483,7 +1489,7 @@ export const en = {
 
         // Expenses page
         "expenses.title": "Expenses",
-        "expenses.search": "Search...",
+        "expenses.search": "Search vendor or description …",
         "expenses.importEInvoice": "Import e-invoice",
         "expenses.eInvoiceParsed": "E-invoice recognized — please review and save.",
         "expenses.eInvoiceNoXml": "No embedded e-invoice found in this PDF. Please upload the XML file directly.",

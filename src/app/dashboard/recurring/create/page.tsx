@@ -218,6 +218,15 @@ export default function RecurringCreatePage() {
                             searchPlaceholder={t("invoiceCreate.clientSearchInput")}
                             emptyText={loading ? t("invoices.loading") : t("invoiceCreate.noClientMatch")}
                         />
+                        {!loading && clients.length === 0 && (
+                            <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center">
+                                <span className="flex-1">{t("clients.noneYetHint")}</span>
+                                <Button type="button" size="sm" onClick={() => router.push("/dashboard/clients?new=1")}>
+                                    <Plus />
+                                    {t("clients.new")}
+                                </Button>
+                            </div>
+                        )}
                         <div className="flex justify-end">
                             <Button type="button" disabled={!selectedClient} onClick={() => setCurrentStep(1)}>
                                 {t("recurringCreate.next")}

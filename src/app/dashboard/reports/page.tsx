@@ -13,6 +13,7 @@ import {
 import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import StatTile from "@/components/dashboard/StatTile";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -34,7 +35,7 @@ interface BookingMetricRow {
 }
 
 export default function ReportsPage() {
-    const { language } = useLanguage();
+    const { language, t } = useLanguage();
     const l = (de: string, en: string) => (language === "de" ? de : en);
     const now = new Date();
     const [activeTab, setActiveTab] = useState("tax");
@@ -180,14 +181,7 @@ export default function ReportsPage() {
     }
     const serviceBreakdown = [...serviceBreakdownMap.values()].sort((a, b) => b.revenue - a.revenue);
 
-    const stat = (label: string, value: string) => (
-        <Card key={label}>
-            <CardContent className="pt-1">
-                <p className="text-sm text-muted-foreground">{label}</p>
-                <p className="mt-1 text-2xl font-semibold">{value}</p>
-            </CardContent>
-        </Card>
-    );
+    const stat = (label: string, value: string) => <StatTile key={label} label={label} value={value} />;
 
     return (
         <div className="flex max-w-[1200px] flex-col gap-4">
@@ -246,8 +240,8 @@ export default function ReportsPage() {
                             <Loader2 className="size-8 animate-spin text-primary" />
                         </div>
                     ) : (
-                        <div className="grid gap-4 lg:grid-cols-2">
-                            <Card>
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                            <Card className="min-w-0">
                                 <CardHeader><CardTitle>{`Umsatzsteuervoranmeldung ${part}/${year}`}</CardTitle></CardHeader>
                                 <CardContent>
                                     <Table>
@@ -262,7 +256,7 @@ export default function ReportsPage() {
                                             {ustvaRows.map((row) => (
                                                 <TableRow key={row.key}>
                                                     <TableCell>{row.kz}</TableCell>
-                                                    <TableCell>{row.label}</TableCell>
+                                                    <TableCell className="whitespace-normal">{row.label}</TableCell>
                                                     <TableCell className={cn("text-right", row.value === ustva?.kz83Zahllast && "font-semibold")}>
                                                         {formatCurrency(row.value, "de")}
                                                     </TableCell>
@@ -272,7 +266,7 @@ export default function ReportsPage() {
                                     </Table>
                                 </CardContent>
                             </Card>
-                            <Card>
+                            <Card className="min-w-0">
                                 <CardHeader><CardTitle>{`EÜR ${year} (vereinfacht)`}</CardTitle></CardHeader>
                                 <CardContent>
                                     {euer && (
@@ -294,14 +288,14 @@ export default function ReportsPage() {
                                                     { key: "sum-in", label: "Summe Betriebseinnahmen", value: euer.totalIncome },
                                                     ...euer.expenseGroups.map((group) => ({
                                                         key: `ex-${group.category}`,
-                                                        label: `Ausgaben: ${group.category}`,
+                                                        label: `Ausgaben: ${t(`expenses.category.${group.category}`) || group.category}`,
                                                         value: -group.net,
                                                     })),
                                                     { key: "vat-out", label: "Gezahlte Vorsteuer", value: -euer.paidVorsteuer },
                                                     { key: "profit", label: "Gewinn / Verlust", value: euer.profit },
                                                 ].map((row) => (
                                                     <TableRow key={row.key}>
-                                                        <TableCell>{row.label}</TableCell>
+                                                        <TableCell className="whitespace-normal">{row.label}</TableCell>
                                                         <TableCell className={cn("text-right", (row.key === "profit" || row.key === "sum-in") && "font-semibold")}>
                                                             {formatCurrency(row.value, "de")}
                                                         </TableCell>
@@ -331,7 +325,7 @@ export default function ReportsPage() {
 
                 {isTermineEnabled() && (
                     <TabsContent value="bookings" className="flex flex-col gap-4">
-                        <div className="grid gap-3 min-[480px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                             {stat(l("Abgeschlossene Termine", "Completed bookings"), String(completedBookings.length))}
                             {stat(l("Leistungswert abgeschlossen", "Completed service value"), formatCurrency(completedValueEur, "de"))}
                             {stat(l("Noch nicht abgerechnet", "Unbilled completed"), `${unbilledBookings.length} (${formatCurrency(unbilledValueEur, "de")})`)}

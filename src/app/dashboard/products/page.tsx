@@ -3,12 +3,15 @@
 import DecimalInput from "@/components/DecimalInput";
 
 import { useEffect, useState } from "react";
-import { CalendarDays, Download, Loader2, Package, Pencil, Plus, Search, SearchX, Trash2, Upload } from "lucide-react";
+import { CalendarDays, Download, EllipsisVertical, Loader2, Package, Pencil, Plus, Search, SearchX, Trash2, Upload } from "lucide-react";
+import {
+    DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -48,6 +51,7 @@ import type {
 
 export default function ProductsPage() {
     const { t, language } = useLanguage();
+    const l = (de: string, en: string) => (language === "de" ? de : en);
     const [activeTab, setActiveTab] = useState("products");
     // Links such as /dashboard/products?tab=services open the bookable services.
     useEffect(() => {
@@ -168,11 +172,11 @@ export default function ProductsPage() {
         );
         const unit = (row.unit_of_measure || "Stück").trim() || "Stück";
 
-        if (!name) errors.push("name is required");
+        if (!name) errors.push(l("Name fehlt", "name is required"));
         if (!Number.isFinite(price) || price < 0)
-            errors.push("price must be a non-negative number");
+            errors.push(l("Preis muss eine Zahl ab 0 sein", "price must be a non-negative number"));
         if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100)
-            errors.push("tax_rate_percent must be between 0 and 100");
+            errors.push(l("MwSt.-Satz muss zwischen 0 und 100 liegen", "tax_rate_percent must be between 0 and 100"));
 
         return {
             row: line,
@@ -194,7 +198,7 @@ export default function ProductsPage() {
 
         if (lines.length < 2) {
             setCsvPreviewRows([]);
-            setCsvPreviewErrors(["CSV needs at least header + 1 data row"]);
+            setCsvPreviewErrors([l("Die CSV-Datei braucht eine Kopfzeile und mindestens eine Datenzeile.", "CSV needs at least header + 1 data row")]);
             return;
         }
 
@@ -214,7 +218,7 @@ export default function ProductsPage() {
         if (missing.length > 0) {
             setCsvPreviewRows([]);
             setCsvPreviewErrors([
-                `Missing required columns: ${missing.join(", ")}`,
+                l(`Pflichtspalten fehlen: ${missing.join(", ")}`, `Missing required columns: ${missing.join(", ")}`),
             ]);
             return;
         }
@@ -257,7 +261,7 @@ export default function ProductsPage() {
 
     const startCsvUpload = async () => {
         if (!csvFile) {
-            toast.warning("Please choose a CSV file first.");
+            toast.warning(l("Bitte zuerst eine CSV-Datei auswählen.", "Please choose a CSV file first."));
             return;
         }
 
@@ -265,7 +269,7 @@ export default function ProductsPage() {
             csvPreviewErrors.length > 0 ||
             csvPreviewRows.some((r) => r.errors.length > 0)
         ) {
-            toast.error("Fix CSV validation errors before uploading.");
+            toast.error(l("Bitte zuerst die markierten Fehler in der CSV-Datei beheben.", "Fix CSV validation errors before uploading."));
             return;
         }
 
@@ -302,16 +306,16 @@ export default function ProductsPage() {
                     );
                     await fetchProducts(true);
                 } else {
-                    toast.error(data.error || "Bulk upload failed.");
+                    toast.error(data.error || l("Import fehlgeschlagen.", "Bulk upload failed."));
                 }
             } catch {
-                toast.error("Bulk upload response could not be parsed.");
+                toast.error(l("Die Antwort des Imports konnte nicht gelesen werden.", "Bulk upload response could not be parsed."));
             }
         };
 
         xhr.onerror = () => {
             setUploadingCsv(false);
-            toast.error("Upload failed. Please try again.");
+            toast.error(l("Import fehlgeschlagen. Bitte erneut versuchen.", "Upload failed. Please try again."));
         };
 
         xhr.send(formData);
@@ -384,9 +388,12 @@ export default function ProductsPage() {
     const safePage = Math.min(page, pageCount);
     const pageProducts = sortedProducts.slice((safePage - 1) * pageSize, safePage * pageSize);
 
+    const hasNoProducts = !loading && products.length === 0;
+
     const productsTabContent = (
         <div className="flex flex-col gap-4">
-            {/* Toolbar */}
+            {/* Toolbar; a brand-new list shows only the empty state below */}
+            {!hasNoProducts && (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <div className="relative w-full sm:max-w-md">
                     <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -398,14 +405,14 @@ export default function ProductsPage() {
                         aria-label={t("products.search")}
                     />
                 </div>
-                <div className="flex flex-wrap gap-2 sm:ml-auto">
+                <div className="flex flex-wrap gap-2 max-sm:*:flex-1 sm:ml-auto">
                     <Button type="button" variant="outline" onClick={downloadSampleCsv}>
                         <Download />
-                        Download sample CSV
+                        {l("CSV-Vorlage", "Sample CSV")}
                     </Button>
                     <Button type="button" variant="outline" onClick={() => setPreviewModalOpen(true)}>
                         <Upload />
-                        CSV Upload
+                        {l("CSV importieren", "Import CSV")}
                     </Button>
                     <Button type="button" onClick={openCreateModal}>
                         <Plus />
@@ -413,9 +420,10 @@ export default function ProductsPage() {
                     </Button>
                 </div>
             </div>
+            )}
 
             {/* Table */}
-            <Card>
+            <Card className="gap-0 py-0">
                 <div className="overflow-x-auto">
                     <Table>
                         {sortedProducts.length > 0 && (
@@ -427,7 +435,7 @@ export default function ProductsPage() {
                                     <TableHead className="hidden sm:table-cell">{t("products.vat")}</TableHead>
                                     <TableHead className="hidden lg:table-cell">{t("products.unit")}</TableHead>
                                     {isTermineEnabled() && <TableHead className="hidden md:table-cell">{language === "de" ? "Online-Buchung" : "Online Booking"}</TableHead>}
-                                    <TableHead>{t("products.actions")}</TableHead>
+                                    <TableHead className="w-0"><span className="sr-only">{t("products.actions")}</span></TableHead>
                                 </TableRow>
                             </TableHeader>
                         )}
@@ -447,6 +455,10 @@ export default function ProductsPage() {
                                                     <Plus />
                                                     {t("products.new")}
                                                 </Button>
+                                                <Button type="button" variant="outline" onClick={() => setPreviewModalOpen(true)}>
+                                                    <Upload />
+                                                    {l("CSV importieren", "Import CSV")}
+                                                </Button>
                                             </EmptyState>
                                         ) : (
                                             <EmptyState icon={SearchX} title={t("empty.noMatches")}>
@@ -461,14 +473,19 @@ export default function ProductsPage() {
                                         ? bookableServices.find((svc) => svc.productId === record.id || svc.name.toLowerCase() === record.name.toLowerCase())
                                         : undefined;
                                     return (
-                                        <TableRow key={record.id}>
-                                            <TableCell className="font-medium">{record.name}</TableCell>
+                                        <TableRow key={record.id} className="cursor-pointer" onClick={() => openEditModal(record)}>
+                                            <TableCell className="min-w-[10rem] whitespace-normal">
+                                                <span className="block font-medium break-words">{record.name}</span>
+                                                <span className="mt-0.5 block text-xs text-muted-foreground sm:hidden">
+                                                    {record.unit_of_measure} · {record.tax_rate_percent}% {t("products.vat")}
+                                                </span>
+                                            </TableCell>
                                             <TableCell className="hidden max-w-[260px] truncate md:table-cell">{record.description || "—"}</TableCell>
-                                            <TableCell className="text-right">{formatCurrency(record.price)}</TableCell>
+                                            <TableCell className="text-right tabular-nums">{formatCurrency(record.price)}</TableCell>
                                             <TableCell className="hidden sm:table-cell">{record.tax_rate_percent}%</TableCell>
                                             <TableCell className="hidden lg:table-cell">{record.unit_of_measure}</TableCell>
                                             {isTermineEnabled() && (
-                                                <TableCell className="hidden md:table-cell">
+                                                <TableCell className="hidden md:table-cell" onClick={(e) => e.stopPropagation()}>
                                                     {linked ? (
                                                         <Badge
                                                             className={linked.active ? "cursor-pointer bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : "cursor-pointer bg-secondary text-secondary-foreground"}
@@ -485,12 +502,36 @@ export default function ProductsPage() {
                                                     )}
                                                 </TableCell>
                                             )}
-                                            <TableCell>
-                                                <div className="flex items-center gap-0.5">
+                                            <TableCell onClick={(e) => e.stopPropagation()}>
+                                                {/* Phones: one menu instead of three icons next to a long name */}
+                                                <div className="flex justify-end sm:hidden">
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button type="button" variant="ghost" size="icon" aria-label={t("products.actions")}>
+                                                                <EllipsisVertical />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end" className="w-56">
+                                                            <DropdownMenuItem onClick={() => openEditModal(record)}>
+                                                                <Pencil />{t("products.editTitle")}
+                                                            </DropdownMenuItem>
+                                                            {isTermineEnabled() && (
+                                                                <DropdownMenuItem onClick={() => { setPrefillProduct(record); setActiveTab("services"); }}>
+                                                                    <CalendarDays />{language === "de" ? "Als Termin anbieten" : "Make bookable"}
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(record.id!)}>
+                                                                <Trash2 />{t("products.delete")}
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                </div>
+                                                <div className="hidden items-center justify-end gap-0.5 sm:flex">
                                                     {isTermineEnabled() && (
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
-                                                                <Button type="button" variant="ghost" size="icon" aria-label={language === "de" ? "Als Online-Terminleistung konfigurieren" : "Configure as bookable service"}
+                                                                <Button type="button" variant="ghost" size="icon" className="md:hidden" aria-label={language === "de" ? "Als Online-Terminleistung konfigurieren" : "Configure as bookable service"}
                                                                     onClick={() => { setPrefillProduct(record); setActiveTab("services"); }}>
                                                                     <CalendarDays />
                                                                 </Button>
@@ -501,7 +542,7 @@ export default function ProductsPage() {
                                                     <Button type="button" variant="ghost" size="icon" onClick={() => openEditModal(record)} aria-label={t("products.editTitle")}>
                                                         <Pencil />
                                                     </Button>
-                                                    <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive"
+                                                    <Button type="button" variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                         onClick={() => setDeleteTarget(record.id!)} aria-label={t("products.delete")}>
                                                         <Trash2 />
                                                     </Button>
@@ -542,11 +583,13 @@ export default function ProductsPage() {
                 <Tabs value={activeTab} onValueChange={setActiveTab}>
                     <TabsList className="h-auto! max-w-full flex-wrap justify-start *:flex-none">
                         <TabsTrigger value="products">
-                            {language === "de" ? `Produkte & Rechnungspositionen (${products.length})` : `Products & Invoice Items (${products.length})`}
+                            <span className="sm:hidden">{language === "de" ? `Produkte (${products.length})` : `Products (${products.length})`}</span>
+                            <span className="max-sm:hidden">{language === "de" ? `Produkte & Rechnungspositionen (${products.length})` : `Products & Invoice Items (${products.length})`}</span>
                         </TabsTrigger>
                         <TabsTrigger value="services">
                             <CalendarDays />
-                            {language === "de" ? `Online buchbare Leistungen (${bookableServices.length})` : `Online Bookable Services (${bookableServices.length})`}
+                            <span className="sm:hidden">{language === "de" ? `Online buchbar (${bookableServices.length})` : `Bookable (${bookableServices.length})`}</span>
+                            <span className="max-sm:hidden">{language === "de" ? `Online buchbare Leistungen (${bookableServices.length})` : `Online Bookable Services (${bookableServices.length})`}</span>
                         </TabsTrigger>
                     </TabsList>
                     <TabsContent value="products">{productsTabContent}</TabsContent>
@@ -607,7 +650,7 @@ export default function ProductsPage() {
                         <div className="flex flex-col gap-1.5">
                             <Label>{t("products.unit")}</Label>
                             <Select value={values.unit_of_measure} onValueChange={(v) => setValues((prev) => ({ ...prev, unit_of_measure: v }))}>
-                                <SelectTrigger aria-label={t("products.unit")}><SelectValue /></SelectTrigger>
+                                <SelectTrigger className="w-full" aria-label={t("products.unit")}><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     {unitOptions.map((o) => (
                                         <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
@@ -633,7 +676,7 @@ export default function ProductsPage() {
             <Dialog open={previewModalOpen} onOpenChange={setPreviewModalOpen}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[900px]">
                     <DialogHeader>
-                        <DialogTitle>CSV Bulk Upload</DialogTitle>
+                        <DialogTitle>{l("Produkte per CSV importieren", "Import products from CSV")}</DialogTitle>
                     </DialogHeader>
                     <div className="flex flex-col gap-4">
                         <div>
@@ -649,7 +692,7 @@ export default function ProductsPage() {
                                     }}
                                 />
                                 <span className="inline-flex h-9 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-accent">
-                                    <Upload className="size-4" /> Select CSV file
+                                    <Upload className="size-4" /> {l("CSV-Datei auswählen", "Select CSV file")}
                                 </span>
                             </label>
                             {csvFile && <p className="mt-1 text-xs text-muted-foreground">{csvFile.name}</p>}
@@ -670,12 +713,12 @@ export default function ProductsPage() {
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
-                                                <TableHead className="w-[70px]">Row</TableHead>
-                                                <TableHead>Name</TableHead>
-                                                <TableHead className="w-[120px]">Price</TableHead>
-                                                <TableHead className="w-[90px]">VAT</TableHead>
-                                                <TableHead className="w-[100px]">Unit</TableHead>
-                                                <TableHead>Validation</TableHead>
+                                                <TableHead className="w-[70px]">{l("Zeile", "Row")}</TableHead>
+                                                <TableHead>{l("Name", "Name")}</TableHead>
+                                                <TableHead className="w-[120px]">{l("Preis", "Price")}</TableHead>
+                                                <TableHead className="w-[90px]">{l("MwSt.", "VAT")}</TableHead>
+                                                <TableHead className="w-[100px]">{l("Einheit", "Unit")}</TableHead>
+                                                <TableHead>{l("Prüfung", "Validation")}</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -690,7 +733,7 @@ export default function ProductsPage() {
                                                         {row.errors.length > 0 ? (
                                                             <span className="text-destructive">{row.errors.join("; ")}</span>
                                                         ) : (
-                                                            <span className="text-emerald-600">valid</span>
+                                                            <span className="text-emerald-600 dark:text-emerald-400">{l("in Ordnung", "valid")}</span>
                                                         )}
                                                     </TableCell>
                                                 </TableRow>
@@ -704,14 +747,14 @@ export default function ProductsPage() {
                         {bulkUploadResult && (
                             <Alert>
                                 <AlertDescription>
-                                    <span>{`Processed: ${bulkUploadResult.processedRows}, Inserted: ${bulkUploadResult.insertedRows}, Failed: ${bulkUploadResult.failedRows}`}</span>
+                                    <span>{l(`Verarbeitet: ${bulkUploadResult.processedRows}, angelegt: ${bulkUploadResult.insertedRows}, fehlgeschlagen: ${bulkUploadResult.failedRows}`, `Processed: ${bulkUploadResult.processedRows}, Inserted: ${bulkUploadResult.insertedRows}, Failed: ${bulkUploadResult.failedRows}`)}</span>
                                     {bulkUploadResult.mlTrigger && (
                                         <span className="block">{`ML recompute: ${bulkUploadResult.mlTrigger.success ? "success" : "not completed"}${bulkUploadResult.mlTrigger.details ? ` (${bulkUploadResult.mlTrigger.details})` : ""}`}</span>
                                     )}
                                     {bulkUploadResult.errors.length > 0 && (
                                         <ul className="mt-2 list-disc pl-5">
                                             {bulkUploadResult.errors.slice(0, 10).map((error) => (
-                                                <li key={`${error.row}-${error.message}`}>Row {error.row}: {error.message}</li>
+                                                <li key={`${error.row}-${error.message}`}>{l("Zeile", "Row")} {error.row}: {error.message}</li>
                                             ))}
                                         </ul>
                                     )}
@@ -725,7 +768,7 @@ export default function ProductsPage() {
                         </Button>
                         <Button type="button" disabled={uploadingCsv} onClick={() => void startCsvUpload()}>
                             {uploadingCsv && <Loader2 className="animate-spin" />}
-                            Upload
+                            {l("Importieren", "Import")}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

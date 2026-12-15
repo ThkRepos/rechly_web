@@ -8,6 +8,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, Download, FileDown, FileText, Globe, Loader2, Printer } from "lucide-react";
 import { toast } from "sonner";
+import MissingCompanyHint from "@/components/dashboard/MissingCompanyHint";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -763,8 +764,11 @@ export default function InvoicePDFPage() {
 
     return (
         <div className="flex flex-col gap-4">
+            {/* New users can reach the PDF before the settings: an empty sender matters more than the GiroCode */}
+            {!company?.name?.trim() && <MissingCompanyHint className="no-print" />}
+
             {/* Informative notice if IBAN is missing for GiroCode */}
-            {!company?.bank_iban && (
+            {company?.name?.trim() && !company?.bank_iban && (
                 <Alert className="no-print">
                     <AlertTitle>
                         {pdfLanguage === "en"
@@ -797,13 +801,15 @@ export default function InvoicePDFPage() {
                         <span className="font-medium">PDF: {invoice.invoice_number}</span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    {/* On phones: language on its own row, then the four actions as an even 2 × 2 grid */}
+                    <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&_button]:w-full">
                         {/* Language Switcher for Invoice */}
+                        <div className="flex items-center gap-2 max-sm:col-span-2">
                         <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
                             <Globe className="size-4" />
                             {pdfLanguage === "en" ? "Language:" : "Sprache:"}
                         </span>
-                        <div className="inline-flex rounded-lg bg-muted p-1" role="group" aria-label={pdfLanguage === "en" ? "Language" : "Sprache"}>
+                        <div className="inline-flex rounded-lg bg-muted p-1 max-sm:[&_button]:w-auto" role="group" aria-label={pdfLanguage === "en" ? "Language" : "Sprache"}>
                             {([
                                 { label: "Deutsch", value: "de" },
                                 { label: "English", value: "en" },
@@ -821,6 +827,7 @@ export default function InvoicePDFPage() {
                                     {option.label}
                                 </button>
                             ))}
+                        </div>
                         </div>
 
                         <Button type="button" variant="outline" disabled={printing} onClick={() => void handlePrint()}>

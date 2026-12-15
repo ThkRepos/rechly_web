@@ -82,7 +82,7 @@ export default function PackageCard({ endpoint, inboxEnabled }: PackageCardProps
         <Card>
             <CardContent className="flex flex-col gap-4">
                 <div className="flex items-start gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted max-sm:hidden">
                         <FileArchive className="size-5 text-muted-foreground" aria-hidden />
                     </div>
                     <div className="min-w-0">

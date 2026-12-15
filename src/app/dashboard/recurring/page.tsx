@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Play, Plus, Repeat, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import dayjs from "dayjs";
+import StatTile from "@/components/dashboard/StatTile";
 import { useLanguage } from "@/contexts/LanguageContext";
 import EmptyState from "@/components/dashboard/EmptyState";
 import { useRecurringStore } from "@/store/recurringStore";
@@ -13,7 +14,7 @@ import { formatCurrency } from "@/lib/currencyUtils";
 import type { RecurringInterval } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -25,7 +26,6 @@ import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { cn } from "@/lib/utils";
 
 const intervalBadgeClass: Record<RecurringInterval, string> = {
     weekly: "bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300",
@@ -79,30 +79,32 @@ export default function RecurringPage() {
 
     const stats = [
         { label: t("recurring.total"), value: String(templates.length), className: "" },
-        { label: t("recurring.active"), value: String(activeCount), className: "text-emerald-500" },
-        { label: t("recurring.overdue"), value: String(overdueCount), className: "text-amber-500" },
+        { label: t("recurring.active"), value: String(activeCount), className: activeCount > 0 ? "text-emerald-600 dark:text-emerald-400" : "" },
+        { label: t("recurring.overdue"), value: String(overdueCount), className: overdueCount > 0 ? "text-amber-600 dark:text-amber-400" : "" },
     ];
+
+    // A brand-new list shows only the empty state: no rows of zeros, no second button.
+    const hasNoTemplates = !loading && templates.length === 0;
 
     return (
         <TooltipProvider>
             <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3 sm:gap-4">
-                    {stats.map((stat) => (
-                        <Card key={stat.label}>
-                            <CardContent className="pt-1">
-                                <p className="text-sm text-muted-foreground">{stat.label}</p>
-                                <p className={cn("mt-1 text-2xl font-semibold", stat.className)}>{stat.value}</p>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
+                {!hasNoTemplates && (
+                    <>
+                        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+                            {stats.map((stat) => (
+                                <StatTile key={stat.label} label={stat.label} value={stat.value} valueClassName={stat.className} />
+                            ))}
+                        </div>
 
-                <div className="flex justify-end">
-                    <Button type="button" onClick={() => router.push("/dashboard/recurring/create")}>
-                        <Plus />
-                        {t("recurring.new")}
-                    </Button>
-                </div>
+                        <div className="flex justify-end">
+                            <Button type="button" onClick={() => router.push("/dashboard/recurring/create")}>
+                                <Plus />
+                                {t("recurring.new")}
+                            </Button>
+                        </div>
+                    </>
+                )}
 
                 <Card>
                     <div className="overflow-x-auto">

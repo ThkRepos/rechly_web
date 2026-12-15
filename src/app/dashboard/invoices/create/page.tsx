@@ -1,5 +1,6 @@
 "use client";
 import HelpLink from "@/components/dashboard/HelpLink";
+import MissingCompanyHint from "@/components/dashboard/MissingCompanyHint";
 
 import DecimalInput from "@/components/DecimalInput";
 import { PriceModeToggle, readPreferredPriceMode } from "@/components/dashboard/PriceModeToggle";
@@ -135,6 +136,9 @@ export default function InvoiceCreatePage() {
 
     const [clientModalOpen, setClientModalOpen] = useState(false);
     const [clientSaving, setClientSaving] = useState(false);
+    // Quick-create dialogs: say what is missing instead of silently doing nothing.
+    const [clientNameMissing, setClientNameMissing] = useState(false);
+    const [productNameMissing, setProductNameMissing] = useState(false);
     const [clientValues, setClientValues] = useState({ name: "", email: "", phone: "", address_line1: "", postal_code: "", city: "", country: "Deutschland" });
     const emptyClientValues = { name: "", email: "", phone: "", address_line1: "", postal_code: "", city: "", country: "Deutschland" };
     const [productModalOpen, setProductModalOpen] = useState(false);
@@ -165,6 +169,25 @@ export default function InvoiceCreatePage() {
             setLoading(false);
         }
     }, [t]);
+
+    // The sender block of the invoice comes from the settings. New users can get here before
+    // they have filled them in, so say so on the review step instead of printing an empty sender.
+    const companyMissing = !loading && !company?.name?.trim();
+
+    // The hint opens the settings in a new tab; pick up the saved details when the user comes back.
+    useEffect(() => {
+        if (!companyMissing) return;
+        const refresh = () => {
+            if (document.visibilityState !== "visible") return;
+            getCompanyInfo().then((data) => { if (data?.name?.trim()) setCompany(data); }).catch(() => {});
+        };
+        document.addEventListener("visibilitychange", refresh);
+        window.addEventListener("focus", refresh);
+        return () => {
+            document.removeEventListener("visibilitychange", refresh);
+            window.removeEventListener("focus", refresh);
+        };
+    }, [companyMissing]);
 
     const toLineItem = useCallback(
         (item: {
@@ -633,7 +656,11 @@ export default function InvoiceCreatePage() {
 
     const handleCreateClient = async () => {
         const values = clientValues;
-        if (!values.name.trim()) return;
+        if (!values.name.trim()) {
+            setClientNameMissing(true);
+            document.getElementById("nc-name")?.focus();
+            return;
+        }
         try {
             setClientSaving(true);
             const newClient = await createClient({
@@ -662,7 +689,11 @@ export default function InvoiceCreatePage() {
 
     const handleCreateProduct = async () => {
         const values = productValues;
-        if (!values.name.trim()) return;
+        if (!values.name.trim()) {
+            setProductNameMissing(true);
+            document.getElementById("np-name")?.focus();
+            return;
+        }
         try {
             setProductSaving(true);
             const newProduct = await createProduct({
@@ -1078,11 +1109,14 @@ export default function InvoiceCreatePage() {
                                         invalid={showStepErrors && !selectedClient}
                                     />
                                 </div>
-                                <Button type="button" size="lg" variant="outline" onClick={() => setClientModalOpen(true)}>
+                                <Button type="button" size="lg" variant={clients.length === 0 ? "default" : "outline"} onClick={() => setClientModalOpen(true)}>
                                     <Plus />
                                     {t("invoiceCreate.newClientBtn")}
                                 </Button>
                             </div>
+                            {clients.length === 0 && !selectedClient && !loading && (
+                                <p className="-mt-2 text-sm text-muted-foreground">{t("invoiceCreate.noClientsYet")}</p>
+                            )}
                             {showStepErrors && !selectedClient && (
                                 <p role="alert" className="-mt-2 text-sm text-destructive">{t("invoiceCreate.selectClientError")}</p>
                             )}
@@ -1451,6 +1485,8 @@ export default function InvoiceCreatePage() {
                                 <Separator className="flex-1" />
                             </div>
 
+                            {companyMissing && <MissingCompanyHint newTab />}
+
                             <Card className="dashboard-subpanel">
                                 <CardContent className="flex flex-col gap-3">
                                     <div>
@@ -1465,7 +1501,7 @@ export default function InvoiceCreatePage() {
                                         <p className="text-sm text-muted-foreground">{t("invoiceCreate.totalAmount")}</p>
                                         <p className="text-xl font-semibold">{formatCurrency(totals.totalGross, language)}</p>
                                     </div>
-                                    <div className="border-t border-border pt-2 text-xs text-muted-foreground">
+                                    <div className={cn("border-t border-border pt-2 text-xs text-muted-foreground", companyMissing && "hidden")}>
                                         {company?.bank_iban ? (
                                             <span>
                                                 <span className="font-semibold text-emerald-600">✓ GiroCode: </span>
@@ -1491,6 +1527,7 @@ export default function InvoiceCreatePage() {
                             <CircleCheck className="size-12 text-primary" />
                             <h3 className="text-lg font-semibold">{t("invoiceCreate.successTitle")}</h3>
                             <p className="text-sm text-muted-foreground">{`${t("invoiceCreate.successSubtitle")} ${invoiceNumber}`}</p>
+                            {companyMissing && <MissingCompanyHint className="w-full max-w-xl" />}
                             <div className="flex flex-wrap justify-center gap-2">
                                 <Button type="button" onClick={() => router.push(`/dashboard/invoices/${createdInvoiceId}`)}>
                                     {t("invoiceCreate.viewInvoiceBtn")}
@@ -1624,6 +1661,7 @@ export default function InvoiceCreatePage() {
                 open={clientModalOpen}
                 onOpenChange={(open) => {
                     setClientModalOpen(open);
+                    setClientNameMissing(false);
                     if (!open) setClientValues(emptyClientValues);
                 }}
             >
@@ -1631,10 +1669,13 @@ export default function InvoiceCreatePage() {
                     <DialogHeader>
                         <DialogTitle>{t("invoiceCreate.newClientTitle")}</DialogTitle>
                     </DialogHeader>
+                    <form className="flex flex-col gap-4" noValidate onSubmit={(e) => { e.preventDefault(); void handleCreateClient(); }}>
                     <div className="flex flex-col gap-4">
                         <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="nc-name">{t("clients.name")}</Label>
-                            <Input id="nc-name" autoFocus value={clientValues.name} onChange={(e) => setClientValues((v) => ({ ...v, name: e.target.value }))} />
+                            <Label htmlFor="nc-name">{t("clients.name")} <span className="text-destructive" aria-hidden>*</span></Label>
+                            <Input id="nc-name" autoFocus required aria-invalid={clientNameMissing} value={clientValues.name}
+                                onChange={(e) => { setClientNameMissing(false); setClientValues((v) => ({ ...v, name: e.target.value })); }} />
+                            {clientNameMissing && <p className="text-xs text-destructive" role="alert">{t("clients.required")}</p>}
                         </div>
                         <div className="flex flex-col gap-1.5">
                             <Label htmlFor="nc-email">{t("clients.email")}</Label>
@@ -1661,7 +1702,7 @@ export default function InvoiceCreatePage() {
                         <div className="flex flex-col gap-1.5">
                             <Label>{t("clients.country")}</Label>
                             <Select value={clientValues.country} onValueChange={(v) => setClientValues((prev) => ({ ...prev, country: v }))}>
-                                <SelectTrigger aria-label={t("clients.country")}><SelectValue placeholder="Deutschland" /></SelectTrigger>
+                                <SelectTrigger className="w-full" aria-label={t("clients.country")}><SelectValue placeholder="Deutschland" /></SelectTrigger>
                                 <SelectContent>
                                     {euCountryOptions(language, clientValues.country).map((o) => (
                                         <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
@@ -1674,11 +1715,12 @@ export default function InvoiceCreatePage() {
                         <Button type="button" variant="outline" onClick={() => { setClientModalOpen(false); setClientValues(emptyClientValues); }}>
                             {t("clients.cancel")}
                         </Button>
-                        <Button type="button" disabled={clientSaving} onClick={() => void handleCreateClient()}>
+                        <Button type="submit" disabled={clientSaving}>
                             {clientSaving && <Loader2 className="animate-spin" />}
                             {t("clients.create")}
                         </Button>
                     </DialogFooter>
+                    </form>
                 </DialogContent>
             </Dialog>
 
@@ -1687,16 +1729,20 @@ export default function InvoiceCreatePage() {
                 open={productModalOpen}
                 onOpenChange={(open) => {
                     setProductModalOpen(open);
+                    setProductNameMissing(false);
                 }}
             >
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{t("invoiceCreate.newProductTitle")}</DialogTitle>
                     </DialogHeader>
+                    <form className="flex flex-col gap-4" noValidate onSubmit={(e) => { e.preventDefault(); void handleCreateProduct(); }}>
                     <div className="flex flex-col gap-4">
                         <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="np-name">{t("products.name")}</Label>
-                            <Input id="np-name" autoFocus value={productValues.name} onChange={(e) => setProductValues((v) => ({ ...v, name: e.target.value }))} />
+                            <Label htmlFor="np-name">{t("products.name")} <span className="text-destructive" aria-hidden>*</span></Label>
+                            <Input id="np-name" autoFocus required aria-invalid={productNameMissing} value={productValues.name}
+                                onChange={(e) => { setProductNameMissing(false); setProductValues((v) => ({ ...v, name: e.target.value })); }} />
+                            {productNameMissing && <p className="text-xs text-destructive" role="alert">{t("products.required")}</p>}
                         </div>
                         <div className="flex flex-col gap-1.5">
                             <Label htmlFor="np-desc">{t("products.description")}</Label>
@@ -1722,11 +1768,12 @@ export default function InvoiceCreatePage() {
                         <Button type="button" variant="outline" onClick={() => setProductModalOpen(false)}>
                             {t("products.cancel")}
                         </Button>
-                        <Button type="button" disabled={productSaving} onClick={() => void handleCreateProduct()}>
+                        <Button type="submit" disabled={productSaving}>
                             {productSaving && <Loader2 className="animate-spin" />}
                             {t("products.create")}
                         </Button>
                     </DialogFooter>
+                    </form>
                 </DialogContent>
             </Dialog>
 

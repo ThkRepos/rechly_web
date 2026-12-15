@@ -22,6 +22,7 @@ import {
     Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import StatTile from "@/components/dashboard/StatTile";
 import { useLanguage } from "@/contexts/LanguageContext";
 import EmptyState from "@/components/dashboard/EmptyState";
 import { useBankStore } from "@/store/bankStore";
@@ -167,6 +168,9 @@ export default function BankPage() {
         (inv) => inv.status === "sent" || inv.status === "draft",
     );
 
+    // Before the first import there is nothing to count, filter or match: show only the empty state.
+    const hasNoTransactions = !loading && transactions.length === 0;
+
     const renderTable = (rows: BankTransaction[]) => (
         <div className="overflow-x-auto">
             <Table>
@@ -253,8 +257,8 @@ export default function BankPage() {
 
     const stats = [
         { label: t("bank.total"), value: String(transactions.length), className: "" },
-        { label: t("bank.unmatched"), value: String(unmatchedCount), className: "text-amber-500" },
-        { label: t("bank.matched"), value: String(matchedCount), className: "text-emerald-500" },
+        { label: t("bank.unmatched"), value: String(unmatchedCount), className: unmatchedCount > 0 ? "text-amber-600 dark:text-amber-400" : "" },
+        { label: t("bank.matched"), value: String(matchedCount), className: matchedCount > 0 ? "text-emerald-600 dark:text-emerald-400" : "" },
     ];
 
     const handleFile = (file: File) => {
@@ -284,14 +288,20 @@ export default function BankPage() {
         <div className="flex flex-col gap-4">
             <div><HelpLink href="/hilfe/ausgaben-und-bank#kontoauszug" label="Hilfe zum CSV-Import und Abgleich" /></div>
 
-            <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3 sm:gap-4">
+            {hasNoTransactions ? (
+                <Card className="gap-0 py-0">
+                    <EmptyState icon={Landmark} title={t("bank.emptyTitle")} text={t("bank.emptyText")}>
+                        <Button type="button" onClick={() => setImportModalOpen(true)}>
+                            <Import />
+                            {t("bank.import")}
+                        </Button>
+                    </EmptyState>
+                </Card>
+            ) : (
+            <>
+            <div className="grid grid-cols-3 gap-3 sm:gap-4">
                 {stats.map((stat) => (
-                    <Card key={stat.label}>
-                        <CardContent className="pt-1">
-                            <p className="text-sm text-muted-foreground">{stat.label}</p>
-                            <p className={cn("mt-1 text-2xl font-semibold", stat.className)}>{stat.value}</p>
-                        </CardContent>
-                    </Card>
+                    <StatTile key={stat.label} label={stat.label} value={stat.value} valueClassName={stat.className} />
                 ))}
             </div>
 
@@ -326,6 +336,8 @@ export default function BankPage() {
                     </Tabs>
                 </CardContent>
             </Card>
+            </>
+            )}
 
             {/* Import dialog */}
             <Dialog open={importModalOpen} onOpenChange={setImportModalOpen}>

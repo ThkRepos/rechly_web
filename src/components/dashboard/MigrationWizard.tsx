@@ -542,8 +542,8 @@ export default function MigrationWizard({
                             </Badge>
                             <span className="font-semibold text-base text-slate-900 dark:text-slate-100">
                                 {isDe
-                                    ? "100% Datenhoheit & Komplett-Backup"
-                                    : "100% Data Sovereignty & Full Backup"}
+                                    ? "Komplett-Backup: alle Daten zum Mitnehmen"
+                                    : "Full backup: all your data to take with you"}
                             </span>
                         </div>
                         <p className="text-sm text-slate-600 dark:text-slate-400 m-0">
