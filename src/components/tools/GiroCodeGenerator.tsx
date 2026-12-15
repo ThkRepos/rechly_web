@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { buildGirocodePayload, GirocodeInput } from "@/lib/girocode";
 import { useSearchParams } from "next/navigation";
+import { formatAmountGerman } from "@/lib/currencyUtils";
 
 
 export default function GiroCodeGenerator() {
@@ -253,7 +254,7 @@ export default function GiroCodeGenerator() {
                                 </div>
                                 <div style={{ fontSize: 12, color: "#64748b" }}>{iban}</div>
                                 <div style={{ fontSize: 18, fontWeight: 800, color: "#2855d9", marginTop: 4 }}>
-                                    {amount.toFixed(2)} €
+                                    {formatAmountGerman(amount)} €
                                 </div>
                             </div>
 

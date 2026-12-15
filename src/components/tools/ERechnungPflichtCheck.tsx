@@ -74,7 +74,7 @@ export default function ERechnungPflichtCheck() {
             : { border: "#bfdbfe", background: "#eff6ff", badge: "bg-blue-600 text-white hover:bg-blue-600" };
 
     return (
-        <div style={{ display: "grid", gap: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 24 }}>
             <div
                 style={{
                     display: "flex",
@@ -94,7 +94,7 @@ export default function ERechnungPflichtCheck() {
                 </span>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))", gap: 20 }}>
                 <div>
                     <Label htmlFor="erp-turnover" style={{ fontWeight: 700, marginBottom: 6, display: "block" }}>
                         Gesamtumsatz 2026 (netto)
@@ -130,12 +130,12 @@ export default function ERechnungPflichtCheck() {
                 </div>
             </div>
 
-            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+            <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                 <legend style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>An wen stellen Sie Rechnungen?</legend>
                 <RadioGroup
                     value={customers}
                     onValueChange={(value) => setCustomers(value as CustomerMix)}
-                    style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}
+                    style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", gap: 10 }}
                 >
                     {CUSTOMER_OPTIONS.map((option) => (
                         <label
@@ -161,13 +161,13 @@ export default function ERechnungPflichtCheck() {
                 </RadioGroup>
             </fieldset>
 
-            <div aria-live="polite" style={{ display: "grid", gap: 16 }}>
+            <div aria-live="polite" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
                 <Card style={{ borderRadius: 12, border: `1px solid ${palette.border}`, background: palette.background }}>
                     <CardContent>
                         <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                             <CalendarCheck style={{ width: 22, height: 22, flexShrink: 0, marginTop: 2 }} />
                             <div>
-                                <Badge className={palette.badge} style={{ fontSize: 13, padding: "4px 10px", fontWeight: 700 }}>
+                                <Badge className={`${palette.badge} max-w-full whitespace-normal text-left`} style={{ fontSize: 13, padding: "4px 10px", fontWeight: 700 }}>
                                     E-Rechnungen ausstellen: {issue.badge}
                                 </Badge>
                                 <h2 style={{ fontSize: 20, fontWeight: 700, color: "#0f172a", margin: "12px 0 6px" }}>{issue.title}</h2>
@@ -182,7 +182,7 @@ export default function ERechnungPflichtCheck() {
                         <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                             <Inbox style={{ width: 22, height: 22, flexShrink: 0, marginTop: 2, color: "#2855d9" }} />
                             <div>
-                                <Badge className="bg-slate-800 text-white hover:bg-slate-800" style={{ fontSize: 13, padding: "4px 10px", fontWeight: 700 }}>
+                                <Badge className="max-w-full whitespace-normal bg-slate-800 text-left text-white hover:bg-slate-800" style={{ fontSize: 13, padding: "4px 10px", fontWeight: 700 }}>
                                     E-Rechnungen empfangen: Pflicht seit {formatDate(result.receiveSince)}
                                 </Badge>
                                 <p style={{ fontSize: 14, color: "#334155", lineHeight: 1.6, margin: "10px 0 0" }}>

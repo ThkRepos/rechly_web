@@ -1,3 +1,4 @@
+import { isDocumentNotFound } from "@/lib/appwrite-errors";
 import { NextRequest, NextResponse } from "next/server";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 import {
@@ -118,7 +119,8 @@ export async function PUT(
             updates,
         );
         return NextResponse.json({ ok: true });
-    } catch {
+    } catch (error) {
+        if (isDocumentNotFound(error)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         return NextResponse.json(
             { error: "Failed to update" },
             { status: 500 },
@@ -167,7 +169,8 @@ export async function DELETE(
 
         await databases.deleteDocument(DATABASE_ID, COLLECTIONS.EXPENSES, id);
         return NextResponse.json({ ok: true });
-    } catch {
+    } catch (error) {
+        if (isDocumentNotFound(error)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         return NextResponse.json(
             { error: "Failed to delete" },
             { status: 500 },

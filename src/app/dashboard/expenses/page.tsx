@@ -542,8 +542,9 @@ export default function ExpensesPage() {
                             />
                         </div>
                         <div className="flex flex-col gap-1.5">
-                            <Label>{t("expenses.gross")} (€)</Label>
+                            <Label htmlFor="expense-gross">{t("expenses.gross")} (€)</Label>
                             <DecimalInput
+                                id="expense-gross"
                                 value={form.amount_gross}
                                 min={0}
                                 step={0.01}

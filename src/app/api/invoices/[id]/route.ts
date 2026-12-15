@@ -13,6 +13,7 @@ import {
 } from "@/lib/appwrite-server";
 import { isCollectionNotFound } from "@/lib/appwrite-errors";
 import { InvoiceWriteError, updateDraftInvoiceRecord } from "@/lib/server/invoiceWrite";
+import { canChangeInvoiceStatus, canDeleteInvoice } from "@/lib/invoiceStatus";
 
 // GET single invoice with details
 export async function GET(
@@ -228,6 +229,15 @@ export async function PUT(
         }
 
         // Update status
+        if (!["draft", "sent", "paid", "cancelled"].includes(body?.status)) {
+            return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+        }
+        if (!canChangeInvoiceStatus(existing.status, body.status)) {
+            return NextResponse.json(
+                { error: "Eine ausgestellte Rechnung kann nicht mehr in diesen Status gesetzt werden. Für Änderungen bitte Storno / Korrektur verwenden.", code: "status_locked" },
+                { status: 409 },
+            );
+        }
         await databases.updateDocument(DATABASE_ID, COLLECTIONS.INVOICES, id, {
             status: body.status,
         });
@@ -296,6 +306,13 @@ export async function DELETE(
             return NextResponse.json(
                 { error: "Invoice not found" },
                 { status: 404 },
+            );
+        }
+
+        if (!canDeleteInvoice(existing.status)) {
+            return NextResponse.json(
+                { error: "Ausgestellte Rechnungen werden aufbewahrt und können nicht gelöscht werden. Bitte stattdessen stornieren.", code: "delete_locked" },
+                { status: 409 },
             );
         }
 

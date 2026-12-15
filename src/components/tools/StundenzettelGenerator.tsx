@@ -10,6 +10,7 @@ import {
     AlertTriangle,
     CheckCircle2,
 } from "lucide-react";
+import { localIsoDate } from "@/lib/localDate";
 
 interface TimeRow {
     id: string;
@@ -116,7 +117,7 @@ export function StundenzettelGenerator() {
             ...prev,
             {
                 id: `${Date.now()}`,
-                date: new Date().toISOString().slice(0, 10),
+                date: localIsoDate(),
                 start: "09:00",
                 end: "17:30",
                 breakMinutes: 30,
@@ -373,7 +374,7 @@ export function StundenzettelGenerator() {
             </div>
 
             {/* Printable Sheet */}
-            <div className="bg-white border border-slate-300 shadow-lg rounded-2xl p-8 max-w-4xl mx-auto print:shadow-none print:border-none text-slate-900">
+            <div className="bg-white border border-slate-300 shadow-lg rounded-2xl p-4 sm:p-8 max-w-4xl mx-auto print:shadow-none print:border-none text-slate-900">
                 <div className="flex justify-between items-start border-b border-slate-200 pb-4 mb-6">
                     <div>
                         <h2 className="text-xl font-extrabold text-slate-900">
@@ -386,32 +387,36 @@ export function StundenzettelGenerator() {
                     </div>
                 </div>
 
-                <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                        <tr className="border-b-2 border-slate-900 font-bold uppercase text-slate-600">
-                            <th className="py-2 pr-2">Datum</th>
-                            <th className="py-2 px-2">Zeitraum</th>
-                            <th className="py-2 px-2">Pause</th>
-                            <th className="py-2 px-2">Ausgeführte Tätigkeit</th>
-                            <th className="py-2 pl-2 text-right">Netto-Std.</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                        {evaluatedRows.map((r) => (
-                            <tr key={r.id}>
-                                <td className="py-2.5 pr-2 font-mono">{r.date}</td>
-                                <td className="py-2.5 px-2 font-mono">
-                                    {r.start} – {r.end}
-                                </td>
-                                <td className="py-2.5 px-2">{r.breakMinutes} Min.</td>
-                                <td className="py-2.5 px-2 font-medium">{r.projectTask}</td>
-                                <td className="py-2.5 pl-2 text-right font-mono font-bold">
-                                    {r.decimalHours.toFixed(2).replace(".", ",")} h
-                                </td>
+                <div className="overflow-x-auto print:overflow-visible">
+    
+                    <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr className="border-b-2 border-slate-900 font-bold uppercase text-slate-600">
+                                <th className="py-2 pr-2">Datum</th>
+                                <th className="py-2 px-2">Zeitraum</th>
+                                <th className="py-2 px-2">Pause</th>
+                                <th className="py-2 px-2">Ausgeführte Tätigkeit</th>
+                                <th className="py-2 pl-2 text-right">Netto-Std.</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                            {evaluatedRows.map((r) => (
+                                <tr key={r.id}>
+                                    <td className="py-2.5 pr-2 font-mono">{r.date}</td>
+                                    <td className="py-2.5 px-2 font-mono">
+                                        {r.start} – {r.end}
+                                    </td>
+                                    <td className="py-2.5 px-2">{r.breakMinutes} Min.</td>
+                                    <td className="py-2.5 px-2 font-medium">{r.projectTask}</td>
+                                    <td className="py-2.5 pl-2 text-right font-mono font-bold">
+                                        {r.decimalHours.toFixed(2).replace(".", ",")} h
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+
+                </div>
 
                 <div className="mt-6 pt-4 border-t-2 border-slate-900 flex justify-between items-center text-sm font-bold">
                     <span>Gesamtstunden ({monthLabel}):</span>

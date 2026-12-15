@@ -7,6 +7,7 @@ import {
     DATABASE_ID,
     COLLECTIONS,
 } from "@/lib/appwrite-server";
+import { berlinIsoDate } from "@/lib/localDate";
 
 /**
  * Mahnwesen: dunning notices for one invoice.
@@ -137,7 +138,7 @@ export async function POST(
         }
         const noticeNumber = `MA-${year}-${String(next).padStart(3, "0")}`;
 
-        const today = new Date().toISOString().slice(0, 10);
+        const today = berlinIsoDate();
         const daysOverdue = invoice.dueDate
             ? Math.max(
                   0,

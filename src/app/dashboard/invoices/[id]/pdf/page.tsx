@@ -28,9 +28,10 @@ import QRCode from "qrcode";
 import { buildGirocodePayload } from "@/lib/girocode";
 import { getInvoiceById } from "@/lib/invoiceService";
 import { getCompanyInfo } from "@/lib/companyService";
-import { displayUnitPrice, formatCurrency, normalizePriceMode } from "@/lib/currencyUtils";
+import { displayUnitPrice, documentLineTotal, formatCurrency, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
 import { formatDateGerman } from "@/lib/dateUtils";
-import { formatServicePeriod } from "@/lib/invoiceForm";
+import { formatServicePeriod, hasItemServicePeriod } from "@/lib/invoiceForm";
+import { resolveAccentColor, resolveDocumentTexts } from "@/lib/documentStyle";
 import { isPdfSafeLogo } from "@/lib/companyLogo";
 import { downloadInvoiceWithFeedback } from "@/components/dashboard/eInvoiceDownloadModal";
 import type { EInvoiceFormat } from "@/lib/eRechnung/downloadClient";
@@ -55,6 +56,11 @@ const styles = StyleSheet.create({
         fontSize: 16,
         fontWeight: "bold",
         marginBottom: 4,
+    },
+    documentText: {
+        fontSize: 10,
+        lineHeight: 1.4,
+        marginBottom: 14,
     },
     invoiceTitle: {
         fontSize: 24,
@@ -264,7 +270,7 @@ const InvoicePDF = ({
     language = "de",
 }: InvoicePDFProps) => {
     const clientAddress = invoice.client
-        ? `${invoice.client.address_line1}\n${invoice.client.postal_code} ${invoice.client.city}`
+        ? [invoice.client.address_line1, [invoice.client.postal_code, invoice.client.city].filter(Boolean).join(" ")].filter(Boolean).join("\n")
         : "";
     const buyerIdLine = formatPartyIdentifier(
         invoice.e_invoice?.buyer_identifier,
@@ -277,6 +283,10 @@ const InvoicePDF = ({
     const deliveryLine = formatDeliveryLocation(
         invoice.e_invoice?.delivery || company?.e_invoice?.delivery,
     );
+    const accent = resolveAccentColor(company);
+    const documentTexts = resolveDocumentTexts(company, invoice.correction_type ? "correction" : "invoice");
+    // The invoice's own terms win over the company default (same as the e-invoice PDF).
+    const paymentTermsText = invoice.payment_terms?.trim() || company?.payment_terms_default || "";
 
     return (
         <Document>
@@ -297,7 +307,7 @@ const InvoicePDF = ({
                         </Text>
                     </View>
                     <View>
-                        <Text style={styles.invoiceTitle}>{t("invoicePdf.invoiceTitle")}</Text>
+                        <Text style={[styles.invoiceTitle, { color: accent }]}>{t("invoicePdf.invoiceTitle")}</Text>
                         <Text style={styles.invoiceNumber}>
                             {invoice.invoice_number}
                         </Text>
@@ -383,6 +393,15 @@ const InvoicePDF = ({
                             </Text>
                         </View>
                     )}
+                    {!formatServicePeriod(
+                        invoice.delivery_date_start,
+                        invoice.delivery_date_end ?? invoice.delivery_date,
+                    ) && !hasItemServicePeriod(invoice.items) && invoice.issue_date && (
+                        <View style={styles.infoItem}>
+                            <Text style={styles.infoLabel}>{t("invoicePdf.serviceDate")}</Text>
+                            <Text style={styles.infoValue}>{formatDateGerman(invoice.issue_date)}</Text>
+                        </View>
+                    )}
                     {invoice.purchase_order_ref?.trim() && (
                         <View style={styles.infoItem}>
                             <Text style={styles.infoLabel}>{t("invoicePdf.purchaseOrderRef")}</Text>
@@ -396,6 +415,11 @@ const InvoicePDF = ({
                         <Text style={styles.infoValue}>EUR</Text>
                     </View>
                 </View>
+
+                {/* Optional intro text from the settings */}
+                {documentTexts.intro ? (
+                    <Text style={styles.documentText}>{documentTexts.intro}</Text>
+                ) : null}
 
                 {/* Table */}
                 <View style={styles.table}>
@@ -419,7 +443,7 @@ const InvoicePDF = ({
                             {t("invoicePdf.vat")}
                         </Text>
                         <Text style={[styles.colTotal, styles.headerText]}>
-                            {invoice.price_mode === "gross" ? t("invoicePdf.totalGross") : t("invoicePdf.total")}
+                            {invoice.price_mode === "gross" ? t("invoicePdf.totalGross") : t("invoicePdf.totalNet")}
                         </Text>
                     </View>
 
@@ -439,7 +463,7 @@ const InvoicePDF = ({
                                     )}
                                 </Text>
                                 <Text style={styles.colQuantity}>
-                                    {item.quantity}
+                                    {formatQuantity(item.quantity)}
                                 </Text>
                                 <Text style={styles.colUnit}>
                                     {item.unit_of_measure}
@@ -451,7 +475,7 @@ const InvoicePDF = ({
                                     {item.tax_rate_percent}%
                                 </Text>
                                 <Text style={styles.colTotal}>
-                                    {formatCurrency(item.total)}
+                                    {formatCurrency(documentLineTotal(item, invoice.price_mode))}
                                 </Text>
                             </View>
                         )
@@ -472,11 +496,11 @@ const InvoicePDF = ({
                             {formatCurrency(invoice.total_vat)}
                         </Text>
                     </View>
-                    <View style={styles.totalFinal}>
+                    <View style={[styles.totalFinal, { borderTopColor: accent }]}>
                         <Text style={styles.totalFinalLabel}>
                             {t("invoicePdf.grandTotal")}
                         </Text>
-                        <Text style={styles.totalFinalValue}>
+                        <Text style={[styles.totalFinalValue, { color: accent }]}>
                             {formatCurrency(invoice.total_gross)}
                         </Text>
                     </View>
@@ -513,11 +537,11 @@ const InvoicePDF = ({
                 )}
 
                 {/* Payment Terms */}
-                {company?.payment_terms_default && (
+                {paymentTermsText ? (
                     <View style={styles.paymentTerms}>
-                        <Text>{company.payment_terms_default}</Text>
+                        <Text>{paymentTermsText}</Text>
                     </View>
-                )}
+                ) : null}
 
                 {/* Girocode: scan-to-pay QR (EPC069-12) */}
                 {girocodeUrl && (
@@ -548,6 +572,11 @@ const InvoicePDF = ({
                         </View>
                     </View>
                 )}
+
+                {/* Optional closing text from the settings */}
+                {documentTexts.closing ? (
+                    <Text style={[styles.documentText, { marginTop: 14, marginBottom: 0 }]}>{documentTexts.closing}</Text>
+                ) : null}
 
                 {/* Footer */}
                 <View style={styles.footer}>

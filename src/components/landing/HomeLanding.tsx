@@ -559,7 +559,7 @@ export default function HomeLanding() {
                                     href: "/desktop",
                                     title: l("Rechnungsprogramm offline (Desktop)", "Offline invoicing software (Desktop)"),
                                     text: l(
-                                        "100 % lokale Desktop-App für Windows & macOS ohne Cloud und ohne Abo.",
+                                        "Lokale Desktop-App für Windows & macOS ohne Cloud und ohne Abo.",
                                         "100% local desktop app for Windows & macOS with no cloud and no subscription.",
                                     ),
                                 },

@@ -12,6 +12,7 @@ import {
     LOCAL_AI_HOSTED_MESSAGE,
     validateOutboundAiUrl,
 } from "@/lib/server/security";
+import { berlinIsoDate } from "@/lib/localDate";
 
 export const AI_PREFS_KEY = "rechly_ai_settings";
 export const AI_USAGE_PREFS_KEY = "rechly_ai_usage";
@@ -500,7 +501,7 @@ export async function generateAIText(
 function sanitizeAIUsageLog(value: unknown): AIUsageLog {
     if (!value || typeof value !== "object") {
         return {
-            current_day: new Date().toISOString().slice(0, 10),
+            current_day: berlinIsoDate(),
             current_day_count: 0,
             total_requests: 0,
             recent_events: [],
@@ -512,7 +513,7 @@ function sanitizeAIUsageLog(value: unknown): AIUsageLog {
         current_day:
             typeof candidate.current_day === "string"
                 ? candidate.current_day
-                : new Date().toISOString().slice(0, 10),
+                : berlinIsoDate(),
         current_day_count:
             typeof candidate.current_day_count === "number"
                 ? candidate.current_day_count
@@ -538,7 +539,7 @@ function sanitizeAIUsageLog(value: unknown): AIUsageLog {
 }
 
 export function getPublicAIUsage(prefs: Record<string, unknown>) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = berlinIsoDate();
     const usage = sanitizeAIUsageLog(prefs[AI_USAGE_PREFS_KEY]);
     const limit = getDailyAIRateLimit();
     const used = usage.current_day === today ? usage.current_day_count : 0;
@@ -561,7 +562,7 @@ export async function assertAndRecordAIUsage(options: {
     model: string;
     action: string;
 }) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = berlinIsoDate();
     const usage = sanitizeAIUsageLog(options.prefs[AI_USAGE_PREFS_KEY]);
     const dailyLimit = getDailyAIRateLimit();
     const currentDayCount =

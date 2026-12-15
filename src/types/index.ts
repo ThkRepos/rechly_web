@@ -33,6 +33,15 @@ export interface UserCompany {
     invoice_number_prefix?: string;
     invoice_number_pattern?: string;
     next_invoice_number?: number;
+    /** Accent colour for PDFs (#RRGGBB); default blue when empty. */
+    accent_color?: string;
+    /** Default intro/closing texts printed on invoices and offers. */
+    invoice_intro_text?: string;
+    invoice_closing_text?: string;
+    offer_intro_text?: string;
+    offer_closing_text?: string;
+    /** Default payment term in days (due date of new invoices). */
+    payment_days?: number;
     created_at: number;
     updated_at: number;
 }

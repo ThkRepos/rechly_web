@@ -5,6 +5,7 @@
  */
 
 import { calculateVerzugszinsen, getLatestBaseRate } from "./verzugszinsen";
+import { localIsoDate } from "@/lib/localDate";
 
 export type DunningLevel = 1 | 2 | 3;
 
@@ -50,7 +51,7 @@ export function calculateDunning(input: DunningInput): DunningCalculation {
     const diffMs = today.getTime() - dueDateObj.getTime();
     const daysOverdue = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
 
-    const todayStr = today.toISOString().split("T")[0];
+    const todayStr = localIsoDate(today);
 
     // Interest calculation
     let interestAmount = 0;
@@ -83,7 +84,7 @@ export function calculateDunning(input: DunningInput): DunningCalculation {
     const graceDays = input.customGraceDays ?? (input.dunningLevel === 1 ? 10 : input.dunningLevel === 2 ? 7 : 5);
     const deadlineObj = new Date();
     deadlineObj.setDate(deadlineObj.getDate() + graceDays);
-    const newDeadlineDate = deadlineObj.toISOString().split("T")[0];
+    const newDeadlineDate = localIsoDate(deadlineObj);
 
     // Format German date strings
     const fmt = (iso: string) => {

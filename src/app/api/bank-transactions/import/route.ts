@@ -21,6 +21,7 @@ import {
 } from "@/lib/bank/importPlan";
 import { isUnknownAttribute } from "@/lib/appwrite-errors";
 import { allDocuments } from "@/lib/server/pagination";
+import { berlinIsoDate } from "@/lib/localDate";
 
 interface NormalizedTransaction {
     /** Canonical booking date (YYYY-MM-DD) */
@@ -114,7 +115,7 @@ function parseGeneric(rows: Record<string, string>[]): NormalizedTransaction[] {
                 // violate the 10-char bookingDate attribute as-is.
                 bookingDate:
                     (dateKey ? normalizeBookingDate(r[dateKey]) : undefined) ??
-                    new Date().toISOString().slice(0, 10),
+                    berlinIsoDate(),
                 amount: amountKey
                     ? parseFloat(
                           r[amountKey]

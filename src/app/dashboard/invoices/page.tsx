@@ -16,7 +16,7 @@ import { getCompanyInfo } from "@/lib/companyService";
 import { downloadInvoiceWithFeedback } from "@/components/dashboard/eInvoiceDownloadModal";
 import InvoiceStatusBadge from "@/components/dashboard/InvoiceStatusBadge";
 import InvoiceSummaryTiles from "@/components/dashboard/InvoiceSummaryTiles";
-import { daysOverdue, isInvoiceOverdue, localDateISO, summarizeInvoices } from "@/lib/invoiceStatus";
+import { daysOverdue, isInvoiceOverdue, localDateISO, summarizeInvoices, canDeleteInvoice } from "@/lib/invoiceStatus";
 import type { InvoiceWithClient, Invoice } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -299,10 +299,14 @@ function InvoicesPageContent() {
                 }}>
                     <FileText />{t("erechnung.downloadXRechnungBtn")}
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(record.id!)}>
-                    <Trash2 />{t("invoices.delete")}
-                </DropdownMenuItem>
+                {canDeleteInvoice(record.status) && (
+                    <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(record.id!)}>
+                            <Trash2 />{t("invoices.delete")}
+                        </DropdownMenuItem>
+                    </>
+                )}
             </DropdownMenuContent>
         </DropdownMenu>
     );

@@ -170,7 +170,7 @@ export default function ClientsPage() {
     // Filter clients based on search
     const filteredClients = clients.filter(
         (client) =>
-            client.name.toLowerCase().includes(searchText.toLowerCase()) ||
+            (client.name ?? "").toLowerCase().includes(searchText.toLowerCase()) ||
             client.email?.toLowerCase().includes(searchText.toLowerCase()) ||
             client.city?.toLowerCase().includes(searchText.toLowerCase()),
     );
@@ -405,7 +405,7 @@ export default function ClientsPage() {
         }
     };
 
-    const filteredSorted = [...filteredClients].sort((a, b) => a.name.localeCompare(b.name));
+    const filteredSorted = [...filteredClients].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "de"));
     const pageCount = Math.max(1, Math.ceil(filteredSorted.length / pageSize));
     const safePage = Math.min(page, pageCount);
     const pageClients = filteredSorted.slice((safePage - 1) * pageSize, safePage * pageSize);

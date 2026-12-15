@@ -57,7 +57,7 @@ export default function ERechnungSoftwarePage() {
                     ],
                     bullets: [
                         "1-Klick-Export für XRechnung 3.0 und ZUGFeRD 2.3",
-                        "Integrierter Leitweg-ID-Validator verhindert Abweisung durch Behördenportale",
+                        "Integrierter Leitweg-ID-Validator prüft Aufbau und Prüfziffer vor dem Versand",
                         "Kostenloser integrierter E-Rechnung Viewer zur Sichtprüfung",
                         "DATEV-Export für die nahtlose Übergabe an das Steuerbüro",
                     ],

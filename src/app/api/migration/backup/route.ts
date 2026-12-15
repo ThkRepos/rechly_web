@@ -1,3 +1,4 @@
+import { documentSettingsFromDoc } from "@/lib/documentStyle";
 import { NextResponse } from "next/server";
 import { Query } from "node-appwrite";
 import {
@@ -7,6 +8,7 @@ import {
     COLLECTIONS,
 } from "@/lib/appwrite-server";
 import type { RechlyBackupBundle } from "@/lib/migration/importer";
+import { berlinIsoDate } from "@/lib/localDate";
 
 export async function GET() {
     try {
@@ -100,6 +102,7 @@ export async function GET() {
                   is_small_business: companyDoc.isSmallBusiness ?? false,
                   is_flat_rate_farming: companyDoc.isFlatRateFarming ?? false,
                   payment_terms_default: companyDoc.paymentTermsDefault,
+                  ...documentSettingsFromDoc(companyDoc),
               }
             : null;
 
@@ -241,7 +244,7 @@ export async function GET() {
             expenses,
         };
 
-        const dateStr = new Date().toISOString().slice(0, 10);
+        const dateStr = berlinIsoDate();
         return new NextResponse(JSON.stringify(bundle, null, 2), {
             status: 200,
             headers: {

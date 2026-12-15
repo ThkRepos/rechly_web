@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Printer, Receipt, Sparkles } from "lucide-react";
 import { amountToGermanReceiptWords } from "@/lib/tools/germanNumberWords";
+import { localIsoDate } from "@/lib/localDate";
 
 const formatEUR = (val: number) =>
     new Intl.NumberFormat("de-DE", {
@@ -18,7 +19,7 @@ const formatDateDE = (iso: string) => {
 };
 
 export function QuittungGenerator() {
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = localIsoDate();
 
     const [receiptNo, setReceiptNo] = useState("QU-2026-041");
     const [grossAmountStr, setGrossAmountStr] = useState("238.00");

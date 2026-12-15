@@ -5,6 +5,7 @@ import { normalizePriceMode } from "@/lib/currencyUtils";
 import { buildAttachmentDisposition } from "@/lib/eRechnung/disposition";
 import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
 import { generateOfferPDF } from "@/lib/eRechnung/zugferd";
+import { documentSettingsFromDoc } from "@/lib/documentStyle";
 import type { OfferWithDetails, UserCompany } from "@/types";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 
@@ -52,6 +53,7 @@ export function companyFromDoc(companyDoc: Doc): UserCompany {
         logo_base64: text(companyDoc.logoBase64),
         // Offers never print the default payment terms.
         payment_terms_default: "",
+        ...documentSettingsFromDoc(companyDoc),
         invoice_number_prefix: String(companyDoc.invoiceNumberPrefix ?? "RE"),
         next_invoice_number: typeof companyDoc.nextInvoiceNumber === "number" ? companyDoc.nextInvoiceNumber : 1,
         created_at: new Date(companyDoc.$createdAt).getTime(),

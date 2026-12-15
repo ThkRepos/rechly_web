@@ -9,6 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getTaxDeadlines, generateIcsCalendar, TaxDeadline } from "@/lib/tools/taxDeadlines";
+import { localIsoDate } from "@/lib/localDate";
 
 
 export default function SteuerkalenderRechner({ year = 2026 }: { year?: number } = {}) {
@@ -31,7 +32,7 @@ export default function SteuerkalenderRechner({ year = 2026 }: { year?: number }
         return deadlines.filter((d) => d.category === selectedCategory);
     }, [deadlines, selectedCategory]);
 
-    const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
+    const todayStr = useMemo(() => localIsoDate(), []);
 
     const downloadIcs = () => {
         const icsContent = generateIcsCalendar(filteredDeadlines, year);

@@ -319,7 +319,8 @@ export default function StundensatzRechner() {
 
                 <Link href="/register">
                     <Button
-                        style={{ background: "#2855d9", height: 42, padding: "0 20px" }}
+                        className="h-auto min-h-[42px] max-w-full whitespace-normal py-2.5 text-left"
+                        style={{ background: "#2855d9", padding: "10px 20px" }}
                     >
                         <ArrowRight />
                         Angebot mit {calc.recommendedHourlyRate} €/Std. in Rechly schreiben

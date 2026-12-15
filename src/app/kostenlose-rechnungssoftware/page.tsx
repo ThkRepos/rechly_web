@@ -76,7 +76,7 @@ export default function KostenloseRechnungssoftwarePage() {
                 {
                     title: "Warum Open Source & Offline-Betrieb dauerhaft Sicherheit geben",
                     body: [
-                        "Bei Rechnungsdaten geht es um Ihr Geschäft und um personenbezogene Daten Ihrer Kunden. Offener Quellcode (AGPL-3.0) bedeutet: nachvollziehbare Datenverarbeitung statt Blackbox, EU-Hosting in der Web-Version, 100 % lokale SQLite-Speicherung in Rechly Desktop und kein Anbieter-Lock-in.",
+                        "Bei Rechnungsdaten geht es um Ihr Geschäft und um personenbezogene Daten Ihrer Kunden. Offener Quellcode (AGPL-3.0) bedeutet: nachvollziehbare Datenverarbeitung statt Blackbox, EU-Hosting in der Web-Version, lokale SQLite-Speicherung in Rechly Desktop und kein Anbieter-Lock-in.",
                         "Wenn ein proprietärer Anbieter sein Gratis-Modell streicht, sitzen Sie fest. Bei Open-Source-Software bleibt Ihnen Ihre Arbeitsumgebung erhalten.",
                     ],
                 },

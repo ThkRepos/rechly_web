@@ -217,7 +217,7 @@ export default function DesktopSeoPage() {
                     <p className={s.heroText}>
                         Schluss mit teuren Cloud-Abos, künstlichen Rechnungslimits und unflexiblen Word-Vorlagen: Mit{" "}
                         <strong>Rechly Desktop</strong> installieren Sie ein vollwertiges, deutsches{" "}
-                        <strong>Open-Source-Fakturierungsprogramm</strong> direkt auf Ihrem PC oder Mac. Alle Kundendaten, Angebote und Rechnungen bleiben zu 100 % lokal auf Ihrer Festplatte – ohne Registrierung, ohne Cloud-Zwang, kostenlos und Open Source.
+                        <strong>Open-Source-Fakturierungsprogramm</strong> direkt auf Ihrem PC oder Mac. Alle Kundendaten, Angebote und Rechnungen bleiben lokal auf Ihrer Festplatte – ohne Registrierung, ohne Cloud-Zwang, kostenlos und Open Source.
                     </p>
 
                     <div className={s.heroMeta}>
@@ -249,13 +249,13 @@ export default function DesktopSeoPage() {
                         </div>
                         <div>
                             <p className={s.factLabel}>Datenhaltung</p>
-                            <p className={s.factValue}>100 % Lokal (SQLite)</p>
+                            <p className={s.factValue}>Lokal (SQLite)</p>
                             <p className={s.factSub}>Kein Account, keine Cloud</p>
                         </div>
                         <div>
                             <p className={s.factLabel}>E-Rechnung 2025–2028</p>
                             <p className={s.factValue}>XRechnung & ZUGFeRD</p>
-                            <p className={s.factSub}>EN 16931 & PEPPOL-konform</p>
+                            <p className={s.factSub}>Nach der Norm EN 16931</p>
                         </div>
                         <div>
                             <p className={s.factLabel}>Systeme</p>
@@ -384,7 +384,7 @@ export default function DesktopSeoPage() {
                                     <td className={s.rechlyCol}>
                                         <span className={s.yes}>
                                             <CheckCircle2 size={16} aria-hidden="true" />
-                                            100 % lokal & offline
+                                            Lokal & offline nutzbar
                                         </span>
                                     </td>
                                     <td>
@@ -542,7 +542,7 @@ export default function DesktopSeoPage() {
                                 <li>
                                     <CheckCircle2 size={16} aria-hidden="true" />
                                     <span>
-                                        <strong>Datenschutzbewusste Teams:</strong> 100 % lokale Speicherung ohne Weitergabe von Kundendaten an externe Cloud-Server.
+                                        <strong>Datenschutzbewusste Teams:</strong> Lokale Speicherung ohne Weitergabe von Kundendaten an externe Cloud-Server.
                                     </span>
                                 </li>
                             </ul>

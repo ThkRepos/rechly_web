@@ -1,3 +1,4 @@
+import { isDocumentNotFound } from "@/lib/appwrite-errors";
 import { ClientMetadataUnavailableError } from "@/lib/server/clientMetadata";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 import { IdentifierValidationError } from "@/lib/eRechnung/identifiers";
@@ -55,6 +56,7 @@ export async function GET(
 
         return NextResponse.json(mapClientDocument(doc));
     } catch (error) {
+        if (isDocumentNotFound(error)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         if (error instanceof IdentifierValidationError) return NextResponse.json({ error: error.message }, { status: 400 });
         console.error("Error fetching client:", {
             code: (error as { code?: number } | null)?.code,
@@ -183,6 +185,7 @@ export async function DELETE(
 
         return NextResponse.json({ success: true });
     } catch (error) {
+        if (isDocumentNotFound(error)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         if (error instanceof IdentifierValidationError) return NextResponse.json({ error: error.message }, { status: 400 });
         console.error("Error deleting client:", error);
         return NextResponse.json(

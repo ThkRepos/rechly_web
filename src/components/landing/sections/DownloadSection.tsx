@@ -116,7 +116,7 @@ export default function DownloadSection() {
                         marginBottom: 16,
                     }}
                 >
-                    100 % LOKAL & OFFLINE
+                    LOKAL & OFFLINE NUTZBAR
                 </div>
 
                 {/* Heading */}
@@ -151,7 +151,7 @@ export default function DownloadSection() {
                 <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mb-8">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f8fafc] border border-[#e3e9f1] text-xs font-semibold text-[#33475e]">
                         <ShieldCheck size={14} style={{ color: "#1c6b4a" }} />
-                        100 % lokal gespeichert
+                        Lokal gespeichert
                     </span>
                     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f8fafc] border border-[#e3e9f1] text-xs font-semibold text-[#33475e]">
                         <CloudOff size={14} style={{ color: "#2855d9" }} />

@@ -5,6 +5,7 @@ import DecimalInput from "@/components/DecimalInput";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
+import { formatAmountGerman } from "@/lib/currencyUtils";
 
 export default function SkontoRechner() {
     const [grossAmount, setGrossAmount] = useState<number>(3500);
@@ -128,7 +129,7 @@ export default function SkontoRechner() {
                             Reine Skonto-Ersparnis
                         </span>
                         <div style={{ fontSize: 24, fontWeight: 900, color: "#059669", marginTop: 4 }}>
-                            {calc.discountAmount.toFixed(2)} €
+                            {formatAmountGerman(calc.discountAmount)} €
                         </div>
                         <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
                             Direkter Rabatt bei Zahlung in {skontoDays} Tagen
@@ -142,10 +143,10 @@ export default function SkontoRechner() {
                             Überweisungsbetrag
                         </span>
                         <div style={{ fontSize: 24, fontWeight: 900, color: "#0f172a", marginTop: 4 }}>
-                            {calc.discountedGross.toFixed(2)} €
+                            {formatAmountGerman(calc.discountedGross)} €
                         </div>
                         <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
-                            Statt {grossAmount.toFixed(2)} € brutto
+                            Statt {formatAmountGerman(grossAmount)} € brutto
                         </div>
                     </CardContent>
                 </Card>
@@ -161,7 +162,7 @@ export default function SkontoRechner() {
                             Effektiver Jahreszins (p. a.)
                         </span>
                         <div style={{ fontSize: 26, fontWeight: 900, color: "#2855d9", marginTop: 4 }}>
-                            {calc.effectiveAnnualRate.toFixed(1)} %
+                            {calc.effectiveAnnualRate.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %
                         </div>
                         <div style={{ fontSize: 12, color: "#2855d9", marginTop: 2 }}>
                             Vergleichszins für {calc.daysDifference} Tage Kreditfrist
@@ -209,8 +210,8 @@ export default function SkontoRechner() {
                             </div>
                             <p style={{ margin: "6px 0 0 0", fontSize: 13, color: "#334155", lineHeight: 1.5 }}>
                                 Selbst wenn du für {calc.daysDifference} Tage dein Bankkonto überziehst (Zinskosten:{" "}
-                                {calc.bankInterestCost.toFixed(2)} €), sparst du unterm Strich noch immer{" "}
-                                <strong>+{calc.netProfitTakingCredit.toFixed(2)} € Reingewinn</strong>!
+                                {formatAmountGerman(calc.bankInterestCost)} €), sparst du unterm Strich noch immer{" "}
+                                <strong>+{formatAmountGerman(calc.netProfitTakingCredit)} € Reingewinn</strong>!
                             </p>
                         </div>
 
@@ -256,11 +257,11 @@ export default function SkontoRechner() {
                         <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 14 }}>
                             <div style={{ display: "flex", justifyContent: "space-between" }}>
                                 <span style={{ color: "#64748b" }}>Minderung des Nettoaufwands:</span>
-                                <span style={{ fontWeight: 700, color: "#0f172a" }}>- {calc.netDiscount.toFixed(2)} €</span>
+                                <span style={{ fontWeight: 700, color: "#0f172a" }}>- {formatAmountGerman(calc.netDiscount)} €</span>
                             </div>
                             <div style={{ display: "flex", justifyContent: "space-between" }}>
                                 <span style={{ color: "#64748b" }}>Korrektur des Vorsteuerabzugs (§ 17 Abs. 1):</span>
-                                <span style={{ fontWeight: 700, color: "#dc2626" }}>- {calc.vatDiscount.toFixed(2)} €</span>
+                                <span style={{ fontWeight: 700, color: "#dc2626" }}>- {formatAmountGerman(calc.vatDiscount)} €</span>
                             </div>
                             <div
                                 style={{
@@ -270,7 +271,7 @@ export default function SkontoRechner() {
                                     paddingTop: 8 }}
                             >
                                 <span style={{ fontWeight: 700, color: "#0f172a" }}>Gesamte Entlastung:</span>
-                                <span style={{ fontWeight: 800, color: "#059669" }}>- {calc.discountAmount.toFixed(2)} €</span>
+                                <span style={{ fontWeight: 800, color: "#059669" }}>- {formatAmountGerman(calc.discountAmount)} €</span>
                             </div>
                         </div>
 

@@ -8,6 +8,8 @@ import {
     DATABASE_ID,
     COLLECTIONS,
 } from "@/lib/appwrite-server";
+import { berlinIsoDate } from "@/lib/localDate";
+import { nextPrefixedNumber } from "@/lib/server/invoiceWrite";
 
 export async function POST(
     request: NextRequest,
@@ -55,11 +57,8 @@ export async function POST(
             [Query.equal("invoiceId", id), Query.limit(200)],
         );
 
-        const now = new Date();
-        const yyyyMM = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
-        const suffix = Math.floor(Math.random() * 9000 + 1000);
         const prefix = type === "credit_note" ? "GS" : "KR";
-        const newNumber = `${prefix}-${yyyyMM}-${suffix}`;
+        const newNumber = await nextPrefixedNumber(databases, user.$id, prefix, berlinIsoDate());
         const newId = ID.unique();
 
         const permissions = [
@@ -68,7 +67,7 @@ export async function POST(
             Permission.delete(Role.user(user.$id)),
         ];
 
-        const today = new Date().toISOString().slice(0, 10);
+        const today = berlinIsoDate();
 
         // For credit_note: negate all item quantities. For correction: copy as-is (draft).
         const quantityMultiplier = type === "credit_note" ? -1 : 1;

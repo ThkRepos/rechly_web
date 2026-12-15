@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Download } from "lucide-react";
 import { calculateEuer, EuerRevenueCategory, EuerExpenseCategory } from "@/lib/tools/euer";
+import { formatAmountGerman } from "@/lib/currencyUtils";
 
 
 export default function EuerRechner() {
@@ -67,7 +68,11 @@ export default function EuerRechner() {
             `ELSTER USt-Zahllast (Kz 83);${calculation.elster.kz83Zahllast.toFixed(2)};;`,
         ];
 
-        const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        // German Excel reads semicolon CSV with decimal commas ("1234,50"), not dots.
+        const germanLines = lines.map((line) =>
+            line.split(";").map((cell) => (/^-?\d+\.\d+$/.test(cell) ? cell.replace(".", ",") : cell)).join(";"),
+        );
+        const blob = new Blob(["\uFEFF" + germanLines.join("\n")], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
@@ -145,7 +150,7 @@ export default function EuerRechner() {
                                     Umsätze zu 19 % (Kz 81)
                                 </span>
                                 <span style={{ fontSize: 12, color: "#64748b" }}>
-                                    USt: {(rev19 * 0.19).toFixed(2)} €
+                                    USt: {formatAmountGerman(rev19 * 0.19)} €
                                 </span>
                             </div>
                             <DecimalInput
@@ -163,7 +168,7 @@ export default function EuerRechner() {
                                     Umsätze zu 7 % (Kz 86)
                                 </span>
                                 <span style={{ fontSize: 12, color: "#64748b" }}>
-                                    USt: {(rev7 * 0.07).toFixed(2)} €
+                                    USt: {formatAmountGerman(rev7 * 0.07)} €
                                 </span>
                             </div>
                             <DecimalInput
@@ -274,22 +279,22 @@ export default function EuerRechner() {
                         <div style={{ background: "#ffffff", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                 <Badge className="bg-blue-600 text-white hover:bg-blue-600">Kz 81</Badge>
-                                <span style={{ fontSize: 11, color: "#64748b" }}>Steuer: {calculation.elster.kz81Tax.toFixed(2)} €</span>
+                                <span style={{ fontSize: 11, color: "#64748b" }}>Steuer: {formatAmountGerman(calculation.elster.kz81Tax)} €</span>
                             </div>
                             <div style={{ fontSize: 12, color: "#475569", marginTop: 4 }}>Umsätze zu 19 % (Bemessungsgrundlage)</div>
                             <div style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", marginTop: 2 }}>
-                                {calculation.elster.kz81Base.toFixed(2)} €
+                                {formatAmountGerman(calculation.elster.kz81Base)} €
                             </div>
                         </div>
 
                         <div style={{ background: "#ffffff", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                 <Badge className="bg-blue-600 text-white hover:bg-blue-600">Kz 86</Badge>
-                                <span style={{ fontSize: 11, color: "#64748b" }}>Steuer: {calculation.elster.kz86Tax.toFixed(2)} €</span>
+                                <span style={{ fontSize: 11, color: "#64748b" }}>Steuer: {formatAmountGerman(calculation.elster.kz86Tax)} €</span>
                             </div>
                             <div style={{ fontSize: 12, color: "#475569", marginTop: 4 }}>Umsätze zu 7 % (Bemessungsgrundlage)</div>
                             <div style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", marginTop: 2 }}>
-                                {calculation.elster.kz86Base.toFixed(2)} €
+                                {formatAmountGerman(calculation.elster.kz86Base)} €
                             </div>
                         </div>
 
@@ -300,7 +305,7 @@ export default function EuerRechner() {
                             </div>
                             <div style={{ fontSize: 12, color: "#475569", marginTop: 4 }}>Abziehbare Vorsteuer aus Rechnungen</div>
                             <div style={{ fontSize: 16, fontWeight: 700, color: "#059669", marginTop: 2 }}>
-                                {calculation.elster.kz66Vorsteuer.toFixed(2)} €
+                                {formatAmountGerman(calculation.elster.kz66Vorsteuer)} €
                             </div>
                         </div>
 
@@ -311,7 +316,7 @@ export default function EuerRechner() {
                             </div>
                             <div style={{ fontSize: 12, color: "#475569", marginTop: 4 }}>Verbleibende Umsatzsteuer-Zahllast</div>
                             <div style={{ fontSize: 16, fontWeight: 700, color: "#2855d9", marginTop: 2 }}>
-                                {calculation.elster.kz83Zahllast.toFixed(2)} €
+                                {formatAmountGerman(calculation.elster.kz83Zahllast)} €
                             </div>
                         </div>
                     </div>

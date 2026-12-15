@@ -29,3 +29,8 @@ export function isUnknownAttribute(error: unknown): boolean {
         msg.includes("Attribute not found")
     );
 }
+
+/** True when Appwrite (or the desktop store) reports that a document does not exist. */
+export function isDocumentNotFound(error: unknown): boolean {
+    return (error as { code?: number } | null)?.code === 404;
+}

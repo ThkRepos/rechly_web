@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import dayjs from "dayjs";
 import { calculateVerzugszinsen, BUNDESBANK_BASE_RATES } from "@/lib/tools/verzugszinsen";
 import Link from "next/link";
+import { formatAmountGerman } from "@/lib/currencyUtils";
 
 
 export default function VerzugszinsenRechner() {
@@ -44,15 +45,15 @@ export default function VerzugszinsenRechner() {
             ``,
             `Gemäß §§ 286, 288 BGB befinden Sie sich seit dem ${dayjs(dueDate).add(1, "day").format("DD.MM.YYYY")} im Zahlungsverzug. Wir stellen Ihnen hiermit die gesetzlichen Verzugszinsen sowie ggf. Verzugspauschalen in Rechnung:`,
             ``,
-            `1. Hauptforderung (Rechnungsbetrag): ${result.principalAmount.toFixed(2)} €`,
-            `2. Gesetzliche Verzugszinsen (${result.totalDays} Tage): ${result.interestAmount.toFixed(2)} €`,
+            `1. Hauptforderung (Rechnungsbetrag): ${formatAmountGerman(result.principalAmount)} €`,
+            `2. Gesetzliche Verzugszinsen (${result.totalDays} Tage): ${formatAmountGerman(result.interestAmount)} €`,
             ...(result.isB2B
                 ? [
-                      `3. Gesetzliche Verzugspauschale (§ 288 Abs. 5 BGB): ${result.lumpSum40Eur.toFixed(2)} €`,
+                      `3. Gesetzliche Verzugspauschale (§ 288 Abs. 5 BGB): ${formatAmountGerman(result.lumpSum40Eur)} €`,
                   ]
                 : []),
             `----------------------------------------------------`,
-            `Gesamtforderung: ${result.totalAmountDue.toFixed(2)} €`,
+            `Gesamtforderung: ${formatAmountGerman(result.totalAmountDue)} €`,
             ``,
             `Wir bitten Sie höflich, den offenen Gesamtbetrag bis zum ${dayjs(calcDate).add(7, "day").format("DD.MM.YYYY")} auf unser Bankkonto zu überweisen.`,
             ``,
@@ -157,7 +158,7 @@ export default function VerzugszinsenRechner() {
                         Verzugszinsen (§ 288 BGB)
                     </span>
                     <div style={{ fontSize: 24, fontWeight: 900, color: "#dc2626", marginTop: 4 }}>
-                        + {result.interestAmount.toFixed(2)} €
+                        + {formatAmountGerman(result.interestAmount)} €
                     </div>
                     </CardContent>
                 </Card>
@@ -186,7 +187,7 @@ export default function VerzugszinsenRechner() {
                         Gesamtforderung
                     </span>
                     <div style={{ fontSize: 26, fontWeight: 900, color: "#2855d9", marginTop: 4 }}>
-                        {result.totalAmountDue.toFixed(2)} €
+                        {formatAmountGerman(result.totalAmountDue)} €
                     </div>
                     </CardContent>
                 </Card>
@@ -215,10 +216,10 @@ export default function VerzugszinsenRechner() {
                                         {result.periodBreakdown.map((row, i) => (
                                             <TableRow key={i}>
                                                 <TableCell>{row.periodLabel}</TableCell>
-                                                <TableCell>{row.baseRate.toFixed(2)} %</TableCell>
-                                                <TableCell><span style={{ fontWeight: 700, color: "#2855d9" }}>{row.applicableRate.toFixed(2)} %</span></TableCell>
+                                                <TableCell>{row.baseRate.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %</TableCell>
+                                                <TableCell><span style={{ fontWeight: 700, color: "#2855d9" }}>{row.applicableRate.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %</span></TableCell>
                                                 <TableCell>{row.days}</TableCell>
-                                                <TableCell><strong>{row.periodInterest.toFixed(2)} €</strong></TableCell>
+                                                <TableCell><strong>{formatAmountGerman(row.periodInterest)} €</strong></TableCell>
                                             </TableRow>
                                         ))}
                                     </TableBody>
@@ -226,7 +227,7 @@ export default function VerzugszinsenRechner() {
                                 </div>
                                 <div style={{ fontSize: 13, color: "#64748b", marginTop: 12 }}>
                                     Zinsformel nach BGB: Hauptforderung × (Basiszinssatz + {isB2B ? "9%" : "5%"}) × (Tage / 365).
-                                    Der aktuelle Bundesbank-Basiszinssatz beträgt {BUNDESBANK_BASE_RATES[0].rate.toFixed(2)} %.
+                                    Der aktuelle Bundesbank-Basiszinssatz beträgt {BUNDESBANK_BASE_RATES[0].rate.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %.
                                 </div>
                             </div>
                 </TabsContent>

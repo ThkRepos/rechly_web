@@ -1,5 +1,7 @@
 import { ID, Permission, Query, Role, type Databases, type Models } from "node-appwrite";
 import { eInvoiceWrite, readEInvoiceData } from "../eRechnung/identifiers";
+import { paymentDaysFromTerms } from "../localDate";
+import { DOCUMENT_TEXT_MAX, PAYMENT_DAYS_MAX, isReadableAccent, normalizeHexColor, normalizePaymentDays } from "../documentStyle";
 
 export class CompanySettingsError extends Error {
     constructor(message: string, public status = 400, public field?: string) {
@@ -30,6 +32,11 @@ const fields = [
     ["logo_base64", "logoBase64", 5_000_000, "Logo"],
     ["invoice_number_prefix", "invoiceNumberPrefix", 32, "Rechnungsnummer-Präfix"],
     ["invoice_number_pattern", "invoiceNumberPattern", 64, "Rechnungsnummer-Format"],
+    ["accent_color", "accentColor", 7, "Akzentfarbe"],
+    ["invoice_intro_text", "invoiceIntroText", DOCUMENT_TEXT_MAX, "Einleitungstext Rechnung"],
+    ["invoice_closing_text", "invoiceClosingText", DOCUMENT_TEXT_MAX, "Schlusstext Rechnung"],
+    ["offer_intro_text", "offerIntroText", DOCUMENT_TEXT_MAX, "Einleitungstext Angebot"],
+    ["offer_closing_text", "offerClosingText", DOCUMENT_TEXT_MAX, "Schlusstext Angebot"],
 ] as const;
 
 type CompanyDocument = Models.Document & Record<string, unknown>;
@@ -58,6 +65,14 @@ export function companyWrite(body: unknown, userId: string, existing?: CompanyDo
         if (api === "bank_iban" || api === "bank_bic") text = text.replace(/\s+/g, "").toUpperCase();
         if (required && !text) throw new CompanySettingsError(`${label}: Bitte ausfüllen.`, 400, api);
         if (text.length > max) throw new CompanySettingsError(`${label}: Höchstens ${max.toLocaleString("de-DE")} Zeichen erlaubt.`, 400, api);
+        if (api === "accent_color" && text) {
+            const hex = normalizeHexColor(text);
+            if (!hex) throw new CompanySettingsError("Akzentfarbe: Bitte eine Farbe im Format #RRGGBB wählen.", 400, api);
+            if (!isReadableAccent(hex)) {
+                throw new CompanySettingsError("Akzentfarbe: Diese Farbe ist auf weißem Papier zu hell. Bitte eine dunklere Farbe wählen.", 400, api);
+            }
+            text = hex;
+        }
         if (api === "bank_bic" && text && !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(text)) {
             throw new CompanySettingsError("BIC: Bitte 8 oder 11 Zeichen ohne Leerzeichen eingeben.", 400, api);
         }
@@ -76,6 +91,21 @@ export function companyWrite(body: unknown, userId: string, existing?: CompanyDo
                 throw new CompanySettingsError("Nächste Rechnungsnummer: Bitte eine positive ganze Zahl eingeben.", 400, "next_invoice_number");
             }
             data.nextInvoiceNumber = number;
+        }
+    }
+    if (input.payment_days !== undefined) {
+        const value = input.payment_days;
+        if (value === null || value === "") {
+            if (existing?.paymentDays != null) data.paymentDays = null;
+        } else {
+            const days = normalizePaymentDays(value);
+            if (days === null) {
+                throw new CompanySettingsError(`Zahlungsziel: Bitte eine ganze Zahl von 0 bis ${PAYMENT_DAYS_MAX} Tagen eingeben.`, 400, "payment_days");
+            }
+            // Like the other optional fields: when nothing is stored yet and the
+            // days already match the payment terms text, there is nothing to store.
+            const terms = data.paymentTermsDefault !== undefined ? data.paymentTermsDefault : existing?.paymentTermsDefault;
+            if (existing?.paymentDays != null || days !== paymentDaysFromTerms(terms)) data.paymentDays = days;
         }
     }
     if (input.is_small_business !== undefined) {
@@ -107,6 +137,7 @@ export function companyRead(doc: CompanyDocument) {
         is_small_business: doc.isSmallBusiness ?? false,
         is_flat_rate_farming: doc.isFlatRateFarming ?? false,
         next_invoice_number: doc.nextInvoiceNumber ?? undefined,
+        payment_days: normalizePaymentDays(doc.paymentDays) ?? undefined,
         created_at: new Date(doc.$createdAt).getTime(),
         updated_at: new Date(doc.$updatedAt).getTime(),
     };
@@ -131,6 +162,7 @@ const numberingAttributes: Record<string, string> = {
     invoiceNumberPrefix: "invoice_number_prefix",
     invoiceNumberPattern: "invoice_number_pattern",
     nextInvoiceNumber: "next_invoice_number",
+    paymentDays: "payment_days",
 };
 
 function numberingField(message: string): string | undefined {

@@ -1353,6 +1353,30 @@ export async function POST(request: NextRequest) {
             ),
         );
 
+        // ── Document options: accent colour, default texts, payment days ─────
+        // Texts are larger than the varchar limit on purpose, so they are stored
+        // as TEXT and do not count against the row size of user_company.
+        results.push(
+            await safeCreate(
+                () => databases.createStringAttribute(DATABASE_ID, "user_company", "accentColor", 7, false),
+                "attr:user_company.accentColor",
+            ),
+        );
+        for (const key of ["invoiceIntroText", "invoiceClosingText", "offerIntroText", "offerClosingText"]) {
+            results.push(
+                await safeCreate(
+                    () => databases.createStringAttribute(DATABASE_ID, "user_company", key, 20000, false),
+                    `attr:user_company.${key}`,
+                ),
+            );
+        }
+        results.push(
+            await safeCreate(
+                () => databases.createIntegerAttribute(DATABASE_ID, "user_company", "paymentDays", false, 0, 365),
+                "attr:user_company.paymentDays",
+            ),
+        );
+
         // ── Invoice-level service period on invoices ─────────────────────────
         for (const key of ["deliveryDateStart", "deliveryDateEnd"]) {
             results.push(

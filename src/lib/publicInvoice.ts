@@ -3,7 +3,7 @@ import { createAdminClient, DATABASE_ID, COLLECTIONS } from "@/lib/appwrite-serv
 import { buildGirocodePayload } from "@/lib/girocode";
 import { isValidShareToken } from "@/lib/shareToken";
 import { isAppwriteId } from "@/lib/server/appwriteId";
-import { displayUnitPrice, normalizePriceMode, type PriceMode } from "@/lib/currencyUtils";
+import { displayUnitPrice, documentLineTotal, normalizePriceMode, type PriceMode } from "@/lib/currencyUtils";
 
 export interface PublicInvoice {
     invoiceNumber: string;
@@ -89,7 +89,15 @@ export async function getPublicInvoice(token: string): Promise<PublicInvoice | n
             unitOfMeasure: item.unitOfMeasure || "Stück",
             price: displayUnitPrice(Number(item.price ?? 0), Number(item.taxRatePercent ?? 19), priceMode),
             taxRatePercent: Number(item.taxRatePercent ?? 19),
-            total: Number(item.total ?? 0),
+            total: documentLineTotal(
+                {
+                    quantity: Number(item.quantity ?? 0),
+                    price: Number(item.price ?? 0),
+                    tax_rate_percent: Number(item.taxRatePercent ?? 19),
+                    discount_percent: Number(item.discountPercent ?? 0),
+                },
+                priceMode,
+            ),
         })),
         girocodePayload:
             sellerIban && totalGross > 0 && doc.status !== "paid"

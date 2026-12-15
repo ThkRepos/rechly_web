@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, Printer, Truck, ArrowRight } from "lucide-react";
+import { localIsoDate } from "@/lib/localDate";
 
 interface DeliveryItem {
     id: string;
@@ -22,7 +23,7 @@ const formatDateDE = (iso: string) => {
 
 export function LieferscheinGenerator() {
     const router = useRouter();
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = localIsoDate();
 
     const [deliveryNo, setDeliveryNo] = useState("LS-2026-0812");
     const [orderRef, setOrderRef] = useState("Bestellung #4920");
@@ -351,7 +352,7 @@ export function LieferscheinGenerator() {
             </div>
 
             {/* Printable Sheet */}
-            <div className="bg-white border border-slate-300 shadow-lg rounded-2xl p-8 sm:p-12 max-w-4xl mx-auto print:shadow-none print:border-none print:p-0 print:max-w-none text-slate-900">
+            <div className="bg-white border border-slate-300 shadow-lg rounded-2xl p-4 sm:p-12 max-w-4xl mx-auto print:shadow-none print:border-none print:p-0 print:max-w-none text-slate-900">
                 <div className="flex justify-between items-start border-b border-slate-200 pb-6">
                     <div>
                         <p className="text-xl font-extrabold text-slate-900">{sellerName}</p>
@@ -395,30 +396,34 @@ export function LieferscheinGenerator() {
                     Lieferschein {deliveryNo}
                 </h2>
 
-                <table className="w-full text-left border-collapse">
-                    <thead>
-                        <tr className="border-b-2 border-slate-900 text-[11px] font-bold uppercase text-slate-600">
-                            <th className="py-2 pr-2 w-12">Pos.</th>
-                            <th className="py-2 px-2 w-28">Art.-Nr.</th>
-                            <th className="py-2 px-2">Artikelbezeichnung</th>
-                            <th className="py-2 pl-2 text-right w-28">Liefermenge</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 text-xs sm:text-sm">
-                        {items.map((item, idx) => (
-                            <tr key={item.id}>
-                                <td className="py-3 pr-2">{idx + 1}</td>
-                                <td className="py-3 px-2 font-mono text-xs">{item.articleNo}</td>
-                                <td className="py-3 px-2 font-medium text-slate-900">
-                                    {item.description}
-                                </td>
-                                <td className="py-3 pl-2 text-right font-bold">
-                                    {item.quantity} {item.unit}
-                                </td>
+                <div className="overflow-x-auto print:overflow-visible">
+    
+                    <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="border-b-2 border-slate-900 text-[11px] font-bold uppercase text-slate-600">
+                                <th className="py-2 pr-2 w-12">Pos.</th>
+                                <th className="py-2 px-2 w-28">Art.-Nr.</th>
+                                <th className="py-2 px-2">Artikelbezeichnung</th>
+                                <th className="py-2 pl-2 text-right w-28">Liefermenge</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200 text-xs sm:text-sm">
+                            {items.map((item, idx) => (
+                                <tr key={item.id}>
+                                    <td className="py-3 pr-2">{idx + 1}</td>
+                                    <td className="py-3 px-2 font-mono text-xs">{item.articleNo}</td>
+                                    <td className="py-3 px-2 font-medium text-slate-900">
+                                        {item.description}
+                                    </td>
+                                    <td className="py-3 pl-2 text-right font-bold">
+                                        {item.quantity} {item.unit}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+
+                </div>
 
                 <p className="mt-6 text-xs text-slate-600">
                     Die gelieferte Ware bleibt bis zur vollständigen Bezahlung unser Eigentum (§ 449 BGB Eigentumsvorbehalt). Bitte prüfen Sie die Sendung sofort bei Empfang auf Transportschäden (§ 377 HGB).

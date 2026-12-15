@@ -9,6 +9,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import dayjs from "dayjs";
+import { formatAmountGerman } from "@/lib/currencyUtils";
 
 
 export default function KassenbuchEigenbeleg() {
@@ -118,7 +119,7 @@ export default function KassenbuchEigenbeleg() {
 
             {/* Printable Eigenbeleg Preview */}
             <Card style={{ borderRadius: 12, border: "1px solid #cbd5e1" }}>
-                <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <CardHeader className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center sm:gap-4">
                     <CardTitle>Druckfertiger Eigenbeleg (Ersatzbeleg nach den GoBD)</CardTitle>
                     <Button onClick={handlePrint} style={{ background: "#2855d9" }}>
                         <Printer /> Eigenbeleg drucken / PDF
@@ -172,7 +173,7 @@ export default function KassenbuchEigenbeleg() {
                     >
                         <span style={{ fontSize: 16, fontWeight: 700 }}>Tatsächlich aufgewendeter Betrag:</span>
                         <span style={{ fontSize: 24, fontWeight: 900, color: "#0f172a" }}>
-                            {amount.toFixed(2)} €
+                            {formatAmountGerman(amount)} €
                         </span>
                     </div>
 

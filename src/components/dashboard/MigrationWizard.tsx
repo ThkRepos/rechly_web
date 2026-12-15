@@ -43,6 +43,7 @@ import {
     type ParsedMigrationEInvoice,
     type RechlyBackupBundle } from "@/lib/migration/importer";
 import type { MigrationImportResult } from "@/app/api/migration/import/route";
+import { localIsoDate } from "@/lib/localDate";
 
 
 interface PreviewColumn<T> {
@@ -176,7 +177,7 @@ export default function MigrationWizard({
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `rechly-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.download = `rechly-backup-${localIsoDate()}.json`;
             document.body.appendChild(a);
             a.click();
             a.remove();

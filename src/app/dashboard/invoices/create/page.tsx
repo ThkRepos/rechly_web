@@ -31,6 +31,7 @@ import { defaultVatRate } from "@/lib/vatDefaults";
 import { VatRateSelect } from "@/components/dashboard/VatRateSelect";
 
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { companyPaymentDays } from "@/lib/documentStyle";
 import { useParams, useRouter } from "next/navigation";
 import {
     ArrowLeft, ArrowRight, Bot, Check, ChevronDown, CircleCheck, Copy, FileText, History, Loader2, Plus,
@@ -111,6 +112,9 @@ export default function InvoiceCreatePage() {
     }, []);
     const [invoiceDate, setInvoiceDate] = useState(dayjs());
     const [dueDate, setDueDate] = useState(dayjs().add(14, "day"));
+    // Set once a draft, a copied invoice, the assistant or the user picked a due date,
+    // so the company's default payment term no longer replaces it.
+    const dueDateChosen = useRef(false);
     const [invoiceNumber, setInvoiceNumber] = useState("");
     const [purchaseOrderRef, setPurchaseOrderRef] = useState("");
     const [numberTouched, setNumberTouched] = useState(false);
@@ -161,6 +165,7 @@ export default function InvoiceCreatePage() {
             setProducts(productsData);
             setCompany(companyData);
             setPaymentTerms(companyData?.payment_terms_default || "");
+            if (!dueDateChosen.current) setDueDate(dayjs().add(companyPaymentDays(companyData), "day"));
             setTemplates(templatesData);
         } catch (error) {
             console.error("Error loading data:", error);
@@ -325,7 +330,10 @@ export default function InvoiceCreatePage() {
         setInvoiceNumber(source.invoice_number);
         setNumberTouched(true);
         setInvoiceDate(dayjs(source.issue_date));
-        if (source.due_date) setDueDate(dayjs(source.due_date));
+        if (source.due_date) {
+            dueDateChosen.current = true;
+            setDueDate(dayjs(source.due_date));
+        }
     }, [applyDraftData, router, t]);
 
     const suggestDuplicatePrefill = useCallback(async () => {
@@ -532,7 +540,10 @@ export default function InvoiceCreatePage() {
         setLineItems(draft.lineItems);
         setPriceMode(draft.priceMode);
         if (draft.invoiceDate) setInvoiceDate(dayjs(draft.invoiceDate));
-        if (draft.dueDate) setDueDate(dayjs(draft.dueDate));
+        if (draft.dueDate) {
+            dueDateChosen.current = true;
+            setDueDate(dayjs(draft.dueDate));
+        }
         if (draft.invoiceNumber) {
             setInvoiceNumber(draft.invoiceNumber);
             setNumberTouched(true);
@@ -1033,6 +1044,7 @@ export default function InvoiceCreatePage() {
             }
 
             if (parsed.due_days) {
+                dueDateChosen.current = true;
                 setDueDate(dayjs().add(parsed.due_days, "day"));
             }
 
@@ -1275,7 +1287,7 @@ export default function InvoiceCreatePage() {
                                                             <VatRateSelect id={fieldId("vat")} triggerClassName="w-full" value={record.tax_rate_percent} onChange={(rate) => updateLineItem(record.key, "tax_rate_percent", rate)} />
                                                         </div>
                                                         <div className="col-span-2 flex items-baseline justify-between gap-2 md:col-span-1 md:flex-col md:items-end md:justify-start md:gap-1.5">
-                                                            <span className="text-xs text-muted-foreground">{priceMode === "gross" ? t("invoiceCreate.lineTotalGross") : t("invoiceCreate.lineTotal")}</span>
+                                                            <span className="text-xs text-muted-foreground">{priceMode === "gross" ? t("invoiceCreate.lineTotalGross") : t("invoiceCreate.lineTotalNet")}</span>
                                                             <span className="font-semibold tabular-nums md:flex md:h-9 md:items-center">{formatCurrency(priceMode === "gross"
                                                                 ? calculateLineItemTotals(record.quantity, record.price, record.tax_rate_percent, 0, "gross").displayTotal
                                                                 : record.quantity * record.price, language)}</span>
@@ -1446,7 +1458,7 @@ export default function InvoiceCreatePage() {
                                 </div>
                                 <div className="flex flex-col gap-1.5">
                                     <Label>{t("invoiceCreate.dueDate")}</Label>
-                                    <DatePicker value={dueDate} onChange={(date) => date && setDueDate(date)} format="DD.MM.YYYY" />
+                                    <DatePicker value={dueDate} onChange={(date) => { if (date) { dueDateChosen.current = true; setDueDate(date); } }} format="DD.MM.YYYY" />
                                 </div>
                             </div>
 
@@ -1750,8 +1762,8 @@ export default function InvoiceCreatePage() {
                         </div>
                         <div className="flex gap-2">
                             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                                <Label>{t("products.price")}</Label>
-                                <DecimalInput min={0} step={0.01} precision={2} style={{ width: "100%" }} addonAfter="€" value={productValues.price}
+                                <Label htmlFor="new-product-price">{t("products.price")}</Label>
+                                <DecimalInput id="new-product-price" min={0} step={0.01} precision={2} style={{ width: "100%" }} addonAfter="€" value={productValues.price}
                                     onChange={(v) => setProductValues((prev) => ({ ...prev, price: v ?? 0 }))} />
                             </div>
                             <div className="flex min-w-0 flex-1 flex-col gap-1.5">

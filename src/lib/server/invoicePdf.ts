@@ -5,6 +5,7 @@ import { isAppwriteId } from "@/lib/server/appwriteId";
 import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
 import { generateXRechnungXML, validateXRechnung } from "@/lib/eRechnung/xrechnung";
 import { generateZUGFeRDPDF } from "@/lib/eRechnung/zugferd";
+import { documentSettingsFromDoc } from "@/lib/documentStyle";
 
 /**
  * Assembles and renders the ZUGFeRD PDF for one owned invoice. Shared by
@@ -77,6 +78,7 @@ async function loadInvoiceForExport(databases: InvoiceDatabases, userId: string,
         bank_name: companyDoc.bankName ?? undefined,
         logo_base64: companyDoc.logoBase64 ?? undefined,
         payment_terms_default: companyDoc.paymentTermsDefault ?? 14,
+        ...documentSettingsFromDoc(companyDoc),
         invoice_number_prefix: companyDoc.invoiceNumberPrefix ?? "RE",
         next_invoice_number: companyDoc.nextInvoiceNumber ?? 1,
         datev_chart_of_accounts: companyDoc.datevChartOfAccounts ?? undefined,

@@ -100,6 +100,9 @@ export async function POST(request: NextRequest) {
         }
 
         const body = await request.json();
+        if (typeof body?.name !== "string" || !body.name.trim()) {
+            return NextResponse.json({ error: "Firmenname / Name: Bitte ausfüllen.", field: "name" }, { status: 400 });
+        }
         const { ID } = await import("node-appwrite");
 
         // Build document data
@@ -107,7 +110,7 @@ export async function POST(request: NextRequest) {
             userId: user.$id,
             ...eInvoiceWrite(body.e_invoice),
             clientType: body.client_type || "company",
-            name: body.name,
+            name: body.name.trim(),
             contactPerson: body.contact_person || null,
             addressLine1: body.address_line1,
             addressLine2: body.address_line2 || null,

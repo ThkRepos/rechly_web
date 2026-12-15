@@ -42,6 +42,9 @@ import {
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import DecimalInput from "@/components/DecimalInput";
+import { DocumentOptionsSection, PaymentDaysField } from "@/components/dashboard/DocumentOptions";
+import { DOCUMENT_TEXT_MAX, isReadableAccent } from "@/lib/documentStyle";
+import { localIsoDate } from "@/lib/localDate";
 
 type CompanyValues = Omit<UserCompany, "id" | "created_at" | "updated_at">;
 
@@ -70,6 +73,11 @@ const emptyCompany: CompanyValues = {
     invoice_number_prefix: "",
     invoice_number_pattern: "",
     next_invoice_number: 1,
+    accent_color: "",
+    invoice_intro_text: "",
+    invoice_closing_text: "",
+    offer_intro_text: "",
+    offer_closing_text: "",
 };
 
 function Field({
@@ -130,7 +138,7 @@ function NumberingSection({
             ? formatInvoiceNumber({
                   pattern: activePattern,
                   prefix: activePrefix,
-                  dateISO: new Date().toISOString().slice(0, 10),
+                  dateISO: localIsoDate(),
                   seq: typeof next === "number" && next > 0 ? Math.floor(next) : 1,
               })
             : null;
@@ -251,6 +259,10 @@ export default function SettingsPage() {
         else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) nextErrors.email = t("settings.invalidEmail");
         if (!values.bank_iban.trim()) nextErrors.bank_iban = t("settings.required");
         if (!values.payment_terms_default.trim()) nextErrors.payment_terms_default = t("settings.required");
+        if (values.accent_color && !isReadableAccent(values.accent_color)) nextErrors.accent_color = t("settings.accentTooLight");
+        for (const key of ["invoice_intro_text", "invoice_closing_text", "offer_intro_text", "offer_closing_text"] as const) {
+            if ((values[key] ?? "").length > DOCUMENT_TEXT_MAX) nextErrors[key] = t("settings.textTooLong");
+        }
         setErrors(nextErrors);
         if (Object.keys(nextErrors).length > 0) return;
 
@@ -521,6 +533,7 @@ export default function SettingsPage() {
                         </Section>
 
                         <Section title={t("settings.invoiceSettings")}>
+                            <PaymentDaysField t={t} values={values} set={set} error={errors.payment_days} />
                             <Field label={t("settings.paymentTerms")} htmlFor="co-terms" required error={errors.payment_terms_default}>
                                 <Textarea id="co-terms" placeholder={t("settings.paymentTermsPlaceholder")} rows={2}
                                     value={values.payment_terms_default ?? ""}
@@ -545,6 +558,10 @@ export default function SettingsPage() {
                                 <Switch id="co-flat" checked={!!values.is_flat_rate_farming}
                                     onCheckedChange={(checked) => set(checked ? { is_flat_rate_farming: true, is_small_business: false } : { is_flat_rate_farming: false })} />
                             </div>
+                        </Section>
+
+                        <Section title={t("settings.documentTitle")}>
+                            <DocumentOptionsSection t={t} language={language} values={values} set={set} errors={errors} />
                         </Section>
 
                         <Section title={t("settings.numberingTitle")}>

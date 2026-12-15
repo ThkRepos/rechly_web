@@ -1,3 +1,4 @@
+import { isDocumentNotFound } from "@/lib/appwrite-errors";
 import { normalizePriceMode } from "@/lib/currencyUtils";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 import { NextRequest, NextResponse } from "next/server";
@@ -112,6 +113,7 @@ export async function GET(
 
         return NextResponse.json(offer);
     } catch (error) {
+        if (isDocumentNotFound(error)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         console.error("Error fetching offer:", error);
         return NextResponse.json(
             { error: "Failed to fetch offer" },
@@ -154,12 +156,16 @@ export async function PUT(
             return NextResponse.json({ error: "Not found" }, { status: 404 });
         }
 
+        if (!["draft", "sent", "accepted", "rejected", "expired", "converted"].includes(body?.status)) {
+            return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+        }
         await databases.updateDocument(DATABASE_ID, COLLECTIONS.OFFERS, id, {
             status: body.status,
         });
 
         return NextResponse.json({ ok: true });
     } catch (error) {
+        if (isDocumentNotFound(error)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         console.error("Error updating offer:", error);
         return NextResponse.json(
             { error: "Failed to update offer" },
@@ -215,6 +221,7 @@ export async function DELETE(
         await databases.deleteDocument(DATABASE_ID, COLLECTIONS.OFFERS, id);
         return NextResponse.json({ ok: true });
     } catch (error) {
+        if (isDocumentNotFound(error)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         console.error("Error deleting offer:", error);
         return NextResponse.json(
             { error: "Failed to delete offer" },

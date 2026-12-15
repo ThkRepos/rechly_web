@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { POPULAR_PER_DIEMS, CountryPerDiem } from "@/lib/tools/taxRates";
+import { formatAmountGerman } from "@/lib/currencyUtils";
 
 
 export default function SpesenRechner() {
@@ -114,7 +115,7 @@ export default function SpesenRechner() {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
                     <div>
                         <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#334155", marginBottom: 4 }}>
-                            Erhaltene Frühstücke (-20% = -{(currentRates.fullDay * 0.2).toFixed(2)} €):
+                            Erhaltene Frühstücke (-20% = -{formatAmountGerman(currentRates.fullDay * 0.2)} €):
                         </label>
                         <DecimalInput
                             min={0}
@@ -127,7 +128,7 @@ export default function SpesenRechner() {
 
                     <div>
                         <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#334155", marginBottom: 4 }}>
-                            Erhaltene Mittagessen (-40% = -{(currentRates.fullDay * 0.4).toFixed(2)} €):
+                            Erhaltene Mittagessen (-40% = -{formatAmountGerman(currentRates.fullDay * 0.4)} €):
                         </label>
                         <DecimalInput
                             min={0}
@@ -140,7 +141,7 @@ export default function SpesenRechner() {
 
                     <div>
                         <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#334155", marginBottom: 4 }}>
-                            Erhaltene Abendessen (-40% = -{(currentRates.fullDay * 0.4).toFixed(2)} €):
+                            Erhaltene Abendessen (-40% = -{formatAmountGerman(currentRates.fullDay * 0.4)} €):
                         </label>
                         <DecimalInput
                             min={0}
@@ -168,7 +169,7 @@ export default function SpesenRechner() {
                         Brutto-Verpflegungspauschale
                     </span>
                     <div style={{ fontSize: 24, fontWeight: 900, color: "#0f172a", marginTop: 4 }}>
-                        {calc.grossPerDiem.toFixed(2)} €
+                        {formatAmountGerman(calc.grossPerDiem)} €
                     </div>
                     </CardContent>
             </Card>
@@ -179,7 +180,7 @@ export default function SpesenRechner() {
                         Gesetzliche Mahlzeitenkürzung
                     </span>
                     <div style={{ fontSize: 24, fontWeight: 900, color: "#dc2626", marginTop: 4 }}>
-                        - {calc.totalDeductions.toFixed(2)} €
+                        - {formatAmountGerman(calc.totalDeductions)} €
                     </div>
                     </CardContent>
             </Card>
@@ -195,7 +196,7 @@ export default function SpesenRechner() {
                         Steuerfreier Spesenanspruch
                     </span>
                     <div style={{ fontSize: 28, fontWeight: 900, color: "#15803d", marginTop: 4 }}>
-                        {calc.netPerDiemClaim.toFixed(2)} €
+                        {formatAmountGerman(calc.netPerDiemClaim)} €
                     </div>
                     <div style={{ fontSize: 12, color: "#166534", marginTop: 2 }}>
                         Steuerfreie Betriebsausgabe / Erstattung

@@ -10,6 +10,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import { formatAmountGerman } from "@/lib/currencyUtils";
 
 export default function BewirtungsbelegRechner() {
     const [billDate, setBillDate] = useState<string>(dayjs().format("YYYY-MM-DD"));
@@ -163,7 +164,7 @@ export default function BewirtungsbelegRechner() {
                         Gesamtzahlung (inkl. Trinkgeld)
                     </span>
                     <div style={{ fontSize: 24, fontWeight: 900, color: "#0f172a", marginTop: 4 }}>
-                        {calc.totalPaid.toFixed(2)} €
+                        {formatAmountGerman(calc.totalPaid)} €
                     </div>
                     </CardContent>
                 </Card>
@@ -179,7 +180,7 @@ export default function BewirtungsbelegRechner() {
                         70 % Betriebsausgabe (§ 4 EStG)
                     </span>
                     <div style={{ fontSize: 26, fontWeight: 900, color: "#15803d", marginTop: 4 }}>
-                        {calc.deductibleExpenses70.toFixed(2)} €
+                        {formatAmountGerman(calc.deductibleExpenses70)} €
                     </div>
                     <div style={{ fontSize: 12, color: "#166534", marginTop: 2 }}>
                         Steuerlich voll abzugsfähig
@@ -193,7 +194,7 @@ export default function BewirtungsbelegRechner() {
                         30 % Nicht abziehbar
                     </span>
                     <div style={{ fontSize: 24, fontWeight: 900, color: "#dc2626", marginTop: 4 }}>
-                        {calc.nonDeductibleExpenses30.toFixed(2)} €
+                        {formatAmountGerman(calc.nonDeductibleExpenses30)} €
                     </div>
                     <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
                         Privatanteil nach EStG
@@ -207,7 +208,7 @@ export default function BewirtungsbelegRechner() {
                         100 % Vorsteuerabzug
                     </span>
                     <div style={{ fontSize: 24, fontWeight: 900, color: "#2855d9", marginTop: 4 }}>
-                        {calc.fullVatDeduction.toFixed(2)} €
+                        {formatAmountGerman(calc.fullVatDeduction)} €
                     </div>
                     <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
                         Voll vom Finanzamt erstattet
@@ -218,7 +219,7 @@ export default function BewirtungsbelegRechner() {
 
             {/* Printable Form Preview */}
             <Card style={{ borderRadius: 12, border: "1px solid #cbd5e1" }}>
-                <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <CardHeader className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center sm:gap-4">
                     <CardTitle>Druckfertiger Bewirtungsbeleg nach BMF-Vorgaben</CardTitle>
                     <Button onClick={handlePrint} style={{ background: "#2855d9" }}>
                         <Printer /> Drucken / Als PDF speichern
@@ -263,10 +264,10 @@ export default function BewirtungsbelegRechner() {
                             fontSize: 14,
                             marginBottom: 20 }}
                     >
-                        <div>Rechnungsbetrag Speisen/Getränke: {foodGross.toFixed(2)} € (inkl. {vatRate}% USt)</div>
-                        <div>Trinkgeld (gesondert quittiert): {tipAmount.toFixed(2)} €</div>
+                        <div>Rechnungsbetrag Speisen/Getränke: {formatAmountGerman(foodGross)} € (inkl. {vatRate}% USt)</div>
+                        <div>Trinkgeld (gesondert quittiert): {formatAmountGerman(tipAmount)} €</div>
                         <div style={{ fontWeight: 800, marginTop: 4 }}>
-                            Gesamtbetrag: {calc.totalPaid.toFixed(2)} € | 70% abzugsfähig: {calc.deductibleExpenses70.toFixed(2)} € | 100% Vorsteuer: {calc.fullVatDeduction.toFixed(2)} €
+                            Gesamtbetrag: {formatAmountGerman(calc.totalPaid)} € | 70% abzugsfähig: {formatAmountGerman(calc.deductibleExpenses70)} € | 100% Vorsteuer: {formatAmountGerman(calc.fullVatDeduction)} €
                         </div>
                     </div>
 

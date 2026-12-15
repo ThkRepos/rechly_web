@@ -270,7 +270,7 @@ export default function RecurringCreatePage() {
                                         <TableHead className="w-[110px]">{t("invoiceCreate.quantity")}</TableHead>
                                         <TableHead className="w-[140px]">{t("invoiceCreate.unitPrice")}</TableHead>
                                         <TableHead className="w-[110px]">MwSt.</TableHead>
-                                        <TableHead className="w-[110px] text-right">{t("invoiceCreate.lineTotal")}</TableHead>
+                                        <TableHead className="w-[110px] text-right">{t("invoiceCreate.lineTotalNet")}</TableHead>
                                         <TableHead className="w-[50px]"><span className="sr-only">Delete</span></TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -284,7 +284,6 @@ export default function RecurringCreatePage() {
                                     ) : (
                                         lineItems.map((record) => {
                                             const net = record.quantity * record.price * (1 - record.discount_percent / 100);
-                                            const gross = net * (1 + record.tax_rate_percent / 100);
                                             return (
                                                 <TableRow key={record.key}>
                                                     <TableCell className="min-w-[180px]">
@@ -306,7 +305,7 @@ export default function RecurringCreatePage() {
                                                     <TableCell>
                                                         <VatRateSelect ariaLabel="MwSt." value={record.tax_rate_percent} onChange={(rate) => updateLineItem(record.key, "tax_rate_percent", rate)} />
                                                     </TableCell>
-                                                    <TableCell className="text-right">{formatCurrency(gross)}</TableCell>
+                                                    <TableCell className="text-right">{formatCurrency(net)}</TableCell>
                                                     <TableCell>
                                                         <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => removeLineItem(record.key)} aria-label="Delete">
                                                             <Trash2 />

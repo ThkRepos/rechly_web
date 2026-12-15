@@ -14,7 +14,7 @@ import {
     deleteOffer,
     convertOfferToInvoice,
 } from "@/lib/offerService";
-import { displayUnitPrice, formatCurrency, normalizePriceMode } from "@/lib/currencyUtils";
+import { displayUnitPrice, documentLineTotal, formatCurrency, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
 import { formatDateGerman } from "@/lib/dateUtils";
 import type { OfferWithDetails, OfferStatus } from "@/types";
 import { Badge } from "@/components/ui/badge";
@@ -322,10 +322,10 @@ export default function OfferDetailPage() {
                                     <span className="min-w-0">
                                         <span className="block text-sm break-words">{item.description}</span>
                                         <span className="block text-xs text-muted-foreground">
-                                            {item.quantity} × {formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(offer.price_mode)))} · MwSt. {item.tax_rate_percent}%
+                                            {formatQuantity(item.quantity)} × {formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(offer.price_mode)))} · MwSt. {item.tax_rate_percent}%
                                         </span>
                                     </span>
-                                    <span className="shrink-0 text-sm font-medium tabular-nums">{formatCurrency(item.total)}</span>
+                                    <span className="shrink-0 text-sm font-medium tabular-nums">{formatCurrency(documentLineTotal(item, offer.price_mode))}</span>
                                 </li>
                             ))}
                         </ul>
@@ -338,17 +338,17 @@ export default function OfferDetailPage() {
                                         <TableHead className="w-[90px] text-right">{t("invoiceCreate.quantity")}</TableHead>
                                         <TableHead className="w-[120px] text-right">{offer.price_mode === "gross" ? t("invoiceCreate.unitPriceGross") : t("invoiceCreate.unitPrice")}</TableHead>
                                         <TableHead className="w-[80px] text-right">MwSt.</TableHead>
-                                        <TableHead className="w-[120px] text-right">{t("invoiceCreate.lineTotal")}</TableHead>
+                                        <TableHead className="w-[120px] text-right">{offer.price_mode === "gross" ? t("invoiceCreate.lineTotalGross") : t("invoiceCreate.lineTotalNet")}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {(offer.items ?? []).map((item) => (
                                         <TableRow key={item.id}>
                                             <TableCell className="whitespace-normal">{item.description}</TableCell>
-                                            <TableCell className="text-right tabular-nums">{item.quantity}</TableCell>
+                                            <TableCell className="text-right tabular-nums">{formatQuantity(item.quantity)}</TableCell>
                                             <TableCell className="text-right tabular-nums">{formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(offer.price_mode)))}</TableCell>
                                             <TableCell className="text-right tabular-nums">{item.tax_rate_percent}%</TableCell>
-                                            <TableCell className="text-right tabular-nums">{formatCurrency(item.total)}</TableCell>
+                                            <TableCell className="text-right tabular-nums">{formatCurrency(documentLineTotal(item, offer.price_mode))}</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>

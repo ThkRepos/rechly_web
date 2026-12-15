@@ -37,11 +37,11 @@ import { createInvoiceTemplate } from "@/lib/invoiceTemplateService";
 import { getCompanyInfo } from "@/lib/companyService";
 import DunningCard from "@/components/DunningCard";
 import InvoiceStatusBadge from "@/components/dashboard/InvoiceStatusBadge";
-import { daysOverdue } from "@/lib/invoiceStatus";
+import { daysOverdue, canChangeInvoiceStatus, canDeleteInvoice } from "@/lib/invoiceStatus";
 import { ComplianceReportCard } from "@/components/dashboard/ComplianceReportCard";
 import MissingCompanyHint from "@/components/dashboard/MissingCompanyHint";
 import { runInvoiceAssistant } from "@/lib/aiService";
-import { displayUnitPrice, formatCurrency, normalizePriceMode } from "@/lib/currencyUtils";
+import { displayUnitPrice, documentLineTotal, formatCurrency, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
 import { formatDateGerman } from "@/lib/dateUtils";
 import { formatServicePeriod } from "@/lib/invoiceForm";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -404,7 +404,7 @@ export default function InvoiceDetailPage() {
         }
     };
     const clientAddress = invoice.client
-        ? `${invoice.client.address_line1}\n${invoice.client.postal_code} ${invoice.client.city}`
+        ? [invoice.client.address_line1, [invoice.client.postal_code, invoice.client.city].filter(Boolean).join(" ")].filter(Boolean).join("\n")
         : "";
 
     const CopyValue = ({ value, strong = false }: { value: string; strong?: boolean }) => (
@@ -532,16 +532,23 @@ export default function InvoiceDetailPage() {
                             <DropdownMenuSub>
                                 <DropdownMenuSubTrigger><RefreshCw />{t("invoiceDetail.changeStatus")}</DropdownMenuSubTrigger>
                                 <DropdownMenuSubContent>
-                                    <DropdownMenuItem disabled={invoice.status === "draft"} onClick={() => void handleStatusChange("draft")}>{t("invoiceDetail.markDraft")}</DropdownMenuItem>
-                                    <DropdownMenuItem disabled={invoice.status === "sent"} onClick={() => void handleStatusChange("sent")}>{t("invoiceDetail.markSent")}</DropdownMenuItem>
-                                    <DropdownMenuItem disabled={invoice.status === "paid"} onClick={() => void handleStatusChange("paid")}>{t("invoiceDetail.markPaid")}</DropdownMenuItem>
-                                    <DropdownMenuItem disabled={invoice.status === "cancelled"} onClick={() => void handleStatusChange("cancelled")}>{t("invoiceDetail.markCancelled")}</DropdownMenuItem>
+                                    <DropdownMenuItem disabled={invoice.status === "draft" || !canChangeInvoiceStatus(invoice.status, "draft")} onClick={() => void handleStatusChange("draft")}>{t("invoiceDetail.markDraft")}</DropdownMenuItem>
+                                    <DropdownMenuItem disabled={invoice.status === "sent" || !canChangeInvoiceStatus(invoice.status, "sent")} onClick={() => void handleStatusChange("sent")}>{t("invoiceDetail.markSent")}</DropdownMenuItem>
+                                    <DropdownMenuItem disabled={invoice.status === "paid" || !canChangeInvoiceStatus(invoice.status, "paid")} onClick={() => void handleStatusChange("paid")}>{t("invoiceDetail.markPaid")}</DropdownMenuItem>
+                                    <DropdownMenuItem disabled={invoice.status === "cancelled" || !canChangeInvoiceStatus(invoice.status, "cancelled")} onClick={() => void handleStatusChange("cancelled")}>{t("invoiceDetail.markCancelled")}</DropdownMenuItem>
+                                    {invoice.status !== "draft" && (
+                                        <p className="max-w-56 px-2 py-1.5 text-xs text-muted-foreground">{t("invoiceDetail.statusLockedHint")}</p>
+                                    )}
                                 </DropdownMenuSubContent>
                             </DropdownMenuSub>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem variant="destructive" onClick={handleDelete}>
-                                <Trash2 />{t("invoiceDetail.delete")}
-                            </DropdownMenuItem>
+                            {canDeleteInvoice(invoice.status) && (
+                                <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem variant="destructive" onClick={handleDelete}>
+                                        <Trash2 />{t("invoiceDetail.delete")}
+                                    </DropdownMenuItem>
+                                </>
+                            )}
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
@@ -592,10 +599,10 @@ export default function InvoiceDetailPage() {
                                 <li key={item.id} className="flex flex-col gap-1 py-3 first:pt-0">
                                     <span className="flex items-start justify-between gap-3">
                                         <span className="min-w-0 break-words">{item.description}</span>
-                                        <span className="shrink-0 font-medium tabular-nums">{formatCurrency(item.total)}</span>
+                                        <span className="shrink-0 font-medium tabular-nums">{formatCurrency(documentLineTotal(item, invoice.price_mode))}</span>
                                     </span>
                                     <span className="text-xs text-muted-foreground">
-                                        {item.quantity} {item.unit_of_measure} × {formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(invoice.price_mode)))}
+                                        {formatQuantity(item.quantity)} {item.unit_of_measure} × {formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(invoice.price_mode)))}
                                         {" · "}{t("invoiceDetail.vat")} {item.tax_rate_percent}%
                                     </span>
                                     {formatServicePeriod(item.service_date_start, item.service_date_end) && (
@@ -617,7 +624,7 @@ export default function InvoiceDetailPage() {
                                     <TableHead className="w-[100px]">{t("invoiceDetail.unit")}</TableHead>
                                     <TableHead className="w-[120px] text-right">{invoice.price_mode === "gross" ? t("invoiceCreate.unitPriceGross") : t("invoiceDetail.unitPrice")}</TableHead>
                                     <TableHead className="w-[80px] text-right">{t("invoiceDetail.vat")}</TableHead>
-                                    <TableHead className="w-[120px] text-right">{t("invoiceDetail.total")}</TableHead>
+                                    <TableHead className="w-[120px] text-right">{invoice.price_mode === "gross" ? t("invoiceCreate.lineTotalGross") : t("invoiceCreate.lineTotalNet")}</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -638,11 +645,11 @@ export default function InvoiceDetailPage() {
                                                     </span>
                                                 )}
                                             </TableCell>
-                                            <TableCell className="text-right">{item.quantity}</TableCell>
+                                            <TableCell className="text-right">{formatQuantity(item.quantity)}</TableCell>
                                             <TableCell>{item.unit_of_measure}</TableCell>
                                             <TableCell className="text-right">{formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(invoice.price_mode)))}</TableCell>
                                             <TableCell className="text-right">{item.tax_rate_percent}%</TableCell>
-                                            <TableCell className="text-right font-medium">{formatCurrency(item.total)}</TableCell>
+                                            <TableCell className="text-right font-medium">{formatCurrency(documentLineTotal(item, invoice.price_mode))}</TableCell>
                                         </TableRow>
                                     ))
                                 )}

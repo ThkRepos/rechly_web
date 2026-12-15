@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { calculateDunning, DunningLevel, DunningInput } from "@/lib/tools/dunning";
 import Link from "next/link";
+import { formatAmountGerman } from "@/lib/currencyUtils";
 
 
 export default function MahnungGenerator() {
@@ -95,8 +96,8 @@ Sehr geehrte Damen und Herren,
 ${calculation.introParagraph}
 
 Aufstellung der offenen Forderung:
-- Ursprünglicher Rechnungsbetrag: ${amount.toFixed(2)} €
-${calculation.interestAmount > 0 ? `- Verzugszinsen (${calculation.daysOverdue} Tage, ${calculation.interestRatePercent.toFixed(2)} % p.a.): ${calculation.interestAmount.toFixed(2)} €\n` : ""}${calculation.statutoryLumpSum > 0 ? `- Gesetzliche Verzugspauschale (§ 288 Abs. 5 BGB): ${calculation.statutoryLumpSum.toFixed(2)} €\n` : ""}${calculation.mahngebuehr > 0 ? `- Mahngebühren / Auslagen: ${calculation.mahngebuehr.toFixed(2)} €\n` : ""}- Fälliger Gesamtbetrag: ${calculation.totalDue.toFixed(2)} €
+- Ursprünglicher Rechnungsbetrag: ${formatAmountGerman(amount)} €
+${calculation.interestAmount > 0 ? `- Verzugszinsen (${calculation.daysOverdue} Tage, ${calculation.interestRatePercent.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} % p.a.): ${formatAmountGerman(calculation.interestAmount)} €\n` : ""}${calculation.statutoryLumpSum > 0 ? `- Gesetzliche Verzugspauschale (§ 288 Abs. 5 BGB): ${formatAmountGerman(calculation.statutoryLumpSum)} €\n` : ""}${calculation.mahngebuehr > 0 ? `- Mahngebühren / Auslagen: ${formatAmountGerman(calculation.mahngebuehr)} €\n` : ""}- Fälliger Gesamtbetrag: ${formatAmountGerman(calculation.totalDue)} €
 
 ${calculation.legalNote}
 
@@ -118,7 +119,7 @@ ${creditorName}`;
 
     return (
         <div style={{ maxWidth: 1080, margin: "0 auto", padding: "16px 8px" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 24 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 24 }}>
                 {/*  Controls Column */}
                 <div>
                     <Card style={{ borderRadius: 12, border: "1px solid #e2e8f0", marginBottom: 16 }}>
@@ -128,7 +129,7 @@ ${creditorName}`;
                             <div style={{ fontWeight: 600, marginBottom: 6, color: "#334155" }}>
                                 Mahnstufe auswählen:
                             </div>
-                            <RadioGroup value={String(dunningLevel)} onValueChange={(v) => setDunningLevel(Number(v) as DunningLevel)} className="flex w-full gap-2">
+                            <RadioGroup value={String(dunningLevel)} onValueChange={(v) => setDunningLevel(Number(v) as DunningLevel)} className="flex w-full flex-wrap gap-2">
                                 <label className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-input px-2 py-2 text-center text-sm has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/10"><RadioGroupItem value="1" />Zahlungserinnerung</label>
                                 <label className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-input px-2 py-2 text-center text-sm has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/10"><RadioGroupItem value="2" />1. Mahnung</label>
                                 <label className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-input px-2 py-2 text-center text-sm has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/10"><RadioGroupItem value="3" />Letzte Mahnung</label>
@@ -140,7 +141,7 @@ ${creditorName}`;
                             <Switch checked={isB2B} onCheckedChange={setIsB2B} />
                         </div>
 
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, marginBottom: 12 }}>
                             <div>
                                 <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#475569", marginBottom: 4 }}>
                                     Rechnungsnummer
@@ -160,7 +161,7 @@ ${creditorName}`;
                             </div>
                         </div>
 
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, marginBottom: 12 }}>
                             <div>
                                 <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#475569", marginBottom: 4 }}>
                                     Rechnungsdatum
@@ -175,7 +176,7 @@ ${creditorName}`;
                             </div>
                         </div>
 
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
                             <div>
                                 <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#475569", marginBottom: 4 }}>
                                     Mahnfrist (Tage)
@@ -257,7 +258,7 @@ ${creditorName}`;
                 {/* Live DIN 5008 Preview Column */}
                 <div>
                     {/* Summary Cards */}
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 16 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, marginBottom: 16 }}>
                         <Card style={{ borderRadius: 8, background: "#f8fafc" }}>
                             <CardContent>
                             <div style={{ fontSize: 11, color: "#64748b" }}>Tage im Verzug</div>
@@ -270,7 +271,7 @@ ${creditorName}`;
                             <CardContent>
                             <div style={{ fontSize: 11, color: "#64748b" }}>Zinsen & Gebühren</div>
                             <div style={{ fontSize: 20, fontWeight: 700, color: "#0f172a" }}>
-                                {(calculation.interestAmount + calculation.statutoryLumpSum + calculation.mahngebuehr).toFixed(2)} €
+                                {formatAmountGerman(calculation.interestAmount + calculation.statutoryLumpSum + calculation.mahngebuehr)} €
                             </div>
                             </CardContent>
                     </Card>
@@ -278,7 +279,7 @@ ${creditorName}`;
                             <CardContent>
                             <div style={{ fontSize: 11, color: "#166534" }}>Gesamtforderung</div>
                             <div style={{ fontSize: 20, fontWeight: 700, color: "#15803d" }}>
-                                {calculation.totalDue.toFixed(2)} €
+                                {formatAmountGerman(calculation.totalDue)} €
                             </div>
                             </CardContent>
                     </Card>
@@ -345,32 +346,32 @@ ${creditorName}`;
                                 <tbody>
                                     <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
                                         <td style={{ padding: "4px 0" }}>Ursprünglicher Rechnungsbetrag:</td>
-                                        <td style={{ textAlign: "right", fontWeight: 600 }}>{amount.toFixed(2)} €</td>
+                                        <td style={{ textAlign: "right", fontWeight: 600 }}>{formatAmountGerman(amount)} €</td>
                                     </tr>
                                     {calculation.interestAmount > 0 && (
                                         <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
                                             <td style={{ padding: "4px 0" }}>
-                                                Verzugszinsen ({calculation.daysOverdue} Tage Verzug, {calculation.interestRatePercent.toFixed(2)} % p.a.):
+                                                Verzugszinsen ({calculation.daysOverdue} Tage Verzug, {calculation.interestRatePercent.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} % p.a.):
                                             </td>
-                                            <td style={{ textAlign: "right", fontWeight: 600 }}>{calculation.interestAmount.toFixed(2)} €</td>
+                                            <td style={{ textAlign: "right", fontWeight: 600 }}>{formatAmountGerman(calculation.interestAmount)} €</td>
                                         </tr>
                                     )}
                                     {calculation.statutoryLumpSum > 0 && (
                                         <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
                                             <td style={{ padding: "4px 0" }}>Gesetzliche Verzugspauschale (§ 288 Abs. 5 BGB):</td>
-                                            <td style={{ textAlign: "right", fontWeight: 600 }}>{calculation.statutoryLumpSum.toFixed(2)} €</td>
+                                            <td style={{ textAlign: "right", fontWeight: 600 }}>{formatAmountGerman(calculation.statutoryLumpSum)} €</td>
                                         </tr>
                                     )}
                                     {calculation.mahngebuehr > 0 && (
                                         <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
                                             <td style={{ padding: "4px 0" }}>Mahngebühren / Bearbeitungsaufwand:</td>
-                                            <td style={{ textAlign: "right", fontWeight: 600 }}>{calculation.mahngebuehr.toFixed(2)} €</td>
+                                            <td style={{ textAlign: "right", fontWeight: 600 }}>{formatAmountGerman(calculation.mahngebuehr)} €</td>
                                         </tr>
                                     )}
                                     <tr>
                                         <td style={{ padding: "8px 0 0", fontWeight: 700, fontSize: 14 }}>Zu zahlender Gesamtbetrag:</td>
                                         <td style={{ textAlign: "right", fontWeight: 700, fontSize: 14, color: "#2855d9", padding: "8px 0 0" }}>
-                                            {calculation.totalDue.toFixed(2)} €
+                                            {formatAmountGerman(calculation.totalDue)} €
                                         </td>
                                     </tr>
                                 </tbody>

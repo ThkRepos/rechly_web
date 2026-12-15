@@ -8,6 +8,7 @@ import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
 import { findInvoiceDoc } from "./queries";
 import { roundCurrency } from "@/lib/currencyUtils";
 import { isAppwriteId } from "@/lib/server/appwriteId";
+import { berlinIsoDate } from "@/lib/localDate";
 
 /**
  * Write-side MCP tool operations. Each mirrors the corresponding HTTP
@@ -276,7 +277,7 @@ export async function createExpenseRecord(db: Databases, userId: string, input: 
     const gross = amount(input.amount_gross, "amount_gross");
     const vatRatePercent = taxRate(input.vat_rate_percent ?? 19, "vat_rate_percent");
     const amountNet = roundCurrency(gross / (1 + vatRatePercent / 100));
-    const date = input.date?.trim() || new Date().toISOString().slice(0, 10);
+    const date = input.date?.trim() || berlinIsoDate();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
         throw new McpWriteError("date must be an ISO date (YYYY-MM-DD).");
     }

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Check, CheckCircle2, Copy, Info } from "lucide-react";
 import Link from "next/link";
+import { formatAmountGerman } from "@/lib/currencyUtils";
 
 
 export default function KleinunternehmerRechner() {
@@ -158,7 +159,7 @@ export default function KleinunternehmerRechner() {
                         addonAfter="€ / Jahr"
                     />
                     <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
-                        Mögliche Vorsteuererstattung: ca. {calc.potentialVatRefund.toFixed(2)} €
+                        Mögliche Vorsteuererstattung: ca. {formatAmountGerman(calc.potentialVatRefund)} €
                     </div>
                 </div>
 
@@ -239,7 +240,7 @@ export default function KleinunternehmerRechner() {
                                 <strong>Keine USt-Voranmeldungen</strong> beim Finanzamt
                             </li>
                             <li style={{ color: "#dc2626" }}>
-                                <strong>Kein Vorsteuerabzug:</strong> Du verlierst ca. {calc.potentialVatRefund.toFixed(2)} €
+                                <strong>Kein Vorsteuerabzug:</strong> Du verlierst ca. {formatAmountGerman(calc.potentialVatRefund)} €
                                 Vorsteuer aus Betriebsausgaben
                             </li>
                         </ul>
@@ -256,7 +257,7 @@ export default function KleinunternehmerRechner() {
                         <ul style={{ margin: 0, paddingLeft: 18, color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
                             <li>
                                 <strong>Vorsteuer-Rückerstattung:</strong> Du erhältst ca.{" "}
-                                <strong>+{calc.potentialVatRefund.toFixed(2)} €</strong> vom Finanzamt zurück
+                                <strong>+{formatAmountGerman(calc.potentialVatRefund)} €</strong> vom Finanzamt zurück
                             </li>
                             <li>
                                 <strong>USt-neutral bei B2B:</strong> Geschäftskunden zieht die Vorsteuer ab
@@ -305,7 +306,7 @@ export default function KleinunternehmerRechner() {
                         {copiedClause ? " kopiert!" : "Hinweistext kopieren"}
                     </Button>
                     <Link href="/kleinunternehmer-rechnung">
-                        <Button variant="outline">Kleinunternehmer-Rechnung in Rechly erstellen</Button>
+                        <Button variant="outline" className="h-auto min-h-9 max-w-full whitespace-normal py-2 text-left">Kleinunternehmer-Rechnung in Rechly erstellen</Button>
                     </Link>
                 </div>
             </div>

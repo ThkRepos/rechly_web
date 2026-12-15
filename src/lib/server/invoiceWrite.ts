@@ -12,6 +12,8 @@ import { parseGTIN, readEInvoiceData, snapshotIdentifiers, type EInvoiceData } f
 import { calculateInvoiceTotals, calculateLineItemTotals, normalizePriceMode, type PriceMode } from "@/lib/currencyUtils";
 import { allDocuments } from "@/lib/server/pagination";
 import { isAppwriteId } from "@/lib/server/appwriteId";
+import { addIsoDays, berlinIsoDate, paymentDaysFromTerms } from "@/lib/localDate";
+import { companyPaymentDays } from "@/lib/documentStyle";
 
 /**
  * Shared validation and persistence helpers for creating invoices
@@ -250,7 +252,7 @@ export async function createInvoiceRecord(
 ): Promise<{ id: string; invoiceNumber: string }> {
     const { identifiers, companyDoc, items } = await resolveInvoiceSource(databases, userId, body);
     const issueDate: string =
-        typeof body.issue_date === "string" && body.issue_date ? body.issue_date : new Date().toISOString().slice(0, 10);
+        typeof body.issue_date === "string" && body.issue_date ? body.issue_date : berlinIsoDate();
 
     let invoiceNumber: string = typeof body.invoice_number === "string" ? body.invoice_number.trim() : "";
     let allocatedSeq = 0;
@@ -459,4 +461,84 @@ export async function updateDraftInvoiceRecord(
         }
     });
     return { id, invoiceNumber };
+}
+
+/**
+ * Take the next number from the user's own invoice sequence (Einstellungen → Rechnungsnummern)
+ * and move the sequence on. Used where an invoice is created outside the invoice form,
+ * e.g. when an offer is turned into an invoice, so numbers stay sequential and unique.
+ */
+export async function takeNextInvoiceNumber(
+    databases: Databases,
+    userId: string,
+    issueDate: string,
+): Promise<string> {
+    const companyDocs = await databases.listDocuments(DATABASE_ID, COLLECTIONS.COMPANY_INFO, [
+        Query.equal("userId", userId),
+        Query.limit(1),
+    ]);
+    const company = companyDocs.documents[0];
+    const { number, seq } = await allocateInvoiceNumber(databases, userId, company, issueDate);
+    if (company) {
+        try {
+            await databases.updateDocument(DATABASE_ID, COLLECTIONS.COMPANY_INFO, company.$id, {
+                nextInvoiceNumber: seq + 1,
+            });
+        } catch {
+            // Best effort: allocateInvoiceNumber skips numbers that are already taken.
+        }
+    }
+    return number;
+}
+
+/**
+ * Next number of a credit note or correction series: GS-2026-0001, GS-2026-0002, …
+ * (one series per prefix and year, unique per user).
+ */
+export async function nextPrefixedNumber(
+    databases: Databases,
+    userId: string,
+    prefix: "GS" | "KR",
+    issueDate: string,
+): Promise<string> {
+    const base = `${prefix}-${issueDate.slice(0, 4)}-`;
+    const existing = await allDocuments(
+        (queries) => databases.listDocuments(DATABASE_ID, COLLECTIONS.INVOICES, queries),
+        [Query.equal("userId", userId), Query.startsWith("invoiceNumber", base)],
+    );
+    let highest = 0;
+    for (const doc of existing) {
+        const rest = String((doc as unknown as { invoiceNumber?: unknown }).invoiceNumber ?? "").slice(base.length);
+        if (/^\d+$/.test(rest)) highest = Math.max(highest, Number(rest));
+    }
+    for (let next = highest + 1; next < highest + 50; next++) {
+        const candidate = `${base}${String(next).padStart(4, "0")}`;
+        if (!(await numberExists(databases, userId, candidate))) return candidate;
+    }
+    throw Object.assign(new Error("Keine freie Nummer gefunden."), { code: 409 });
+}
+
+/**
+ * Payment terms and due date for an invoice the server creates by itself
+ * (from an offer or a recurring template). The document's own terms win;
+ * otherwise the company default text is used. The days come from those terms,
+ * then from the company's payment term setting, then 14 days.
+ */
+export async function defaultPaymentTerms(
+    databases: Pick<Databases, "listDocuments">,
+    userId: string,
+    issueDate: string,
+    ownTerms: unknown,
+): Promise<{ paymentTerms: string | null; dueDate: string }> {
+    const companyDocs = await databases.listDocuments(DATABASE_ID, COLLECTIONS.COMPANY_INFO, [
+        Query.equal("userId", userId),
+        Query.limit(1),
+    ]);
+    const company = companyDocs.documents[0] as Record<string, unknown> | undefined;
+    const own = typeof ownTerms === "string" ? ownTerms.trim() : "";
+    const companyTerms = typeof company?.paymentTermsDefault === "string" ? company.paymentTermsDefault.trim() : "";
+    const days =
+        (own ? paymentDaysFromTerms(own) : null) ??
+        companyPaymentDays({ payment_days: company?.paymentDays as number | undefined, payment_terms_default: companyTerms });
+    return { paymentTerms: own || companyTerms || null, dueDate: addIsoDays(issueDate, days) };
 }

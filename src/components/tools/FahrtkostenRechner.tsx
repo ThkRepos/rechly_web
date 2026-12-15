@@ -9,6 +9,8 @@ const formatEUR = (val: number) =>
         currency: "EUR",
     }).format(val);
 
+const formatKm = (val: number) => val.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+
 type TravelMode = "dienstreise" | "pendlerpauschale" | "kundenabrechnung";
 
 export function FahrtkostenRechner() {
@@ -30,15 +32,17 @@ export function FahrtkostenRechner() {
         if (mode === "pendlerpauschale") {
             // § 9 Abs. 1 S. 3 Nr. 4 EStG: since 2026 0,38 € per km (one-way) from the first km
             // (Steueränderungsgesetz 2025).
-            const dailyAllowance = kmOneWay * 0.38;
+            // Only full kilometres of the distance count ("für jeden vollen Kilometer").
+            const fullKm = Math.floor(kmOneWay);
+            const dailyAllowance = fullKm * 0.38;
             const totalAllowance = dailyAllowance * days;
             return {
-                effectiveKmPerDay: kmOneWay,
-                totalKm: kmOneWay * days,
+                effectiveKmPerDay: fullKm,
+                totalKm: fullKm * days,
                 netAmount: totalAllowance,
                 vatAmount: 0,
                 grossAmount: totalAllowance,
-                breakdownText: `${kmOneWay} km × 0,38 € = ${formatEUR(dailyAllowance)} / Arbeitstag × ${days} Tage`,
+                breakdownText: `${formatKm(fullKm)} volle km × 0,38 € = ${formatEUR(dailyAllowance)} / Arbeitstag × ${days} Tage`,
             };
         }
 
@@ -54,7 +58,7 @@ export function FahrtkostenRechner() {
                 netAmount: total,
                 vatAmount: 0,
                 grossAmount: total,
-                breakdownText: `${totalKm} gefahrene km (${roundTrip ? "Hin- & Rückfahrt" : "Einfache Strecke"}) × ${formatEUR(rate)}/km Pauschale`,
+                breakdownText: `${formatKm(totalKm)} gefahrene km (${roundTrip ? "Hin- & Rückfahrt" : "Einfache Strecke"}) × ${formatEUR(rate)}/km Pauschale`,
             };
         }
 
@@ -69,7 +73,7 @@ export function FahrtkostenRechner() {
             netAmount: net,
             vatAmount: vat,
             grossAmount: gross,
-            breakdownText: `${totalKm} km × ${formatEUR(rate)}/km Netto zzgl. ${clientVatRate} % USt. (Nebenleistung zur Hauptleistung)`,
+            breakdownText: `${formatKm(totalKm)} km × ${formatEUR(rate)}/km Netto zzgl. ${clientVatRate} % USt. (Nebenleistung zur Hauptleistung)`,
         };
     }, [mode, distanceKm, daysCount, vehicleRate, clientRatePerKm, clientVatRate, roundTrip]);
 
@@ -154,7 +158,7 @@ export function FahrtkostenRechner() {
                                         onChange={(e) => setRoundTrip(e.target.checked)}
                                         className="rounded border-slate-300 text-[#2855d9]"
                                     />
-                                    Hin- und Rückfahrt berechnen (× 2 = {calc.totalKm} km)
+                                    Hin- und Rückfahrt berechnen (× 2 = {formatKm(calc.totalKm)} km)
                                 </label>
                             </div>
                         )}

@@ -8,6 +8,8 @@ import {
     DATABASE_ID,
     COLLECTIONS,
 } from "@/lib/appwrite-server";
+import { berlinIsoDate } from "@/lib/localDate";
+import { defaultPaymentTerms, takeNextInvoiceNumber } from "@/lib/server/invoiceWrite";
 
 export async function POST(
     _req: NextRequest,
@@ -62,11 +64,13 @@ export async function POST(
             Permission.delete(Role.user(user.$id)),
         ];
 
-        // Generate invoice number from offer number (RE- prefix instead of AN-)
-        const now = new Date();
-        const yyyyMM = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
-        const suffix = Math.floor(Math.random() * 900 + 100);
-        const invoiceNumber = `RE-${yyyyMM}-${suffix}`;
+        // The invoice takes the next number of the user's invoice sequence, like any new invoice.
+        const issueDate = berlinIsoDate();
+        const invoiceNumber = await takeNextInvoiceNumber(databases, user.$id, issueDate);
+
+        // Payment terms: the offer's own, else the company default (like a new
+        // invoice in the wizard). The due date follows the days named there.
+        const { paymentTerms, dueDate } = await defaultPaymentTerms(databases, user.$id, issueDate, offerDoc.paymentTerms);
 
         // Create invoice document
         const invoiceData: Record<string, unknown> = {
@@ -74,8 +78,8 @@ export async function POST(
             userId: user.$id,
             clientId: offerDoc.clientId,
             invoiceNumber,
-            issueDate: new Date().toISOString().split("T")[0],
-            dueDate: null,
+            issueDate,
+            dueDate,
             subtotal: offerDoc.subtotal,
             totalVat: offerDoc.totalVat,
             totalGross: offerDoc.totalGross,
@@ -83,7 +87,7 @@ export async function POST(
             notes: offerDoc.notes || null,
             purchaseOrderRef: offerDoc.purchaseOrderRef || null,
             deliveryDate: null,
-            paymentTerms: offerDoc.paymentTerms || null,
+            paymentTerms,
             // Gross offers stay gross invoices (item prices are stored net in both).
             ...(offerDoc.priceMode === "gross" ? { priceMode: "gross" } : {}),
         };

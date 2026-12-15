@@ -8,9 +8,10 @@ import PDFDocument from "pdfkit";
 import path from "node:path";
 import type { InvoiceWithDetails, OfferWithDetails, UserCompany } from "@/types";
 import { isPdfSafeLogo } from "@/lib/companyLogo";
-import { formatServicePeriod } from "@/lib/invoiceForm";
+import { formatServicePeriod, hasItemServicePeriod } from "@/lib/invoiceForm";
+import { resolveAccentColor, resolveDocumentTexts } from "@/lib/documentStyle";
 import { parseEInvoiceData } from "./identifiers";
-import { calculateLineItemTotals, normalizePriceMode } from "@/lib/currencyUtils";
+import { calculateLineItemTotals, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
 import {
     formatDeliveryLocation,
     formatPartyIdentifier,
@@ -174,7 +175,11 @@ async function renderLetterheadPdf(
         const client = invoice.client!;
         const pageWidth = doc.page.width - PAGE_MARGIN_X * 2;
         const rightEdge = PAGE_MARGIN_X + pageWidth;
-        const C = ZUGFERD_BRAND_COLORS;
+        const C = { ...ZUGFERD_BRAND_COLORS, primary: resolveAccentColor(company) };
+        const documentTexts = resolveDocumentTexts(
+            company,
+            offer ? "offer" : invoice.correction_type ? "correction" : "invoice",
+        );
 
         const drawFooter = () => {
             doc.fillColor(C.borderMedium)
@@ -413,7 +418,14 @@ async function renderLetterheadPdf(
             invoice.delivery_date_end,
             invoice.delivery_date,
         );
-        if (servicePeriod) addDetail("Leistungszeitraum:", servicePeriod);
+        if (servicePeriod) {
+            addDetail("Leistungszeitraum:", servicePeriod);
+        } else if (!offer && !hasItemServicePeriod(invoice.items)) {
+            // § 14 Abs. 4 Nr. 6 UStG needs the date of supply. With nothing
+            // entered it is the invoice date, which is also what the XML
+            // (BT-72) says, so print it instead of leaving it out.
+            addDetail("Leistungsdatum:", formatDate(invoice.issue_date));
+        }
         if (invoice.purchase_order_ref?.trim()) {
             addDetail("Bestellnummer:", invoice.purchase_order_ref.trim());
         }
@@ -440,6 +452,15 @@ async function renderLetterheadPdf(
                 { width: pageWidth - 16 },
             );
             cursorY += boxHeight + 12;
+        }
+
+        // Optional intro text from the settings ("Sehr geehrte Damen und Herren, …")
+        if (documentTexts.intro) {
+            doc.font("Invoice-Regular").fontSize(9.5);
+            const introHeight = doc.heightOfString(documentTexts.intro, { width: pageWidth });
+            if (cursorY + introHeight + 14 > CONTENT_BOTTOM_Y) cursorY = startNewPage();
+            doc.fillColor(C.text).text(documentTexts.intro, PAGE_MARGIN_X, cursorY, { width: pageWidth });
+            cursorY += introHeight + 14;
         }
 
         // ── Line Items Table ────────────────────────────────────────────────
@@ -476,7 +497,7 @@ async function renderLetterheadPdf(
                 width: col.vat.width,
                 align: "right",
             });
-            doc.text(priceMode === "gross" ? "Gesamt brutto" : "Gesamt", col.total.x, textY, {
+            doc.text(priceMode === "gross" ? "Gesamt brutto" : "Gesamt netto", col.total.x, textY, {
                 width: col.total.width,
                 align: "right",
             });
@@ -512,7 +533,9 @@ async function renderLetterheadPdf(
             ]
                 .filter(Boolean)
                 .join("\n");
-            const lineGross = calc.total;
+            // Line total in the same mode as the unit price: net prices give a
+            // net line total (adds up to the Nettobetrag), gross prices a gross one.
+            const lineTotal = calc.displayTotal;
 
             doc.font("Invoice-Regular").fontSize(9);
             const descHeight = doc.heightOfString(description, {
@@ -529,7 +552,7 @@ async function renderLetterheadPdf(
             doc.font("Invoice-Regular").fontSize(9).fillColor(C.text);
             doc.text(description, col.desc.x, itemY, { width: col.desc.width });
             doc.text(
-                `${item.quantity} ${item.unit_of_measure}`,
+                `${formatQuantity(item.quantity)} ${item.unit_of_measure}`,
                 col.qty.x,
                 itemY,
                 { width: col.qty.width, align: "right" },
@@ -545,7 +568,7 @@ async function renderLetterheadPdf(
                 align: "right",
             });
             doc.text(
-                `€ ${formatGermanAmount(lineGross)}`,
+                `€ ${formatGermanAmount(lineTotal)}`,
                 col.total.x,
                 itemY,
                 { width: col.total.width, align: "right" },
@@ -784,6 +807,16 @@ async function renderLetterheadPdf(
             sectionY += blockHeight;
         } else if (bankSummary) {
             appendSection("Bankverbindung:", bankSummary);
+        }
+
+        // Optional closing text from the settings ("Vielen Dank für Ihren Auftrag.")
+        if (documentTexts.closing) {
+            sectionY += 4;
+            doc.font("Invoice-Regular").fontSize(9.5);
+            const closingHeight = doc.heightOfString(documentTexts.closing, { width: pageWidth });
+            ensureSpace(closingHeight + 8);
+            doc.fillColor(C.text).text(documentTexts.closing, PAGE_MARGIN_X, sectionY, { width: pageWidth });
+            sectionY += closingHeight + 8;
         }
 
         if (!xmlBuffer) {

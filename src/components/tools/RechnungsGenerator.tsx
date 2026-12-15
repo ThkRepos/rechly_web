@@ -25,6 +25,7 @@ import {
     type TaxMode,
     type VorlagePresetItem,
 } from "@/lib/tools/vorlagenCatalog";
+import { localIsoDate } from "@/lib/localDate";
 
 interface LineItem extends VorlagePresetItem {
     id: string;
@@ -75,13 +76,13 @@ function RechnungsGeneratorInner() {
     const [invoiceTitle, setInvoiceTitle] = useState("Rechnung");
     const [invoiceNumber, setInvoiceNumber] = useState("RE-2026-1042");
     const [issueDate, setIssueDate] = useState(() =>
-        new Date().toISOString().slice(0, 10),
+        localIsoDate(),
     );
     const [deliveryDate, setDeliveryDate] = useState("Leistungsmonat Oktober 2026");
     const [dueDate, setDueDate] = useState(() => {
         const d = new Date();
         d.setDate(d.getDate() + 14);
-        return d.toISOString().slice(0, 10);
+        return localIsoDate(d);
     });
     const [taxMode, setTaxMode] = useState<TaxMode>("standard");
     const [showLabor35a, setShowLabor35a] = useState(false);
@@ -510,7 +511,7 @@ function RechnungsGeneratorInner() {
                     <select
                         value={selectedTemplate}
                         onChange={(e) => applyPreset(e.target.value)}
-                        className="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2855d9]"
+                        className="w-full min-w-0 max-w-full truncate px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 sm:w-auto focus:outline-none focus:ring-2 focus:ring-[#2855d9]"
                     >
                         {VORLAGEN_CATALOG.map((v) => (
                             <option key={v.slug} value={v.slug}>

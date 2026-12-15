@@ -5,6 +5,7 @@ import DecimalInput from "@/components/DecimalInput";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TOP_MUNICIPALITIES, calculateGewerbesteuer, GewerbesteuerResult } from "@/lib/tools/taxRates";
+import { formatAmountGerman } from "@/lib/currencyUtils";
 
 export default function GewerbesteuerRechner() {
     const [profit, setProfit] = useState<number>(65000);
@@ -129,7 +130,7 @@ export default function GewerbesteuerRechner() {
                             Steuermessbetrag (3,5%)
                         </span>
                         <div style={{ fontSize: 24, fontWeight: 900, color: "#0f172a", marginTop: 4 }}>
-                            {result.steuermessbetrag.toFixed(2)} €
+                            {formatAmountGerman(result.steuermessbetrag)} €
                         </div>
                     </CardContent>
                 </Card>
@@ -140,7 +141,7 @@ export default function GewerbesteuerRechner() {
                             Gewerbesteuer
                         </span>
                         <div style={{ fontSize: 26, fontWeight: 900, color: "#dc2626", marginTop: 4 }}>
-                            {result.gewerbesteuer.toFixed(2)} €
+                            {formatAmountGerman(result.gewerbesteuer)} €
                         </div>
                     </CardContent>
                 </Card>
@@ -156,7 +157,7 @@ export default function GewerbesteuerRechner() {
                             Effektive Steuerbelastung
                         </span>
                         <div style={{ fontSize: 26, fontWeight: 900, color: "#2855d9", marginTop: 4 }}>
-                            {result.effectiveBurden.toFixed(2)} €
+                            {formatAmountGerman(result.effectiveBurden)} €
                         </div>
                         <div style={{ fontSize: 11, color: "#2855d9", marginTop: 2 }}>
                             Nach § 35 EStG Anrechnung
@@ -182,7 +183,7 @@ export default function GewerbesteuerRechner() {
                         {entityType === "einzelunternehmen" && result.estAnrechnungMax > 0 && (
                             <li>
                                 <strong>Einkommensteuer-Ermäßigung:</strong> Bis zu{" "}
-                                <strong>{result.estAnrechnungMax.toFixed(2)} €</strong> können auf deine persönliche
+                                <strong>{formatAmountGerman(result.estAnrechnungMax)} €</strong> können auf deine persönliche
                                 Einkommensteuer angerechnet werden.
                             </li>
                         )}

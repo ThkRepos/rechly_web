@@ -1488,7 +1488,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             {
                 title: "Vorteile der browser-seitigen XML-Generierung",
                 content: [
-                    "Die Generierung erfolgt zu 100 % lokal in Ihrem Webbrowser. Es werden keinerlei vertrauliche Bankdaten (IBAN, Namen oder Beträge) auf externe Server übertragen. Die Datei ist sofort bereit für das Firmenkundenportal Ihrer Sparkasse, Deutschen Bank, Commerzbank oder Volksbank.",
+                    "Die Datei wird direkt in Ihrem Webbrowser erzeugt. Es werden keinerlei vertrauliche Bankdaten (IBAN, Namen oder Beträge) auf externe Server übertragen. Die Datei ist sofort bereit für das Firmenkundenportal Ihrer Sparkasse, Deutschen Bank, Commerzbank oder Volksbank.",
                 ],
             },
         ],

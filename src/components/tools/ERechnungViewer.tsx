@@ -12,6 +12,7 @@ import {
 } from "@/lib/eInvoiceParserClient";
 import type { ParsedEInvoice } from "@/lib/eInvoiceParser";
 import Link from "next/link";
+import { formatAmountGerman } from "@/lib/currencyUtils";
 
 
 export default function ERechnungViewer() {
@@ -207,7 +208,7 @@ export default function ERechnungViewer() {
                             </span>
                             <div style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>
                                 {parsedData.amount_net !== undefined
-                                    ? `${parsedData.amount_net.toFixed(2)} €`
+                                    ? `${formatAmountGerman(parsedData.amount_net)} €`
                                     : "–"}
                             </div>
                             </CardContent>
@@ -220,7 +221,7 @@ export default function ERechnungViewer() {
                             </span>
                             <div style={{ fontSize: 20, fontWeight: 900, color: "#2855d9", marginTop: 4 }}>
                                 {parsedData.amount_gross !== undefined
-                                    ? `${parsedData.amount_gross.toFixed(2)} €`
+                                    ? `${formatAmountGerman(parsedData.amount_gross)} €`
                                     : "–"}
                             </div>
                             </CardContent>
@@ -260,13 +261,13 @@ export default function ERechnungViewer() {
                                     <div>
                                         <strong>Umsatzsteuer:</strong>{" "}
                                         {parsedData.vat_amount !== undefined
-                                            ? `${parsedData.vat_amount.toFixed(2)} €`
+                                            ? `${formatAmountGerman(parsedData.vat_amount)} €`
                                             : "0,00 €"}
                                     </div>
                                     <div>
                                         <strong>Fälliger Betrag:</strong>{" "}
                                         {parsedData.amount_gross !== undefined
-                                            ? `${parsedData.amount_gross.toFixed(2)} €`
+                                            ? `${formatAmountGerman(parsedData.amount_gross)} €`
                                             : "–"}
                                     </div>
                                 </div>

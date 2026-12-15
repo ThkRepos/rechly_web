@@ -64,6 +64,18 @@ export async function GET() {
     }
 }
 
+const finiteOr = (value: unknown, fallback: number): number => {
+    if (value === null || value === undefined || value === "") return fallback;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : fallback;
+};
+
+const isIsoDate = (value: string): boolean => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const d = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+};
+
 export async function POST(request: NextRequest) {
     try {
         let account;
@@ -81,11 +93,19 @@ export async function POST(request: NextRequest) {
         const user = await account.get();
         const body = await request.json();
 
-        const amountNet = Number(body.amount_net) || 0;
-        const vatRatePercent = Number(body.vat_rate_percent) ?? 19;
-        const vatAmount =
-            Number(body.vat_amount) ?? (amountNet * vatRatePercent) / 100;
-        const amountGross = Number(body.amount_gross) ?? amountNet + vatAmount;
+        if (typeof body?.vendor_name !== "string" || !body.vendor_name.trim()) {
+            return NextResponse.json({ error: "Lieferant: Bitte ausfüllen." }, { status: 400 });
+        }
+        if (typeof body.date !== "string" || !isIsoDate(body.date)) {
+            return NextResponse.json({ error: "Datum: Bitte ein gültiges Datum angeben." }, { status: 400 });
+        }
+
+        // Number() never yields null/undefined, so "??" defaults never applied and a
+        // missing field became NaN. Fall back explicitly for missing or invalid values.
+        const amountNet = finiteOr(body.amount_net, 0);
+        const vatRatePercent = finiteOr(body.vat_rate_percent, 19);
+        const vatAmount = finiteOr(body.vat_amount, Math.round(amountNet * vatRatePercent) / 100);
+        const amountGross = finiteOr(body.amount_gross, Math.round((amountNet + vatAmount) * 100) / 100);
 
         const expenseId = ID.unique();
         const permissions = [
@@ -101,7 +121,7 @@ export async function POST(request: NextRequest) {
             {
                 userId: user.$id,
                 date: body.date,
-                vendorName: body.vendor_name,
+                vendorName: body.vendor_name.trim(),
                 description: body.description || null,
                 amountNet,
                 vatAmount,

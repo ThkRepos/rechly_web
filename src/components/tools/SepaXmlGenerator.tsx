@@ -10,10 +10,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { generateSepaXml, SepaTransaction, SepaXmlInput } from "@/lib/tools/sepaXml";
+import { formatAmountGerman } from "@/lib/currencyUtils";
+import { localIsoDate } from "@/lib/localDate";
 
 
 export default function SepaXmlGenerator() {
-    const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
+    const todayStr = useMemo(() => localIsoDate(), []);
 
     const [type, setType] = useState<"pain.001" | "pain.008">("pain.001");
     const [initiatorName, setInitiatorName] = useState<string>("Musterfirma GmbH");
@@ -186,7 +188,7 @@ export default function SepaXmlGenerator() {
 
             {/* Transactions List */}
             <Card style={{ borderRadius: 12, border: "1px solid #e2e8f0", marginBottom: 20 }}>
-                <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <CardHeader className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center sm:gap-4">
                     <CardTitle>
                             2. Zahlungspositionen ({transactions.length} Posten • Gesamt:{" "}
                             {sepaResult.controlSum.toLocaleString("de-DE", { minimumFractionDigits: 2 })} €)
@@ -200,11 +202,8 @@ export default function SepaXmlGenerator() {
                     {transactions.map((tx) => (
                         <div
                             key={tx.id}
+                            className={`grid grid-cols-1 items-center gap-2 sm:grid-cols-2 ${type === "pain.008" ? "lg:grid-cols-[1.5fr_1.5fr_0.8fr_1fr_1fr_auto]" : "lg:grid-cols-[1.5fr_1.5fr_0.8fr_1.5fr_auto]"}`}
                             style={{
-                                display: "grid",
-                                gridTemplateColumns: type === "pain.008" ? "1.5fr 1.5fr 0.8fr 1fr 1fr auto" : "1.5fr 1.5fr 0.8fr 1.5fr auto",
-                                gap: 8,
-                                alignItems: "center",
                                 padding: 12,
                                 background: "#f8fafc",
                                 borderRadius: 8,
@@ -263,7 +262,7 @@ export default function SepaXmlGenerator() {
                             )}
 
                             <div>
-                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => removeTransaction(tx.id)} style={{ marginTop: 14 }}><Trash2 /></Button>
+                                <Button variant="ghost" size="icon" aria-label="Position entfernen" className="text-destructive hover:text-destructive" onClick={() => removeTransaction(tx.id)} style={{ marginTop: 14 }}><Trash2 /></Button>
                             </div>
                         </div>
                     ))}
@@ -273,9 +272,9 @@ export default function SepaXmlGenerator() {
 
             {/* XML Generation & Download Action */}
             <Card style={{ borderRadius: 12, border: "1px solid #bfdbfe", background: "#f8fafc" }}>
-                <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <CardHeader className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center sm:gap-4">
                     <CardTitle>3. Standardkonforme ISO 20022 XML-Datei herunterladen</CardTitle>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <Button variant="outline" size="sm" onClick={copyXml}>
                             {copiedXml ? <Check /> : <Copy />} {copiedXml ? "Kopiert" : "XML kopieren"}
                         </Button>
@@ -291,7 +290,7 @@ export default function SepaXmlGenerator() {
                         Anzahl Posten: <strong>{sepaResult.count}</strong>
                     </span>
                     <span style={{ fontSize: 13, color: "#475569" }}>
-                        Kontrollsumme: <strong>{sepaResult.controlSum.toFixed(2)} €</strong>
+                        Kontrollsumme: <strong>{formatAmountGerman(sepaResult.controlSum)} €</strong>
                     </span>
                 </div>
 

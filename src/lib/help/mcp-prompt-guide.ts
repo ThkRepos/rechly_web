@@ -115,7 +115,7 @@ export const MCP_PROMPT_GUIDE: HelpGuide = {
             table: {
                 headers: ["Anliegen", "Warum es so nicht geht", "Sicherer Weg"],
                 rows: [
-                    ["Rechnung löschen", "Es gibt kein MCP-Löschwerkzeug.", "Datensatz in Rechly prüfen und dort bewusst löschen oder fachlich korrigieren."],
+                    ["Rechnung löschen", "Es gibt kein MCP-Löschwerkzeug.", "Entwürfe in Rechly löschen; versendete oder bezahlte Rechnungen über „Storno / Korrektur“ berichtigen."],
                     ["Rechnung per E-Mail senden", "Kein E-Mail-Versandwerkzeug; Status Gesendet ist nur eine Markierung.", "PDF abrufen und über den vereinbarten Kanal versenden; Status in Rechly beziehungsweise per bestätigtem Werkzeug pflegen."],
                     ["Angebot direkt umwandeln", "MCP kann Angebote lesen, aber nicht die verknüpfte Umwandlung ausführen.", "Umwandlung in Rechly ausführen oder Positionen ausdrücklich als neuen Rechnungsentwurf nachbauen lassen."],
                     ["Belegfoto/OCR hochladen", "Der MCP-Ausgabenweg nimmt strukturierte Werte, keine Belegdatei zur OCR entgegen.", "Ausgabe mit Beleg in Rechly erfassen; die dortige OCR kann Werte vorschlagen."],

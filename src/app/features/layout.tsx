@@ -37,7 +37,7 @@ export default function FeaturesLayout({
                 name: "Funktionen der Rechly Rechnungssoftware",
                 url: `${siteUrl}/features`,
                 description:
-                    "Entdecke die Funktionen von Rechly: Rechnungen online schreiben, Kunden verwalten, XRechnung & ZUGFeRD exportieren und die 100 % lokale Desktop-App nutzen.",
+                    "Entdecke die Funktionen von Rechly: Rechnungen online schreiben, Kunden verwalten, XRechnung & ZUGFeRD exportieren und die lokale Desktop-App nutzen.",
                 isPartOf: {
                     "@type": "WebSite",
                     "@id": `${siteUrl}/#website`,

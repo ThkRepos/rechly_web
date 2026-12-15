@@ -71,7 +71,8 @@ export function calculateGewerbesteuer(
     }
 
     const allowance = entityType === "einzelunternehmen" ? 24500 : 0;
-    const taxableProfit = Math.max(0, profit - allowance);
+    // § 11 Abs. 1 S. 3 GewStG: the Gewerbeertrag is rounded down to full 100 € before the allowance.
+    const taxableProfit = Math.max(0, Math.floor(Math.max(0, profit) / 100) * 100 - allowance);
     // § 11 Abs. 2 GewStG: Steuermesszahl ist 3,5%
     const steuermessbetrag = Math.round(taxableProfit * 0.035 * 100) / 100;
     const gewerbesteuer = Math.round(steuermessbetrag * (hebesatz / 100) * 100) / 100;

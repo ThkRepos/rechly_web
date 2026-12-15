@@ -79,3 +79,28 @@ export function summarizeInvoices(
     summary.paidAmount = Math.round(summary.paidAmount * 100) / 100;
     return summary;
 }
+
+type Status = Invoice["status"];
+
+/**
+ * Status changes the app allows. Once an invoice has left draft it is an issued document:
+ * it is not turned back into a draft (which would make it editable again) and it is not
+ * deleted. Mistakes are corrected with a Storno/Gutschrift or a correction invoice (GoBD,
+ * § 14 UStG). "Paid" can be undone (a payment marked by mistake); "cancelled" is final.
+ */
+export const INVOICE_STATUS_TRANSITIONS: Record<Status, readonly Status[]> = {
+    draft: ["sent", "paid", "cancelled"],
+    sent: ["paid", "cancelled"],
+    paid: ["sent"],
+    cancelled: [],
+};
+
+export function canChangeInvoiceStatus(from: Status | undefined, to: Status): boolean {
+    const current: Status = from && from in INVOICE_STATUS_TRANSITIONS ? from : "draft";
+    return current === to || INVOICE_STATUS_TRANSITIONS[current].includes(to);
+}
+
+/** Only drafts may be deleted; issued invoices stay on record. */
+export function canDeleteInvoice(status: Status | undefined): boolean {
+    return !status || status === "draft";
+}

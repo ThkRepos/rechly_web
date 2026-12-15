@@ -29,7 +29,7 @@ export default function AngebotSchreibenPage() {
             eyebrow="ANGEBOT SCHREIBEN · MUSTER & FORMULIERUNGEN"
             title="Angebot schreiben: Muster, Aufbau & Formulierungen"
             intro="Wer ein Angebot schreibt, stellt die Weichen für den Auftrag: Ein übersichtliches Angebot nach DIN 5008 schafft sofort Vertrauen beim Kunden, verhindert spätere Preisdiskussionen und lässt sich bei Auftragsannahme direkt in eine Rechnung umwandeln."
-            summary="Mit dem kostenlosen Rechly Angebotsgenerator erstellen Sie direkt im Browser oder in der 100 % lokalen Desktop-App professionelle Angebote und Kostenvoranschläge als PDF – inklusive automatischer Netto-/Brutto-Berechnung, Kleinunternehmer-Modus (§ 19 UStG) und Bindefrist."
+            summary="Mit dem kostenlosen Rechly Angebotsgenerator erstellen Sie direkt im Browser oder in der lokalen Desktop-App professionelle Angebote und Kostenvoranschläge als PDF – inklusive automatischer Netto-/Brutto-Berechnung, Kleinunternehmer-Modus (§ 19 UStG) und Bindefrist."
             keywordPills={[
                 "Angebot schreiben",
                 "Angebot Vorlage kostenlos",

@@ -35,7 +35,8 @@
     "migrate:permissions": "node --env-file=.env.local scripts/migrate-table-permissions.mjs --apply",
     "migrate:permissions:check": "node --env-file=.env.local scripts/migrate-table-permissions.mjs --dry-run",
     "migrate:mcp": "node --env-file=.env.local scripts/migrate-mcp.mjs",
-    "migrate:price-mode": "node --env-file=.env.local scripts/migrate-price-mode.mjs"
+    "migrate:price-mode": "node --env-file=.env.local scripts/migrate-price-mode.mjs",
+    "migrate:document-settings": "node --env-file=.env.local scripts/migrate-document-settings.mjs"
   },
   "build": {
     "appId": "de.rechly.desktop",

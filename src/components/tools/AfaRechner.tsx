@@ -3,12 +3,13 @@
 import React, { useState, useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DecimalInput from "@/components/DecimalInput";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Download, Info } from "lucide-react";
 import { calculateAfa, BMF_ASSET_PRESETS } from "@/lib/tools/afa";
+import { formatAmountGerman } from "@/lib/currencyUtils";
 
 
 export default function AfaRechner() {
@@ -43,12 +44,13 @@ export default function AfaRechner() {
         const headers = ["Jahr", "Buchwert Beginn (€)", "AfA Betrag (€)", "Restbuchwert 31.12. (€)", "Monate"];
         const rows = calculation.schedule.map((r) => [
             r.year,
-            r.openingBookValue.toFixed(2),
-            r.depreciationAmount.toFixed(2),
-            r.closingBookValue.toFixed(2),
+            r.openingBookValue.toFixed(2).replace(".", ","),
+            r.depreciationAmount.toFixed(2).replace(".", ","),
+            r.closingBookValue.toFixed(2).replace(".", ","),
             r.monthsDepreciated,
         ]);
 
+        // Semicolons and decimal commas, as German Excel expects.
         const csvContent = "\uFEFF" + headers.join(";") + "\n" + rows.map((r) => r.join(";")).join("\n");
         const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
@@ -168,7 +170,7 @@ export default function AfaRechner() {
                                 addonAfter="€"
                             />
                             <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
-                                Brutto (inkl. 19% USt): {calculation.grossCost.toFixed(2)} €
+                                Brutto (inkl. 19% USt): {formatAmountGerman(calculation.grossCost)} €
                             </div>
                         </div>
 
@@ -224,14 +226,12 @@ export default function AfaRechner() {
             <Card
                 style={{ borderRadius: 12, border: "1px solid #e2e8f0" }}
             >
-                <CardHeader>
+                <CardHeader className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center sm:gap-4">
                     <CardTitle>Vollständiger Abschreibungsplan nach § 7 EStG</CardTitle>
-                    <CardAction>
-                        <Button variant="outline" onClick={exportCsv} size="sm">
-                            <Download />
-                            Plan als CSV exportieren
-                        </Button>
-                    </CardAction>
+                    <Button variant="outline" onClick={exportCsv} size="sm">
+                        <Download />
+                        Plan als CSV exportieren
+                    </Button>
                 </CardHeader>
                 <CardContent>
                     <Table>

@@ -114,7 +114,7 @@ export default function ProductsPage() {
     // Filter products based on search
     const filteredProducts = products.filter(
         (product) =>
-            product.name.toLowerCase().includes(searchText.toLowerCase()) ||
+            (product.name ?? "").toLowerCase().includes(searchText.toLowerCase()) ||
             product.description
                 ?.toLowerCase()
                 .includes(searchText.toLowerCase()),
@@ -383,7 +383,7 @@ export default function ProductsPage() {
         }
     };
 
-    const sortedProducts = [...filteredProducts].sort((a, b) => a.name.localeCompare(b.name));
+    const sortedProducts = [...filteredProducts].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "de"));
     const pageCount = Math.max(1, Math.ceil(sortedProducts.length / pageSize));
     const safePage = Math.min(page, pageCount);
     const pageProducts = sortedProducts.slice((safePage - 1) * pageSize, safePage * pageSize);
@@ -470,7 +470,7 @@ export default function ProductsPage() {
                             ) : (
                                 pageProducts.map((record) => {
                                     const linked = isTermineEnabled()
-                                        ? bookableServices.find((svc) => svc.productId === record.id || svc.name.toLowerCase() === record.name.toLowerCase())
+                                        ? bookableServices.find((svc) => svc.productId === record.id || (svc.name ?? "").toLowerCase() === (record.name ?? "").toLowerCase())
                                         : undefined;
                                     return (
                                         <TableRow key={record.id} className="cursor-pointer" onClick={() => openEditModal(record)}>
@@ -625,8 +625,9 @@ export default function ProductsPage() {
                         </div>
                         <div className="grid gap-4 sm:grid-cols-[3fr_2fr]">
                             <div className="flex flex-col gap-1.5">
-                                <Label>{t("products.priceLabel")}</Label>
+                                <Label htmlFor="product-price">{t("products.priceLabel")}</Label>
                                 <DecimalInput
+                                    id="product-price"
                                     placeholder="0,00"
                                     step={0.01}
                                     min={0}

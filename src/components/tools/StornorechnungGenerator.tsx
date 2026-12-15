@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Printer, FileX2, AlertCircle } from "lucide-react";
+import { localIsoDate } from "@/lib/localDate";
 
 const formatEUR = (val: number) =>
     new Intl.NumberFormat("de-DE", {
@@ -17,7 +18,7 @@ const formatDateDE = (iso: string) => {
 };
 
 export function StornorechnungGenerator() {
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = localIsoDate();
 
     const [docType, setDocType] = useState<
         "Stornorechnung / Rechnungskorrektur" | "Gutschrift (Abrechnungsgutschrift § 14 Abs. 2 S. 2 UStG)"
@@ -281,7 +282,7 @@ export function StornorechnungGenerator() {
             </div>
 
             {/* Printable Sheet */}
-            <div className="bg-white border border-slate-300 shadow-lg rounded-2xl p-8 sm:p-12 max-w-4xl mx-auto print:shadow-none print:border-none print:p-0 print:max-w-none text-slate-900">
+            <div className="bg-white border border-slate-300 shadow-lg rounded-2xl p-4 sm:p-12 max-w-4xl mx-auto print:shadow-none print:border-none print:p-0 print:max-w-none text-slate-900">
                 <div className="flex justify-between items-start border-b border-slate-200 pb-6">
                     <div>
                         <p className="text-xl font-extrabold text-slate-900">{sellerName}</p>
@@ -330,26 +331,30 @@ export function StornorechnungGenerator() {
                     </p>
                 )}
 
-                <table className="w-full text-left border-collapse">
-                    <thead>
-                        <tr className="border-b-2 border-slate-900 text-[11px] font-bold uppercase text-slate-600">
-                            <th className="py-2 pr-2 w-12">Pos.</th>
-                            <th className="py-2 px-2">Bezeichnung</th>
-                            <th className="py-2 px-2 text-right w-20">USt.</th>
-                            <th className="py-2 pl-2 text-right w-32">Nettobetrag</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 text-xs sm:text-sm">
-                        <tr>
-                            <td className="py-3 pr-2">1</td>
-                            <td className="py-3 px-2 font-medium text-slate-900">{description}</td>
-                            <td className="py-3 px-2 text-right">{vatRate} %</td>
-                            <td className="py-3 pl-2 text-right font-mono font-bold">
-                                {formatEUR(calc.net)}
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <div className="overflow-x-auto print:overflow-visible">
+    
+                    <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="border-b-2 border-slate-900 text-[11px] font-bold uppercase text-slate-600">
+                                <th className="py-2 pr-2 w-12">Pos.</th>
+                                <th className="py-2 px-2">Bezeichnung</th>
+                                <th className="py-2 px-2 text-right w-20">USt.</th>
+                                <th className="py-2 pl-2 text-right w-32">Nettobetrag</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200 text-xs sm:text-sm">
+                            <tr>
+                                <td className="py-3 pr-2">1</td>
+                                <td className="py-3 px-2 font-medium text-slate-900">{description}</td>
+                                <td className="py-3 px-2 text-right">{vatRate} %</td>
+                                <td className="py-3 pl-2 text-right font-mono font-bold">
+                                    {formatEUR(calc.net)}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
 
                 <div className="mt-6 flex flex-col sm:flex-row justify-between items-start gap-6 border-t-2 border-slate-900 pt-5">
                     <p className="text-xs text-slate-600 max-w-md">{payoutMethod}</p>

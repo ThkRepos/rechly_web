@@ -146,7 +146,7 @@ export default function BautagebuchBuilder() {
 
             {/* Printable Report Preview */}
             <Card style={{ borderRadius: 12, border: "1px solid #cbd5e1" }}>
-                <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <CardHeader className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center sm:gap-4">
                     <CardTitle>Druckfertiger Bautagesbericht nach VOB/B</CardTitle>
                     <Button onClick={handlePrint} style={{ background: "#2855d9" }}>
                         <Printer /> Bautagesbericht drucken / PDF

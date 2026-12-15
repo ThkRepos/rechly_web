@@ -12,6 +12,7 @@ import {
     User,
 } from "lucide-react";
 import type { TaxMode } from "@/lib/tools/vorlagenCatalog";
+import { localIsoDate } from "@/lib/localDate";
 
 interface OfferItem {
     id: string;
@@ -44,12 +45,12 @@ export function AngebotsGenerator() {
     >("Angebot");
     const [offerNumber, setOfferNumber] = useState("AN-2026-0184");
     const [issueDate, setIssueDate] = useState(() =>
-        new Date().toISOString().slice(0, 10),
+        localIsoDate(),
     );
     const [validUntil, setValidUntil] = useState(() => {
         const d = new Date();
         d.setDate(d.getDate() + 21);
-        return d.toISOString().slice(0, 10);
+        return localIsoDate(d);
     });
     const [taxMode, setTaxMode] = useState<TaxMode>("standard");
     const [includeSignatureBlock, setIncludeSignatureBlock] = useState(true);
@@ -510,7 +511,7 @@ export function AngebotsGenerator() {
             </div>
 
             {/* Printable Offer Sheet */}
-            <div className="bg-white border border-slate-300 shadow-lg rounded-2xl p-8 sm:p-12 max-w-4xl mx-auto print:shadow-none print:border-none print:p-0 print:max-w-none text-slate-900">
+            <div className="bg-white border border-slate-300 shadow-lg rounded-2xl p-4 sm:p-12 max-w-4xl mx-auto print:shadow-none print:border-none print:p-0 print:max-w-none text-slate-900">
                 <div className="flex justify-between items-start border-b border-slate-200 pb-6">
                     <div>
                         <p className="text-xl font-extrabold text-slate-900">{sellerName}</p>
@@ -558,45 +559,49 @@ export function AngebotsGenerator() {
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mb-6">{introText}</p>
 
-                <table className="w-full text-left border-collapse">
-                    <thead>
-                        <tr className="border-b-2 border-slate-900 text-[11px] font-bold uppercase text-slate-600">
-                            <th className="py-2 pr-2 w-10">Pos.</th>
-                            <th className="py-2 px-2">Bezeichnung</th>
-                            <th className="py-2 px-2 text-right w-24">Menge</th>
-                            <th className="py-2 px-2 text-right w-28">Einzelpreis</th>
-                            <th className="py-2 pl-2 text-right w-28">Gesamt</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 text-xs sm:text-sm">
-                        {items.map((item, idx) => (
-                            <tr key={item.id} className={item.optional ? "text-slate-500 italic" : ""}>
-                                <td className="py-3 pr-2">{idx + 1}</td>
-                                <td className="py-3 px-2">
-                                    <span className="font-medium text-slate-900">
-                                        {item.description}
-                                    </span>
-                                    {item.optional && (
-                                        <span className="ml-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-800 not-italic">
-                                            Eventualposition
-                                        </span>
-                                    )}
-                                </td>
-                                <td className="py-3 px-2 text-right">
-                                    {item.quantity} {item.unit}
-                                </td>
-                                <td className="py-3 px-2 text-right font-mono">
-                                    {formatEUR(item.unitPrice)}
-                                </td>
-                                <td className="py-3 pl-2 text-right font-mono font-semibold">
-                                    {item.optional
-                                        ? `(${formatEUR(item.quantity * item.unitPrice)})`
-                                        : formatEUR(item.quantity * item.unitPrice)}
-                                </td>
+                <div className="overflow-x-auto print:overflow-visible">
+    
+                    <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="border-b-2 border-slate-900 text-[11px] font-bold uppercase text-slate-600">
+                                <th className="py-2 pr-2 w-10">Pos.</th>
+                                <th className="py-2 px-2">Bezeichnung</th>
+                                <th className="py-2 px-2 text-right w-24">Menge</th>
+                                <th className="py-2 px-2 text-right w-28">Einzelpreis</th>
+                                <th className="py-2 pl-2 text-right w-28">Gesamt</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200 text-xs sm:text-sm">
+                            {items.map((item, idx) => (
+                                <tr key={item.id} className={item.optional ? "text-slate-500 italic" : ""}>
+                                    <td className="py-3 pr-2">{idx + 1}</td>
+                                    <td className="py-3 px-2">
+                                        <span className="font-medium text-slate-900">
+                                            {item.description}
+                                        </span>
+                                        {item.optional && (
+                                            <span className="ml-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-800 not-italic">
+                                                Eventualposition
+                                            </span>
+                                        )}
+                                    </td>
+                                    <td className="py-3 px-2 text-right">
+                                        {item.quantity} {item.unit}
+                                    </td>
+                                    <td className="py-3 px-2 text-right font-mono">
+                                        {formatEUR(item.unitPrice)}
+                                    </td>
+                                    <td className="py-3 pl-2 text-right font-mono font-semibold">
+                                        {item.optional
+                                            ? `(${formatEUR(item.quantity * item.unitPrice)})`
+                                            : formatEUR(item.quantity * item.unitPrice)}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+
+                </div>
 
                 <div className="mt-6 flex flex-col sm:flex-row justify-between items-start gap-6 border-t-2 border-slate-900 pt-5">
                     <p className="text-xs text-slate-600 max-w-md leading-relaxed">

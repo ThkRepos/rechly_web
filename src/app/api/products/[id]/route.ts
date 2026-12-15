@@ -1,3 +1,4 @@
+import { isDocumentNotFound } from "@/lib/appwrite-errors";
 import { NextRequest, NextResponse } from "next/server";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 import { INVALID_VAT_RATE_MESSAGE, isValidVatRate } from "@/lib/vatDefaults";
@@ -59,6 +60,7 @@ export async function GET(
 
         return NextResponse.json(product);
     } catch (error) {
+        if (isDocumentNotFound(error)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         console.error("Error fetching product:", error);
         return NextResponse.json(
             { error: "Failed to fetch product" },
@@ -131,6 +133,7 @@ export async function PUT(
 
         return NextResponse.json(product);
     } catch (error) {
+        if (isDocumentNotFound(error)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         console.error("Error updating product:", error);
         return NextResponse.json(
             { error: "Failed to update product" },
@@ -175,6 +178,7 @@ export async function DELETE(
 
         return NextResponse.json({ success: true });
     } catch (error) {
+        if (isDocumentNotFound(error)) return NextResponse.json({ error: "Not found" }, { status: 404 });
         console.error("Error deleting product:", error);
         return NextResponse.json(
             { error: "Failed to delete product" },

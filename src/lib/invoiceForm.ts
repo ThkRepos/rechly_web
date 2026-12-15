@@ -206,6 +206,13 @@ export function formatServicePeriod(
     return null;
 }
 
+/** True when at least one line item carries its own service date. */
+export function hasItemServicePeriod(
+    items?: ReadonlyArray<{ service_date_start?: string | null; service_date_end?: string | null }> | null,
+): boolean {
+    return (items ?? []).some((item) => Boolean(formatServicePeriod(item.service_date_start, item.service_date_end)));
+}
+
 /**
  * Compute the overall service period from per-item service dates.
  * Returns the earliest start and latest end found, or null when no

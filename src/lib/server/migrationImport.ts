@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ID, Permission, Query, Role, type Databases } from "node-appwrite";
 import { calculateLineItemTotals } from "@/lib/currencyUtils";
+import { DOCUMENT_TEXT_MAX, isReadableAccent, normalizeHexColor, normalizePaymentDays } from "@/lib/documentStyle";
 import {
     toAppwriteClientDocument,
     validateAndNormalizeMigrationClient,
@@ -168,6 +169,8 @@ export async function runMigrationImport(
                         ),
                         paymentTermsDefault:
                             incomingCompany.payment_terms_default || null,
+                        // Optional document options: only written when the backup has them.
+                        ...documentOptionsForImport(incomingCompany),
                     },
                     permissions,
                 );
@@ -677,4 +680,24 @@ export async function handleMigrationImportRequest(
             { status: 500 },
         );
     }
+}
+
+/** Document options from a backup, as Appwrite attributes; empty ones are left out. */
+function documentOptionsForImport(company: Record<string, unknown>): Record<string, unknown> {
+    const data: Record<string, unknown> = {};
+    const accent = normalizeHexColor(company.accent_color);
+    if (accent && isReadableAccent(accent)) data.accentColor = accent;
+    const texts = [
+        ["invoice_intro_text", "invoiceIntroText"],
+        ["invoice_closing_text", "invoiceClosingText"],
+        ["offer_intro_text", "offerIntroText"],
+        ["offer_closing_text", "offerClosingText"],
+    ] as const;
+    for (const [api, db] of texts) {
+        const value = company[api];
+        if (typeof value === "string" && value.trim()) data[db] = value.trim().slice(0, DOCUMENT_TEXT_MAX);
+    }
+    const days = normalizePaymentDays(company.payment_days);
+    if (days !== null) data.paymentDays = days;
+    return data;
 }
