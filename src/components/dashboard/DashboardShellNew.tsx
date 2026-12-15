@@ -194,6 +194,30 @@ export default function DashboardShellNew({ children }: { children: ReactNode })
                         ? t(pageTitles[selectedKey])
                         : t("dashboard.home");
 
+    // The browser tab names the page ("Rechnungen | Rechly"), so several open tabs and the
+    // browser history stay tellable apart. Create/detail pages get their own name.
+    const subPageTitle = (() => {
+        const sub: Array<[RegExp, string, string]> = [
+            [/^\/dashboard\/invoices\/create/, "Neue Rechnung", "New invoice"],
+            [/^\/dashboard\/invoices\/[^/]+\/edit/, "Rechnung bearbeiten", "Edit invoice"],
+            [/^\/dashboard\/invoices\/[^/]+\/pdf/, "Rechnung als PDF", "Invoice PDF"],
+            [/^\/dashboard\/invoices\/[^/]+/, "Rechnung", "Invoice"],
+            [/^\/dashboard\/offers\/create/, "Neues Angebot", "New quote"],
+            [/^\/dashboard\/offers\/[^/]+/, "Angebot", "Quote"],
+            [/^\/dashboard\/recurring\/create/, "Neue Vorlage", "New template"],
+            [/^\/dashboard\/inbox\/[^/]+/, "Eingangsrechnung", "Incoming invoice"],
+        ];
+        const hit = sub.find(([pattern]) => pattern.test(pathname));
+        return hit ? (de ? hit[1] : hit[2]) : null;
+    })();
+    const tabTitle = `${subPageTitle ?? headerTitle} | Rechly`;
+    useEffect(() => {
+        document.title = tabTitle;
+        // Next.js can write the layout's static title after a client-side navigation; set ours again after it.
+        const timer = window.setTimeout(() => { document.title = tabTitle; }, 50);
+        return () => window.clearTimeout(timer);
+    }, [tabTitle]);
+
     useEffect(() => {
         if (!loading && !user) router.push("/login");
     }, [user, loading, router]);

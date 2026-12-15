@@ -9,6 +9,7 @@ import {
 } from "@/lib/appwrite";
 import { clearAllCaches } from "@/store";
 import { isDesktopRuntime } from "@/lib/runtime";
+import { AuthRequestError } from "@/lib/authErrors";
 
 interface AuthContextType {
     user: Models.User<Models.Preferences> | null;
@@ -82,8 +83,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             });
 
             if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.error || "Login failed");
+                const error = await response.json().catch(() => ({}));
+                throw new AuthRequestError(error.error || "Login failed", response.status);
             }
 
             // Fetch user from SSR session
@@ -108,8 +109,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             });
 
             if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.error || "Registration failed");
+                const error = await response.json().catch(() => ({}));
+                throw new AuthRequestError(error.error || "Registration failed", response.status);
             }
 
             // Fetch user from SSR session
@@ -176,7 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 });
                 if (!response.ok) {
                     const error = await response.json().catch(() => ({}));
-                    throw new Error(error.error || "Guest login failed");
+                    throw new AuthRequestError(error.error || "Guest login failed", response.status);
                 }
             }
 

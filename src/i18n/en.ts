@@ -150,7 +150,7 @@ export const en = {
         "auth.fullName": "Full Name",
         "auth.loginSuccess": "Successfully signed in!",
         "auth.loginFailed": "Sign in failed",
-        "auth.registerSuccess": "Registration successful! Please verify your email via the link in your inbox.",
+        "auth.registerSuccess": "Account created. We sent you a link to confirm your email address.",
         "auth.registerFailed": "Registration failed",
         "auth.guestSuccess": "Signed in as guest!",
         "auth.guestFailed": "Guest sign in failed",
@@ -160,7 +160,7 @@ export const en = {
         "auth.or": "or",
         "auth.withGoogle": "Sign in with Google",
         "auth.registerWithGoogle": "Sign up with Google",
-        "auth.asGuest": "Continue as Guest",
+        "auth.asGuest": "Try without an account",
         "auth.noAccount": "Don't have an account?",
         "auth.hasAccount": "Already have an account?",
         "auth.signUpNow": "Sign up now",
@@ -187,16 +187,16 @@ export const en = {
             "By signing up with Google, you also agree to our Terms of Use and Privacy Policy.",
 
         // Guest warning
-        "guest.warningTitle": "Warning: Guest Access",
+        "guest.warningTitle": "Try without an account",
         "guest.warningMain":
-            "Your data will be deleted when you close the tab!",
-        "guest.warningIntro": "As a guest you can try Rechly, but:",
-        "guest.warningPoint1": "All invoices and client data will be lost",
-        "guest.warningPoint2": "You cannot recover your data",
-        "guest.warningPoint3": "You cannot access your account later",
+            "Guest access is meant for trying things out and only lasts until you close the browser.",
+        "guest.warningIntro": "Please note:",
+        "guest.warningPoint1": "Invoices and clients you create as a guest are deleted afterwards.",
+        "guest.warningPoint2": "The data cannot be recovered.",
+        "guest.warningPoint3": "You cannot log back in to this guest access later.",
         "guest.warningNote":
-            "For permanent use, we recommend signing up with email or Google.",
-        "guest.continue": "I understand, continue",
+            "For real invoices, please create a free account.",
+        "guest.continue": "Try as guest",
         "guest.cancel": "Cancel",
 
         // Dashboard

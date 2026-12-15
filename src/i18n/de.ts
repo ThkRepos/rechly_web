@@ -151,7 +151,7 @@ export const de = {
         "auth.fullName": "Vollständiger Name",
         "auth.loginSuccess": "Erfolgreich angemeldet!",
         "auth.loginFailed": "Anmeldung fehlgeschlagen",
-        "auth.registerSuccess": "Registrierung erfolgreich! Bitte bestätige deine E-Mail über den Link in deinem Postfach.",
+        "auth.registerSuccess": "Konto erstellt. Wir haben Ihnen einen Link zur Bestätigung Ihrer E-Mail-Adresse geschickt.",
         "auth.registerFailed": "Registrierung fehlgeschlagen",
         "auth.guestSuccess": "Als Gast angemeldet!",
         "auth.guestFailed": "Gastanmeldung fehlgeschlagen",
@@ -161,7 +161,7 @@ export const de = {
         "auth.or": "oder",
         "auth.withGoogle": "Mit Google anmelden",
         "auth.registerWithGoogle": "Mit Google registrieren",
-        "auth.asGuest": "Als Gast fortfahren",
+        "auth.asGuest": "Ohne Konto ausprobieren",
         "auth.noAccount": "Noch kein Konto?",
         "auth.hasAccount": "Bereits ein Konto?",
         "auth.signUpNow": "Jetzt registrieren",
@@ -179,7 +179,7 @@ export const de = {
         "auth.termsLink": "Nutzungsbedingungen",
         "auth.acceptPolicyAnd": "und die",
         "auth.privacyLink": "Datenschutzerklärung",
-        "auth.trustLink": "Wo deine Daten liegen und wie sie geschützt sind",
+        "auth.trustLink": "Wo Ihre Daten liegen und wie sie geschützt sind",
         "auth.acceptPolicyOpenSource":
             ". Mir ist bewusst, dass Rechly ein kostenloses Open-Source-Projekt ist (bereitgestellt „as is“ ohne Gewährleistung) und ich für die steuerliche und rechtliche Prüfung meiner Rechnungen selbst verantwortlich bin.",
         "auth.acceptPolicyRequired":
@@ -188,17 +188,17 @@ export const de = {
             "Mit der Registrierung über Google stimmen Sie ebenfalls den Nutzungsbedingungen und der Datenschutzerklärung zu.",
 
         // Guest warning
-        "guest.warningTitle": "Warnung: Gastzugang",
+        "guest.warningTitle": "Ohne Konto ausprobieren",
         "guest.warningMain":
-            "Deine Daten werden gelöscht, wenn du den Tab schließt!",
-        "guest.warningIntro": "Als Gast kannst du Rechly ausprobieren, aber:",
-        "guest.warningPoint1": "Alle Rechnungen und Kundendaten gehen verloren",
-        "guest.warningPoint2": "Du kannst deine Daten nicht wiederherstellen",
+            "Ein Gastzugang ist zum Ausprobieren gedacht und gilt nur, bis Sie den Browser schließen.",
+        "guest.warningIntro": "Bitte beachten Sie:",
+        "guest.warningPoint1": "Rechnungen und Kunden, die Sie als Gast anlegen, werden danach gelöscht.",
+        "guest.warningPoint2": "Die Daten lassen sich nicht wiederherstellen.",
         "guest.warningPoint3":
-            "Du kannst später nicht auf dein Konto zugreifen",
+            "Ein späteres Anmelden in diesem Gastzugang ist nicht möglich.",
         "guest.warningNote":
-            "Für dauerhafte Nutzung empfehlen wir die Registrierung mit E-Mail oder Google.",
-        "guest.continue": "Verstanden, fortfahren",
+            "Für echte Rechnungen legen Sie bitte ein kostenloses Konto an.",
+        "guest.continue": "Als Gast ausprobieren",
         "guest.cancel": "Abbrechen",
 
         // Dashboard

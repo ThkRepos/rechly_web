@@ -54,7 +54,7 @@ function ResetForm() {
                 const data = await res.json().catch(() => ({}));
                 throw new Error(data.error || "Recovery failed");
             }
-            toast.success(l("Neues Passwort gespeichert. Bitte melde dich an.", "New password saved. Please log in."));
+            toast.success(l("Neues Passwort gespeichert. Bitte melden Sie sich jetzt damit an.", "New password saved. Please log in."));
             router.push("/login");
         } catch (error: unknown) {
             toast.error(
@@ -88,7 +88,7 @@ function ResetForm() {
         <AuthShell
             mode="reset"
             title={l("Neues Passwort setzen", "Set a new password")}
-            subtitle={l("Wähle ein sicheres Passwort mit mindestens 8 Zeichen.", "Choose a secure password with at least 8 characters.")}
+            subtitle={l("Wählen Sie ein Passwort mit mindestens 8 Zeichen.", "Choose a secure password with at least 8 characters.")}
         >
             <form onSubmit={onFinish} noValidate className="flex flex-col gap-6">
                 <div className="flex flex-col gap-2">

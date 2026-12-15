@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import type { FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Globe, Loader2, Lock, Mail, User } from "lucide-react";
+import { Info, Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { isDesktopRuntime } from "@/lib/runtime";
 import AuthShell from "@/components/auth/AuthShell";
+import { FormError, GoogleMark, PasswordInput } from "@/components/auth/AuthFields";
+import { authErrorKind, authErrorText, type AuthErrorKind } from "@/lib/authErrors";
 import Link from "next/link";
 import { logger } from "@/lib/logger";
 
@@ -32,9 +34,11 @@ function LoginForm() {
     const [loading, setLoading] = useState(false);
     const [guestLoading, setGuestLoading] = useState(false);
     const [guestModalVisible, setGuestModalVisible] = useState(false);
-    const [email, setEmail] = useState("");
+    // "Already registered? Log in" from the sign-up page carries the address over.
+    const [email, setEmail] = useState(() => searchParams.get("email") ?? "");
     const [password, setPassword] = useState("");
     const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+    const [formError, setFormError] = useState<AuthErrorKind | null>(null);
 
     useEffect(() => {
         const allParams = Object.fromEntries(searchParams.entries());
@@ -42,6 +46,10 @@ function LoginForm() {
             logger.debug("Login page URL params:", allParams);
         }
         const errorParam = searchParams.get("error");
+        // Raw provider errors are English and technical; say what happened in the user's language.
+        const googleFailed = language === "de"
+            ? "Die Anmeldung mit Google hat nicht geklappt. Bitte versuchen Sie es erneut oder melden Sie sich mit E-Mail und Passwort an."
+            : "Signing in with Google did not work. Please try again or log in with email and password.";
         if (errorParam) {
             logger.debug("OAuth error param:", errorParam);
             try {
@@ -51,7 +59,7 @@ function LoginForm() {
                     if (error.type === "user_already_exists") {
                         toast.info(t("auth.accountExists"));
                     } else {
-                        toast.error(error.message || t("auth.loginFailed"));
+                        toast.error(googleFailed);
                     }
                 } catch {
                     const lowerError = decodedError.toLowerCase();
@@ -62,24 +70,24 @@ function LoginForm() {
                     ) {
                         toast.info(t("auth.accountExists"));
                     } else {
-                        toast.error(decodedError || t("auth.loginFailed"));
+                        toast.error(googleFailed);
                     }
                 }
             } catch {
-                toast.error(t("auth.loginFailed"));
+                toast.error(googleFailed);
             }
             router.replace("/login");
         }
-    }, [searchParams, router, t]);
+    }, [searchParams, router, t, language]);
 
     const onFinish = async (values: { email: string; password: string }) => {
         setLoading(true);
+        setFormError(null);
         try {
             await login(values.email, values.password);
-            toast.success(t("auth.loginSuccess"));
             router.push(safeNext(searchParams.get("next")));
         } catch (error: unknown) {
-            toast.error(error instanceof Error ? error.message : t("auth.loginFailed"));
+            setFormError(authErrorKind(error, "login"));
         } finally {
             setLoading(false);
         }
@@ -88,17 +96,21 @@ function LoginForm() {
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const nextErrors: { email?: string; password?: string } = {};
-        if (!email) {
+        const trimmedEmail = email.trim();
+        if (!trimmedEmail) {
             nextErrors.email = t("auth.emailRequired");
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
             nextErrors.email = t("auth.emailInvalid");
         }
         if (!password) {
             nextErrors.password = t("auth.passwordRequired");
         }
         setErrors(nextErrors);
-        if (Object.keys(nextErrors).length > 0) return;
-        void onFinish({ email, password });
+        if (Object.keys(nextErrors).length > 0) {
+            document.getElementById(nextErrors.email ? "login-email" : "login-password")?.focus();
+            return;
+        }
+        void onFinish({ email: trimmedEmail, password });
     };
 
     const handleGuestLogin = async () => {
@@ -108,7 +120,7 @@ function LoginForm() {
             toast.success(t("auth.guestSuccess"));
             router.push(safeNext(searchParams.get("next")));
         } catch (error: unknown) {
-            toast.error(error instanceof Error ? error.message : t("auth.guestFailed"));
+            toast.error(authErrorText(authErrorKind(error, "guest"), "guest", language));
         } finally {
             setGuestLoading(false);
             setGuestModalVisible(false);
@@ -118,10 +130,10 @@ function LoginForm() {
     return (
         <AuthShell
             mode="login"
-            title={l("Willkommen zurück", "Welcome back")}
+            title={l("Anmelden", "Log in")}
             subtitle={l(
-                "Melde dich an, um Rechnungen, Kunden und Termine weiter zu verwalten.",
-                "Log in to continue managing invoices, clients and appointments.",
+                "Willkommen zurück. Melden Sie sich an, um mit Ihren Rechnungen und Kunden weiterzuarbeiten.",
+                "Welcome back. Log in to continue with your invoices and clients.",
             )}
             footer={
                 <p className="mt-[22px] text-center text-sm text-[#5b6b82]">
@@ -132,13 +144,17 @@ function LoginForm() {
                 </p>
             }
         >
-            <form name="login" onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+            <form name="login" onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
                 <div className="flex flex-col gap-2">
-                    <Label htmlFor="login-email">{t("auth.email")}</Label>
+                    <Label htmlFor="login-email">{l("E-Mail-Adresse", "Email address")}</Label>
                     <div className="relative">
-                        <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                         <Input
                             id="login-email"
+                            type="email"
+                            inputMode="email"
+                            autoCapitalize="none"
+                            spellCheck={false}
                             className="h-11 pl-10"
                             placeholder="name@firma.de"
                             autoComplete="email"
@@ -151,34 +167,30 @@ function LoginForm() {
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <Label htmlFor="login-password">{t("auth.password")}</Label>
-                    <div className="relative">
-                        <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            id="login-password"
-                            type="password"
-                            className="h-11 pl-10"
-                            placeholder="••••••••"
-                            autoComplete="current-password"
-                            value={password}
-                            onChange={(event) => setPassword(event.target.value)}
-                            aria-invalid={!!errors.password}
-                        />
+                    <div className="flex items-baseline justify-between gap-3">
+                        <Label htmlFor="login-password">{t("auth.password")}</Label>
+                        {!isDesktopRuntime && (
+                            <Link href={email.trim() ? `/forgot-password?email=${encodeURIComponent(email.trim())}` : "/forgot-password"} className="text-[13px] font-semibold">
+                                {l("Passwort vergessen?", "Forgot your password?")}
+                            </Link>
+                        )}
                     </div>
+                    <PasswordInput
+                        id="login-password"
+                        value={password}
+                        onChange={(value) => { setPassword(value); if (formError === "credentials") setFormError(null); }}
+                        autoComplete="current-password"
+                        invalid={!!errors.password || formError === "credentials"}
+                        language={language}
+                    />
                     {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
                 </div>
 
-                {!isDesktopRuntime && (
-                    <div className="-mt-2 text-right">
-                        <Link href="/forgot-password" className="text-[13.5px] font-semibold">
-                            {l("Passwort vergessen?", "Forgot your password?")}
-                        </Link>
-                    </div>
-                )}
+                {formError && <FormError>{authErrorText(formError, "login", language)}</FormError>}
 
                 <Button type="submit" className="h-[46px] w-full" disabled={loading}>
                     {loading && <Loader2 className="animate-spin" />}
-                    {t("auth.login")}
+                    {loading ? l("Anmeldung läuft …", "Logging in …") : t("auth.login")}
                 </Button>
             </form>
 
@@ -189,17 +201,23 @@ function LoginForm() {
                         <span className="text-[13px] text-[#8494ab]">{t("auth.or")}</span>
                         <Separator className="flex-1" />
                     </div>
-                    <div className="flex w-full flex-col gap-4">
-                        <Button variant="outline" size="lg" asChild className="w-full">
+                    <div className="flex w-full flex-col gap-3">
+                        <Button variant="outline" size="lg" asChild className="h-11 w-full text-foreground">
                             <a href="/api/auth/google">
-                                <Globe />
+                                <GoogleMark />
                                 {t("auth.withGoogle")}
                             </a>
                         </Button>
-                        <Button variant="outline" size="lg" className="w-full" onClick={() => setGuestModalVisible(true)} disabled={guestLoading}>
-                            {guestLoading ? <Loader2 className="animate-spin" /> : <User />}
+                        {/* Trying it out without an account stays possible, but is no longer a second big button next to sign-in */}
+                        <button
+                            type="button"
+                            className="mx-auto inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-medium text-[#5b6b82] underline-offset-4 hover:text-foreground hover:underline disabled:opacity-60"
+                            onClick={() => setGuestModalVisible(true)}
+                            disabled={guestLoading}
+                        >
+                            {guestLoading && <Loader2 className="size-3.5 animate-spin" />}
                             {t("auth.asGuest")}
-                        </Button>
+                        </button>
                     </div>
                 </>
             )}
@@ -208,7 +226,7 @@ function LoginForm() {
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <AlertTriangle className="text-amber-500" />
+                            <Info className="text-primary" />
                             {t("guest.warningTitle")}
                         </DialogTitle>
                     </DialogHeader>
@@ -226,7 +244,7 @@ function LoginForm() {
                         <Button variant="outline" onClick={() => setGuestModalVisible(false)}>
                             {t("guest.cancel")}
                         </Button>
-                        <Button variant="destructive" onClick={handleGuestLogin} disabled={guestLoading}>
+                        <Button onClick={handleGuestLogin} disabled={guestLoading}>
                             {guestLoading && <Loader2 className="animate-spin" />}
                             {t("guest.continue")}
                         </Button>

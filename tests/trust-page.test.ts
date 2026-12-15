@@ -11,7 +11,9 @@ describe("trust page", () => {
     it("is linked from the footer, the landing page, sign-up and the sitemap", () => {
         assert.match(read("src/components/landing/Footer.tsx"), /href: "\/vertrauen"/);
         assert.match(read("src/components/landing/HomeLanding.tsx"), /href="\/vertrauen"/);
-        assert.match(read("src/app/register/page.tsx"), /href="\/vertrauen"/);
+        // Sign-up renders inside AuthShell, whose data note under the form links the trust page.
+        assert.match(read("src/app/register/page.tsx"), /<AuthShell/);
+        assert.match(read("src/components/auth/AuthShell.tsx"), /href="\/vertrauen"/);
         assert.match(read("src/app/sitemap.ts"), /url: "\/vertrauen"/);
     });
 

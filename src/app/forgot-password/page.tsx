@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Mail, CheckCircle2, Loader2 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -16,6 +16,11 @@ export default function ForgotPasswordPage() {
     const [loading, setLoading] = useState(false);
     const [sent, setSent] = useState(false);
     const [email, setEmail] = useState("");
+    // "Passwort vergessen?" on the login page passes the address already typed there.
+    useEffect(() => {
+        const fromLogin = new URLSearchParams(window.location.search).get("email");
+        if (fromLogin) setEmail(fromLogin);
+    }, []);
     const [errors, setErrors] = useState<{ email?: string }>({});
 
     const onFinish = async (e: React.FormEvent) => {
@@ -30,14 +35,18 @@ export default function ForgotPasswordPage() {
         if (Object.keys(newErrors).length > 0) return;
         setLoading(true);
         try {
-            await fetch("/api/auth/recovery", {
+            const response = await fetch("/api/auth/recovery", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email }),
+                body: JSON.stringify({ email: email.trim() }),
             });
+            if (response.status === 429) {
+                toast.error(l("Zu viele Versuche in kurzer Zeit. Bitte warten Sie eine Minute und versuchen Sie es dann erneut.", "Too many attempts in a short time. Please wait a minute and try again."));
+                return;
+            }
             setSent(true);
         } catch {
-            toast.error(l("Etwas ist schiefgelaufen. Bitte erneut versuchen.", "Something went wrong. Please try again."));
+            toast.error(l("Keine Verbindung zum Server. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.", "No connection to the server. Please check your internet connection and try again."));
         } finally {
             setLoading(false);
         }
@@ -49,8 +58,8 @@ export default function ForgotPasswordPage() {
                 mode="reset"
                 title={l("E-Mail unterwegs", "Check your inbox")}
                 subtitle={l(
-                    "Falls ein Konto mit dieser E-Mail existiert, haben wir dir einen Link zum Zurücksetzen geschickt. Er ist begrenzt gültig.",
-                    "If an account exists for this email, we sent you a reset link. It expires after a short time.",
+                    "Falls ein Konto mit dieser E-Mail-Adresse existiert, haben wir Ihnen einen Link zum Zurücksetzen geschickt. Er ist nur begrenzt gültig. Bitte prüfen Sie auch den Spam-Ordner.",
+                    "If an account exists for this email address, we sent you a reset link. It expires after a short time. Please also check your spam folder.",
                 )}
             >
                 <div className="text-center py-2 pb-1">
@@ -70,7 +79,7 @@ export default function ForgotPasswordPage() {
             mode="reset"
             title={l("Passwort vergessen?", "Forgot your password?")}
             subtitle={l(
-                "Gib deine E-Mail ein. Wir schicken dir einen sicheren Link, mit dem du ein neues Passwort setzen kannst.",
+                "Geben Sie Ihre E-Mail-Adresse ein. Wir schicken Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.",
                 "Enter your email. We'll send you a secure link to set a new password.",
             )}
             footer={
@@ -83,11 +92,15 @@ export default function ForgotPasswordPage() {
         >
             <form onSubmit={onFinish} noValidate className="flex flex-col gap-6">
                 <div className="flex flex-col gap-2">
-                    <Label htmlFor="email">{l("E-Mail", "Email")}</Label>
+                    <Label htmlFor="email">{l("E-Mail-Adresse", "Email address")}</Label>
                     <div className="relative">
                         <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             id="email"
+                            type="email"
+                            inputMode="email"
+                            autoCapitalize="none"
+                            spellCheck={false}
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="name@firma.de"

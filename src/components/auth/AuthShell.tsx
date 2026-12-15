@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { getRepoUrl } from "@/lib/env";
 import s from "./auth.module.css";
@@ -28,16 +28,16 @@ export default function AuthShell({
     const points =
         language === "de"
             ? [
-                  "Rechnungen, Angebote & E-Rechnungen (XRechnung, ZUGFeRD)",
-                  "Kunden, Projekte, Zeiterfassung & Terminbuchung inklusive",
-                  "Kostenlos und Open Source — kein Abo",
-                  "Open Source (AGPL-3.0): Code prüfen oder selbst hosten",
+                  "Rechnungen, Angebote und E-Rechnungen (XRechnung, ZUGFeRD)",
+                  "Kleinunternehmerregelung, GiroCode und DATEV-Export für die Steuerberatung",
+                  "Server bei Hetzner in Helsinki (EU), Ihre Daten jederzeit als Export",
+                  "Kostenlos und Open Source (AGPL-3.0): Code prüfen oder selbst hosten",
               ]
             : [
-                  "Invoices, quotes & e-invoices (XRechnung, ZUGFeRD)",
-                  "Clients, projects, time tracking & booking included",
-                  "Free and open source — no subscription",
-                  "Open source (AGPL-3.0): audit the code or self-host",
+                  "Invoices, quotes and e-invoices (XRechnung, ZUGFeRD)",
+                  "Small-business VAT rule, GiroCode and DATEV export for your tax adviser",
+                  "Servers at Hetzner in Helsinki (EU), export your data at any time",
+                  "Free and open source (AGPL-3.0): audit the code or self-host",
               ];
 
     return (
@@ -52,12 +52,12 @@ export default function AuthShell({
 
                 <div className={s.panelCopy}>
                     <p className={s.panelKicker}>
-                        {l("Kostenlose Rechnungssoftware", "Free invoicing software")}
+                        {l("Für Selbstständige und kleine Unternehmen", "For freelancers and small businesses")}
                     </p>
                     <p className={s.panelHeadline}>
                         {l(
-                            "Rechnungen schreiben, ohne dafür zu bezahlen.",
-                            "Create invoices without paying for it.",
+                            "Rechnungen, Angebote und Kunden an einem Ort.",
+                            "Invoices, quotes and clients in one place.",
                         )}
                     </p>
                     <ul className={s.points}>
@@ -80,7 +80,7 @@ export default function AuthShell({
                     </div>
                     <div className={s.previewBody}>
                         <div className={s.previewTitle}>
-                            {l("Rechnung", "Invoice")} <span>0042</span>
+                            {l("Rechnung", "Invoice")} <span>RE-2026-0042</span>
                         </div>
                         <div className={s.previewLine}>
                             <span>{l("Webdesign", "Web design")}</span>
@@ -106,8 +106,12 @@ export default function AuthShell({
                 <p className={s.panelFoot}>
                     <strong>{l("Rechly ist kostenlos und Open Source.", "Rechly is free and open source.")}</strong>{" "}
                     <a href={repoUrl} target="_blank" rel="noopener noreferrer">
-                        GitHub
+                        {l("Quellcode auf GitHub", "Source code on GitHub")}
                     </a>
+                    {" · "}
+                    <Link href="/vertrauen" target="_blank">
+                        {l("Wo Ihre Daten liegen", "Where your data lives")}
+                    </Link>
                 </p>
             </aside>
 
@@ -122,7 +126,7 @@ export default function AuthShell({
                     <nav className={s.mobileNav} aria-label="Auth">
                         {mode !== "login" && <Link href="/login">{l("Anmelden", "Log in")}</Link>}
                         {mode !== "register" && (
-                            <Link href="/register">{l("Kostenlos starten", "Start free")}</Link>
+                            <Link href="/register">{l("Konto erstellen", "Sign up")}</Link>
                         )}
                     </nav>
                 </div>
@@ -135,10 +139,16 @@ export default function AuthShell({
                 </div>
 
                 <p className={s.legal}>
-                    {l(
-                        "Kostenlos · Keine Kreditkarte · Daten in der EU · Jederzeit exportierbar",
-                        "Free · No credit card · EU data · Export anytime",
-                    )}
+                    <ShieldCheck size={14} aria-hidden />
+                    <span>
+                        {l(
+                            "Kostenlos, keine Kreditkarte. Server in Helsinki (EU), Export jederzeit.",
+                            "Free, no credit card. Servers in Helsinki (EU), export at any time.",
+                        )}{" "}
+                        <Link href="/vertrauen" target="_blank">
+                            {l("Mehr zum Datenschutz", "More on privacy")}
+                        </Link>
+                    </span>
                 </p>
             </main>
         </div>

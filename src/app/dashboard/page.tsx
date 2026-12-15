@@ -220,7 +220,7 @@ export default function DashboardPage() {
                                 <span>{t("dashboard.stepCompanyHint")}</span>
                             </div>
                             {!companyDone && (
-                                <Button type="button" variant={nextStep === 1 ? "default" : "outline"} onClick={() => router.push("/dashboard/settings")}>{t("dashboard.stepCompanyCta")}</Button>
+                                <Button type="button" variant={nextStep === 1 ? "default" : "outline"} onClick={() => router.push("/onboarding")}>{t("dashboard.stepCompanyCta")}</Button>
                             )}
                         </li>
                         <li className={clientDone ? "is-done" : ""}>

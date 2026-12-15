@@ -70,7 +70,7 @@ function VerifyContent() {
             mode="reset"
             title={l("E-Mail bestätigen", "Verify your email")}
             subtitle={l(
-                "Wir prüfen deinen Bestätigungslink …",
+                "Wir prüfen Ihren Bestätigungslink …",
                 "We are checking your verification link …",
             )}
         >
@@ -109,8 +109,8 @@ function VerifyContent() {
                     </h2>
                     <p className="text-sm text-muted-foreground">
                         {state === "rate_limited"
-                            ? l("Zu viele Versuche. Warte mindestens eine Minute und versuche diesen Link erneut.", "Too many attempts. Wait at least a minute and try this link again.")
-                            : l("Die Verbindung oder der Bestätigungsdienst ist derzeit nicht verfügbar. Versuche diesen Link später erneut. Das bedeutet nicht, dass er abgelaufen ist.", "The connection or verification service is currently unavailable. Try this link again later. This does not mean it has expired.")}
+                            ? l("Zu viele Versuche. Bitte warten Sie mindestens eine Minute und öffnen Sie diesen Link dann erneut.", "Too many attempts. Wait at least a minute and try this link again.")
+                            : l("Die Verbindung oder der Bestätigungsdienst ist derzeit nicht verfügbar. Bitte öffnen Sie diesen Link später erneut. Das bedeutet nicht, dass er abgelaufen ist.", "The connection or verification service is currently unavailable. Try this link again later. This does not mean it has expired.")}
                     </p>
                     <Button size="lg" onClick={() => { setState("loading"); setAttempt(value => value + 1); }}>
                         {l("Erneut versuchen", "Try again")}
@@ -123,7 +123,7 @@ function VerifyContent() {
                     <h2 className="text-xl font-semibold">{l("Link nicht mehr gültig", "Link no longer valid")}</h2>
                     <p className="text-sm text-muted-foreground">
                         {l(
-                            "Dieser Bestätigungslink ist ungültig, abgelaufen oder wurde bereits verwendet. Melde dich an und fordere in den Einstellungen einen neuen an.",
+                            "Dieser Bestätigungslink ist ungültig, abgelaufen oder wurde bereits verwendet. Bitte melden Sie sich an und fordern Sie in den Einstellungen einen neuen an.",
                             "This verification link is invalid, expired or has already been used. Log in and request a new one from your settings.",
                         )}
                     </p>
