@@ -1,0 +1,25 @@
+{
+  "name": "rechly",
+  "version": "0.2.0",
+  "description": "Rechnungen schreiben und verwalten mit Rechly, der kostenlosen Open-Source-Rechnungssoftware für Selbstständige in Deutschland: offene Rechnungen, Rechnungsentwürfe, Kunden, Produkte, Angebote, Ausgaben, Umsätze und PDFs mit E-Rechnung (ZUGFeRD). Manage Rechly invoicing from chat.",
+  "author": {
+    "name": "Rechly contributors",
+    "url": "https://rechly.de"
+  },
+  "homepage": "https://rechly.de",
+  "repository": "https://github.com/myaxyo/rechly_web",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "rechnung",
+    "rechnungen",
+    "rechnungsprogramm",
+    "angebot",
+    "freelancer",
+    "selbststaendige",
+    "e-rechnung",
+    "xrechnung",
+    "zugferd",
+    "invoicing",
+    "invoices"
+  ]
+}

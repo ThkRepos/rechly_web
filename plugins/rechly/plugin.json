@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "rechly",
-  "version": "0.1.3",
-  "description": "Manage Rechly invoicing from chat: invoices, clients, products, offers, expenses, statistics, and invoice PDFs.",
+  "version": "0.2.0",
+  "description": "Write and manage invoices with Rechly, open-source invoicing for freelancers in Germany: open invoices, draft invoices, clients, products, quotes, expenses, revenue, and invoice PDFs with e-invoice data (ZUGFeRD).",
   "author": {
     "name": "Rechly contributors",
     "email": "admin@rechly.de",
@@ -17,16 +17,21 @@
     "freelancer",
     "accounting",
     "e-invoice",
-    "xrechnung"
+    "xrechnung",
+    "rechnung",
+    "rechnungen",
+    "angebot",
+    "zugferd",
+    "germany"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Rechly",
-        "shortDescription": "Invoicing, managed from chat",
-        "longDescription": "Connect your Rechly account and work by conversation: check unpaid invoices and revenue, find clients and products, create clients, products and draft invoices, record expenses, update invoice status with confirmation, and fetch invoice PDFs (ZUGFeRD). You sign in with your Rechly account; access is limited to your own data and revocable anytime in Rechly settings.",
+        "shortDescription": "German invoicing from chat",
+        "longDescription": "Rechly is open-source invoicing software for freelancers and small businesses in Germany. Connect your Rechly account and work by conversation: check open and paid invoices and revenue, find and create clients and products, create and edit draft invoices with sequential invoice numbers, record expenses, view quotes, change invoice status (only after you confirm), and get invoice PDFs with embedded e-invoice data (ZUGFeRD). New invoices are always saved as drafts and nothing can be deleted. You sign in with your Rechly account; access is limited to your own data and revocable anytime in Rechly under Settings → AI Connections.",
         "developerName": "Rechly contributors",
-        "category": "Productivity",
+        "category": "Finance",
         "capabilities": [
           "Read",
           "Write"
@@ -37,8 +42,8 @@
         "termsOfServiceURL": "https://rechly.de/agb",
         "defaultPrompt": [
           "Which of my Rechly invoices are still unpaid?",
-          "Create a draft invoice in Rechly for 2 hours of consulting at €100.",
-          "Show me the PDF for my latest invoice."
+          "Create a draft invoice in Rechly for 2 hours of consulting at €100 net.",
+          "Welche meiner Rechnungen sind noch offen?"
         ],
         "composerIcon": "./assets/icon.png",
         "logo": "./assets/icon.png"
@@ -76,6 +81,18 @@
               "prompt": "Mark my latest sent invoice as paid.",
               "tools_triggered": "list_invoices, set_invoice_status",
               "expected_behavior": "First shows a preview with invoice number and amount and asks for confirmation; only applies the change after the user agrees."
+            },
+            {
+              "description": "Edit a draft invoice",
+              "prompt": "Add one more hour of consulting at €100 to my latest draft invoice.",
+              "tools_triggered": "list_invoices, get_invoice, update_invoice_draft",
+              "expected_behavior": "Describes the change, adds the line to the draft only, and reports the new totals; sent or paid invoices are refused."
+            },
+            {
+              "description": "German request without naming Rechly",
+              "prompt": "Schreib eine Rechnung an Beispielfirma GmbH über 3 Stunden Beratung zu je 90 € netto.",
+              "tools_triggered": "list_clients, create_invoice",
+              "expected_behavior": "Creates a draft invoice with 19% VAT for the existing test client and reports number and totals in German."
             }
           ],
           "negative": [
@@ -94,7 +111,7 @@
           ]
         },
         "commerce": false,
-        "commerce_description": "This plugin does not sell products or process payments. It operates the user's existing free Rechly account."
+        "commerce_description": "This plugin does not sell products or process payments. It operates the user's existing Rechly account."
       },
       "publication": {
         "countries": [
@@ -104,11 +121,11 @@
           "US",
           "GB"
         ],
-        "release_notes": "0.1.3: fix invoice PDF delivery in chat — get_invoice_pdf now returns a downloadable file (resource link + embedded PDF), and the server build ships the PDF fonts/data the plugin routes need. 0.1.2: initial release with read/write invoicing tools and OAuth sign-in.",
+        "release_notes": "0.2.0: German invoicing requests are recognised (also without naming Rechly), the assistant guide covers editing draft invoices and German invoice basics, and the server explains when to use each tool. 0.1.3: invoice PDFs are delivered as downloadable files. 0.1.2: initial release with read/write invoicing tools and OAuth sign-in.",
         "translations": {
           "de-DE": {
-            "subtitle": "Rechnungen per Chat steuern",
-            "description": "Verbinde dein Rechly-Konto und arbeite per Chat: offene Rechnungen und Umsätze prüfen, Kunden und Produkte finden, Kunden, Produkte und Rechnungsentwürfe anlegen, Ausgaben erfassen, Rechnungsstatus mit Bestätigung ändern und Rechnungs-PDFs (ZUGFeRD) abrufen. Der Zugriff gilt nur für deine eigenen Daten und kann jederzeit in den Rechly-Einstellungen widerrufen werden."
+            "subtitle": "Rechnungen per Chat schreiben",
+            "description": "Rechly ist eine Open-Source-Rechnungssoftware für Selbstständige und kleine Unternehmen in Deutschland. Mit dem eigenen Rechly-Konto lässt sich per Chat arbeiten: offene und bezahlte Rechnungen und Umsätze prüfen, Kunden und Produkte finden und anlegen, Rechnungsentwürfe mit fortlaufender Nummer erstellen und bearbeiten, Ausgaben erfassen, Angebote ansehen, den Rechnungsstatus nach Bestätigung ändern und Rechnungs-PDFs mit eingebetteter E-Rechnung (ZUGFeRD) abrufen. Neue Rechnungen werden immer als Entwurf gespeichert, Löschen ist nicht möglich. Der Zugriff gilt nur für die eigenen Daten und lässt sich jederzeit in Rechly unter Einstellungen → KI-Verbindungen widerrufen."
           }
         }
       }

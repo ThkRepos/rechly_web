@@ -1,0 +1,18 @@
+{
+  "name": "rechly",
+  "owner": {
+    "name": "Rechly contributors",
+    "url": "https://rechly.de"
+  },
+  "metadata": {
+    "description": "Rechly: kostenlose Open-Source-Rechnungssoftware für Selbstständige in Deutschland, per Chat nutzbar."
+  },
+  "plugins": [
+    {
+      "name": "rechly",
+      "source": "./plugins/rechly",
+      "description": "Rechnungen, Angebote, Kunden und Ausgaben in Rechly per Chat verwalten. Manage Rechly invoicing from chat.",
+      "category": "productivity"
+    }
+  ]
+}

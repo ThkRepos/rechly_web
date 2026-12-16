@@ -19,6 +19,8 @@ The web version can be connected to AI assistants through its MCP connector: ask
 
 - **ChatGPT**: [Rechly app in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b152793ccb881919c62f28c91f57f35)
 - **Claude**: [Rechly in Claude's connector directory](https://claude.ai/directory/rechly)
+- **Claude Code and Cowork**: install the Rechly plugin (connector plus a skill with German invoicing guidance):
+  `/plugin install rechly --marketplace myaxyo/rechly_web`
 - **Grok, Gemini and other MCP clients**: add `https://rechly.de/api/mcp` as a custom connector. See [rechly.de/mcp](https://rechly.de/mcp) and the [setup guide (German)](https://rechly.de/hilfe/ki-assistenten-verbinden).
 
 The ChatGPT app and the Claude directory listing connect to accounts on rechly.de. For a self-hosted instance, add its own `/api/mcp` address as a custom connector. Technical details: [docs/MCP.md](docs/MCP.md).

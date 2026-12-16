@@ -41,6 +41,21 @@ unset, the endpoint, OAuth endpoints, and discovery documents all return 404.
 3. Ask away. Revoke any connected app anytime under
    Settings → AI Connections.
 
+### Claude plugin (Claude Code / Cowork)
+
+The repo is also a Claude plugin marketplace (`.claude-plugin/marketplace.json`).
+The plugin in `plugins/rechly/` bundles the connector (`.mcp.json`) and the
+skill `skills/rechly/SKILL.md`; the ChatGPT package uses the same folder
+(`plugin.json`, `mcp.json`). Install it with:
+
+```
+/plugin install rechly --marketplace myaxyo/rechly_web
+```
+
+`tests/plugin-manifests.test.ts` fails when a tool in `src/lib/mcp/server.ts`
+is missing from the skill, or when the two packages point at different
+MCP addresses.
+
 ### Personal access tokens (alternative)
 
 For clients that take an `Authorization` header instead of OAuth, users can

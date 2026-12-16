@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "rechly": {
+      "type": "http",
+      "url": "https://rechly.de/api/mcp"
+    }
+  }
+}
