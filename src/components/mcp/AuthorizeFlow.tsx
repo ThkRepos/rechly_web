@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { Check, FlaskConical, Loader2, Lock, Mail, User, X } from "lucide-react";
+import { Check, FlaskConical, Loader2, Lock, LogIn, Mail, User, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +36,6 @@ export default function AuthorizeFlow({
     /** null when signed out; isGuest for an anonymous trial session. */
     account: { email: string | null; isGuest: boolean } | null;
 }) {
-    const router = useRouter();
     const { login } = useAuth();
     const { t } = useLanguage();
     const [mode, setMode] = useState<"login" | "register">("login");
@@ -57,7 +55,10 @@ export default function AuthorizeFlow({
         setBusy(true);
         try {
             await login(email, password);
-            router.refresh();
+            // Full reload: the server page re-renders signed in, and the
+            // consent buttons start fresh instead of keeping this form's
+            // busy state (router.refresh() kept them disabled).
+            window.location.reload();
         } catch (error) {
             toast.error(error instanceof Error ? error.message : t("auth.loginFailed"));
             setBusy(false);
@@ -92,6 +93,23 @@ export default function AuthorizeFlow({
             window.location.reload();
         } catch {
             toast.error(t("mcp.guestFailed"));
+            setBusy(false);
+        }
+    };
+
+    /**
+     * Sign out of the session in this browser (a guest trial or another
+     * account) and show the sign-in choices again. A guest's test data is
+     * not carried over; it is deleted with the trial.
+     */
+    const switchAccount = async () => {
+        setBusy(true);
+        try {
+            const res = await fetch("/api/auth/logout", { method: "POST" });
+            if (!res.ok) throw new Error("logout");
+            window.location.reload();
+        } catch {
+            toast.error(t("mcp.switchFailed"));
             setBusy(false);
         }
     };
@@ -234,11 +252,33 @@ export default function AuthorizeFlow({
                         </button>
                     )}
                     {showRegister && <div className="pt-2">{registerForm}</div>}
+                    <div className="mt-2 border-t pt-2">
+                        <button
+                            type="button"
+                            disabled={busy}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium underline underline-offset-2"
+                            onClick={() => void switchAccount()}
+                        >
+                            <LogIn className="size-3.5" />
+                            {t("mcp.guestLoginExisting")}
+                        </button>
+                        <p className="text-xs text-muted-foreground">{t("mcp.guestLoginExistingHint")}</p>
+                    </div>
                 </div>
             ) : (
-                <p className="text-sm text-muted-foreground">
-                    {t("mcp.signedInAs")} <strong className="text-foreground">{account.email}</strong>
-                </p>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                    <p>
+                        {t("mcp.signedInAs")} <strong className="text-foreground">{account.email}</strong>
+                    </p>
+                    <button
+                        type="button"
+                        disabled={busy}
+                        className="text-xs font-medium underline underline-offset-2 hover:text-foreground"
+                        onClick={() => void switchAccount()}
+                    >
+                        {t("mcp.useOtherAccount")}
+                    </button>
+                </div>
             )}
             <p className="text-sm">
                 <strong>{request.clientName}</strong> {t("mcp.consentDescription")}
