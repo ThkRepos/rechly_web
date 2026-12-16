@@ -187,6 +187,10 @@ installers still need platform signing before distribution.
 
 This project is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
 
+## Name and logo
+
+The code is licensed under AGPL-3.0. The name "Rechly" and the Rechly logo are not part of that licence. If you publish a modified version or run it as a public service, please use a different name and logo.
+
 ## User documentation
 
 The German help centre is available at `/hilfe`: getting started, everyday tasks,
