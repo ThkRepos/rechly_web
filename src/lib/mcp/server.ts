@@ -17,6 +17,7 @@ import {
 } from "./queries";
 import { fileLinkUrl, getFileSigningSecret, signFileLink } from "./fileLinks";
 import { accountLinkUrl, signAccountLink } from "./accountLinks";
+import { INVOICE_CARD_META, registerInvoiceCard } from "./invoiceCard";
 import { logToolCall } from "./audit";
 import { generateInvoicePdf, InvoicePdfError } from "@/lib/server/invoicePdf";
 import {
@@ -141,6 +142,8 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
         },
     );
 
+    registerInvoiceCard(server);
+
     server.registerTool("whoami", {
         title: "Who am I",
         description: "Returns the Rechly account this connection is acting for. For a guest trial account (is_guest) it also returns usage against the trial limits and when the trial data is deleted.",
@@ -175,6 +178,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
     })));
 
     server.registerTool("get_invoice", {
+        _meta: INVOICE_CARD_META,
         title: "Get invoice",
         description: "Returns one invoice with its line items. invoice_id is the id from list_invoices or the invoice number (e.g. RE-2026-0001).",
         inputSchema: { invoice_id: z.string().min(1).max(64).describe("Invoice id from list_invoices, or the invoice number") },
@@ -182,7 +186,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
     }, async (args, extra) => {
         const invoice = await getInvoice(databases, identityFrom(extra).userId, args.invoice_id);
         if (!invoice) return asError(INVOICE_NOT_FOUND);
-        return asText(invoice);
+        return asText({ ...invoice, url: options.issuer ? `${options.issuer}/dashboard/invoices/${invoice.id}` : null });
     });
 
     server.registerTool("list_clients", {
@@ -388,6 +392,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
     });
 
     server.registerTool("create_invoice", {
+        _meta: INVOICE_CARD_META,
         title: "Create draft invoice",
         description: "Creates an invoice as a DRAFT (Rechnungsentwurf) with the next sequential invoice number. Items need description, quantity, net price per unit, and tax_rate_percent. Use list_clients to find client_id and list_products for known items. The user reviews and sends/finalizes it afterwards.",
         inputSchema: {
@@ -417,6 +422,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
     });
 
     server.registerTool("update_invoice_draft", {
+        _meta: INVOICE_CARD_META,
         title: "Edit draft invoice",
         description: "Changes a DRAFT invoice: add lines (add_items), change lines (update_items, by the 1-based line number from get_invoice), remove lines (remove_lines), or set issue_date, due_date, notes, payment_terms. Prices are net per unit. Sent, paid or cancelled invoices are locked (GoBD) and are refused. Show the user the change first; the response returns the new totals.",
         inputSchema: {
@@ -542,6 +548,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
     });
 
     server.registerTool("convert_offer_to_invoice", {
+        _meta: INVOICE_CARD_META,
         title: "Quote to invoice",
         description: "Turns a quote (Angebot) into a DRAFT invoice with the next invoice number, copying client, items and terms. offer_id is the id from list_offers or the offer number. A quote that was already converted returns its existing invoice instead of a second one.",
         inputSchema: { offer_id: z.string().min(1).max(64).describe("Offer id from list_offers, or the offer number") },
@@ -564,6 +571,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
     });
 
     server.registerTool("create_credit_note", {
+        _meta: INVOICE_CARD_META,
         title: "Cancel invoice with credit note (Storno)",
         description: "For a sent or paid invoice that must be cancelled or corrected (Storno, Gutschrift, Rechnungskorrektur): type credit_note creates a draft credit note (GS-…) that reverses all lines; type correction creates a draft correction invoice (KR-…) as a copy to adjust. The original stays unchanged (GoBD). Drafts are not corrected this way: change them with update_invoice_draft. Tell the user what you will create first.",
         inputSchema: {
