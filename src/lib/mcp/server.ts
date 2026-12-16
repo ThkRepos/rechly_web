@@ -14,6 +14,7 @@ import {
     findInvoiceDoc,
 } from "./queries";
 import { fileLinkUrl, getFileSigningSecret, signFileLink } from "./fileLinks";
+import { accountLinkUrl, signAccountLink } from "./accountLinks";
 import { logToolCall } from "./audit";
 import { generateInvoicePdf, InvoicePdfError } from "@/lib/server/invoicePdf";
 import {
@@ -25,6 +26,7 @@ import {
     setInvoiceStatus,
     updateInvoiceDraft,
 } from "./writes";
+import { assertGuestQuota, GUEST_OUTWARD_MESSAGE, guestUsage, type GuestQuotaKind } from "./guest";
 
 /**
  * MCP tool surface (read tools plus scope-gated write tools). The endpoint authenticates
@@ -44,6 +46,10 @@ export interface McpIdentity {
     scopes: string[];
     tokenKind: string | null;
     clientId: string | null;
+    /** Anonymous trial account (only when the route positively knows it). */
+    isGuest: boolean;
+    /** When a guest's data is deleted (ISO), if known. */
+    guestDeletesAt: string | null;
 }
 
 function identityFrom(extra: { authInfo?: { scopes?: string[]; extra?: Record<string, unknown> } }): McpIdentity {
@@ -57,6 +63,8 @@ function identityFrom(extra: { authInfo?: { scopes?: string[]; extra?: Record<st
         scopes: extra.authInfo?.scopes ?? [],
         tokenKind: typeof raw.tokenKind === "string" ? raw.tokenKind : null,
         clientId: typeof raw.clientId === "string" ? raw.clientId : null,
+        isGuest: raw.isGuest === true,
+        guestDeletesAt: typeof raw.guestDeletesAt === "string" ? raw.guestDeletesAt : null,
     };
 }
 
@@ -118,9 +126,19 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
 
     server.registerTool("whoami", {
         title: "Who am I",
-        description: "Returns the Rechly account this connection is acting for.",
+        description: "Returns the Rechly account this connection is acting for. For a guest trial account (is_guest) it also returns usage against the trial limits and when the trial data is deleted.",
         annotations: READ_ONLY,
-    }, async (extra) => asText(identityFrom(extra)));
+    }, async (extra) => {
+        const { isGuest, guestDeletesAt, ...identity } = identityFrom(extra);
+        if (!isGuest) return asText({ ...identity, is_guest: false });
+        return asText({
+            ...identity,
+            is_guest: true,
+            usage: await guestUsage(databases, identity.userId),
+            deletes_at: guestDeletesAt,
+            keep_data: "Call save_account to get a link where the user turns this trial into a free Rechly account; all data stays.",
+        });
+    });
 
     server.registerTool("list_invoices", {
         title: "List invoices",
@@ -245,6 +263,24 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
         }
     });
 
+    server.registerTool("save_account", {
+        title: "Keep trial data (save account)",
+        description: "Only for guest trial accounts (whoami is_guest): returns a link, valid for 30 minutes, where the user turns the trial into a free Rechly account with name, email and password. All data and this connection stay. Give the user the link; never ask for their password in chat.",
+        annotations: READ_ONLY,
+    }, async (extra) => {
+        const identity = identityFrom(extra);
+        if (!identity.isGuest) {
+            return asText({ is_guest: false, note: "This is already a normal Rechly account; nothing to save." });
+        }
+        const secret = getFileSigningSecret();
+        if (!options.issuer || !secret) return asError("Link konnte nicht erstellt werden (server not configured).");
+        return asText({
+            save_account_url: accountLinkUrl(options.issuer, signAccountLink(secret, identity.userId)),
+            expires_in_minutes: 30,
+            deletes_at: identity.guestDeletesAt,
+        });
+    });
+
     // ------------------------------------------------------------------
     // Write tools (require the "write" scope)
     // ------------------------------------------------------------------
@@ -276,6 +312,11 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
         }
     };
 
+    /** Guests stay within the trial limits; normal accounts are never limited. */
+    const quota = async (identity: McpIdentity, kind: GuestQuotaKind) => {
+        if (identity.isGuest) await assertGuestQuota(databases, identity.userId, kind);
+    };
+
     server.registerTool("create_client", {
         title: "Create client",
         description: "Creates a client (customer, Kunde). Required: name, address_line1 (street + number), postal_code, city. Returns the new client's id.",
@@ -295,7 +336,10 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
     }, async (args, extra) => {
         const identity = identityFrom(extra);
         requireWrite(identity);
-        return runWrite("create_client", identity, () => createClientRecord(databases, identity.userId, args));
+        return runWrite("create_client", identity, async () => {
+            await quota(identity, "clients");
+            return createClientRecord(databases, identity.userId, args);
+        });
     });
 
     server.registerTool("create_product", {
@@ -312,7 +356,10 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
     }, async (args, extra) => {
         const identity = identityFrom(extra);
         requireWrite(identity);
-        return runWrite("create_product", identity, () => createProductRecord(databases, identity.userId, args));
+        return runWrite("create_product", identity, async () => {
+            await quota(identity, "products");
+            return createProductRecord(databases, identity.userId, args);
+        });
     });
 
     server.registerTool("create_invoice", {
@@ -338,7 +385,10 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
     }, async (args, extra) => {
         const identity = identityFrom(extra);
         requireWrite(identity);
-        return runWrite("create_invoice", identity, () => createInvoiceDraft(databases, identity.userId, args));
+        return runWrite("create_invoice", identity, async () => {
+            await quota(identity, "invoices");
+            return createInvoiceDraft(databases, identity.userId, args);
+        });
     });
 
     server.registerTool("update_invoice_draft", {
@@ -389,6 +439,8 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
         annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     }, async (args, extra) => {
         const identity = identityFrom(extra);
+        // Trial data never goes to real customers, so guests can't mark anything sent.
+        if (identity.isGuest && args.status === "sent") return asError(GUEST_OUTWARD_MESSAGE);
         // Previewing (no confirm) is a read; applying requires write scope.
         if (args.confirm === true) requireWrite(identity);
         return runWrite("set_invoice_status", identity, async () => {
@@ -421,7 +473,10 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
     }, async (args, extra) => {
         const identity = identityFrom(extra);
         requireWrite(identity);
-        return runWrite("create_expense", identity, () => createExpenseRecord(databases, identity.userId, args));
+        return runWrite("create_expense", identity, async () => {
+            await quota(identity, "expenses");
+            return createExpenseRecord(databases, identity.userId, args);
+        });
     });
 
     return server;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
+import { AUTH_NEXT_COOKIE, safeAuthNext } from "@/lib/server/authNext";
 import {
     createSessionFromOAuth,
     createSessionClient,
@@ -114,6 +115,14 @@ export async function GET(request: NextRequest) {
             return NextResponse.redirect(
                 `${origin}/login?error=session_creation_failed`
             );
+        }
+
+        // Google sign-in started on the AI connect page: go back to consent.
+        const next = safeAuthNext(request.cookies.get(AUTH_NEXT_COOKIE)?.value);
+        if (next) {
+            const response = NextResponse.redirect(`${origin}${next}`);
+            response.cookies.delete(AUTH_NEXT_COOKIE);
+            return response;
         }
 
         // Check if user has company info (to determine onboarding)

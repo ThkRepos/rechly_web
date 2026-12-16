@@ -4,6 +4,7 @@ import { isMcpEnabled } from "@/lib/features";
 import { rateLimit } from "@/lib/server/security";
 import { getIssuer, isExpectedResource, parseAuthorizeParams, resolveClient } from "@/lib/mcp/oauth";
 import { createAuthCode, parseScopes } from "@/lib/mcp/store";
+import { markMcpGuest, type GuestUsersApi } from "@/lib/server/guestAccounts";
 
 export const dynamic = "force-dynamic";
 
@@ -51,8 +52,9 @@ export async function POST(request: NextRequest) {
     }
 
     let databases;
+    let users;
     try {
-        ({ databases } = await createAdminClient());
+        ({ databases, users } = await createAdminClient());
     } catch {
         return NextResponse.json({ error: "server_error" }, { status: 500 });
     }
@@ -70,6 +72,13 @@ export async function POST(request: NextRequest) {
     if (body.decision !== "allow") {
         redirect.searchParams.set("error", "access_denied");
         return NextResponse.json({ redirectTo: redirect.toString() });
+    }
+
+    // Guest trial: the 7-day retention starts with the first AI connection.
+    if (!user.email) {
+        await markMcpGuest(users as unknown as GuestUsersApi, user.$id).catch((error) => {
+            console.error("Marking AI guest failed:", error instanceof Error ? error.message : "unknown");
+        });
     }
 
     const code = await createAuthCode(databases, {

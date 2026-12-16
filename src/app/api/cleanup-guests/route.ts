@@ -9,6 +9,9 @@ import {
     getOptionalEnv,
 } from "@/lib/env";
 import { hasOperatorSecret } from "@/lib/server/security";
+import { allUsers, type UsersPager } from "@/lib/server/guestCleanup";
+import { GUEST_RETENTION_DAYS, isGuestExpired, PLAIN_GUEST_RETENTION_HOURS } from "@/lib/mcp/guest";
+import { revokeAllUserTokens } from "@/lib/mcp/store";
 
 /**
  * Server-side cleanup for anonymous guest accounts
@@ -35,8 +38,6 @@ const APPWRITE_ENDPOINT =
 const APPWRITE_PROJECT_ID =
     getOptionalEnv("APPWRITE_PROJECT_ID") || getAppwriteProjectId();
 
-// Cleanup guests older than this (in milliseconds)
-const GUEST_TIMEOUT_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 // Database and collection IDs (must match your app)
 const DATABASE_ID = "rechly-db";
@@ -46,6 +47,9 @@ const COLLECTIONS = {
     PRODUCTS: "products",
     INVOICES: "invoices",
     INVOICE_ITEMS: "invoice_items",
+    EXPENSES: "expenses",
+    OFFERS: "offers",
+    OFFER_ITEMS: "offer_items",
 };
 
 export async function POST(request: NextRequest) {
@@ -83,26 +87,22 @@ export async function POST(request: NextRequest) {
         const users = new Users(client);
         const databases = new Databases(client);
 
-        // Calculate cutoff time
-        const cutoffTime = new Date(Date.now() - GUEST_TIMEOUT_MS);
-
-        // Get all users
-        const userList = await users.list([
-            Query.limit(100), // Process in batches
-        ]);
+        const now = Date.now();
 
         let deletedCount = 0;
         let dataDeletedCount = 0;
         const errors: string[] = [];
 
-        for (const user of userList.users) {
-            // Check if user is anonymous (no email) and old enough
-            const isAnonymous = !user.email;
-            const createdAt = new Date(user.$createdAt);
-            const isExpired = createdAt < cutoffTime;
+        // All users, page by page: guests beyond the first 100 users must be
+        // reached too. Guests that connected an AI app keep their data for
+        // GUEST_RETENTION_DAYS from that connection, others 24 h.
+        const expired: string[] = [];
+        for await (const user of allUsers(users as unknown as UsersPager)) {
+            if (isGuestExpired(user, now)) expired.push(user.$id);
+        }
 
-            if (isAnonymous && isExpired) {
-                const userId = user.$id;
+        for (const userId of expired) {
+            {
                 logger.debug(`Cleaning up anonymous user: ${userId}`);
 
                 try {
@@ -113,22 +113,25 @@ export async function POST(request: NextRequest) {
                     // Delete user's data from all collections
                     for (const collectionId of Object.values(COLLECTIONS)) {
                         try {
-                            const docs = await databases.listDocuments(
-                                DATABASE_ID,
-                                collectionId,
-                                [
-                                    Query.equal("userId", userId),
-                                    Query.limit(100),
-                                ],
-                            );
-
-                            for (const doc of docs.documents) {
-                                await databases.deleteDocument(
+                            // Repeat until empty: a guest may have more than one page.
+                            for (;;) {
+                                const docs = await databases.listDocuments(
                                     DATABASE_ID,
                                     collectionId,
-                                    doc.$id,
+                                    [
+                                        Query.equal("userId", userId),
+                                        Query.limit(100),
+                                    ],
                                 );
-                                dataDeletedCount++;
+                                if (docs.documents.length === 0) break;
+                                for (const doc of docs.documents) {
+                                    await databases.deleteDocument(
+                                        DATABASE_ID,
+                                        collectionId,
+                                        doc.$id,
+                                    );
+                                    dataDeletedCount++;
+                                }
                             }
                         } catch {
                             // Collection might not exist or no documents found
@@ -137,6 +140,9 @@ export async function POST(request: NextRequest) {
                             );
                         }
                     }
+
+                    // AI connections of the guest stop working right away.
+                    await revokeAllUserTokens(databases, userId).catch(() => undefined);
 
                     // Delete the user account
                     await users.delete(userId);
@@ -185,6 +191,6 @@ export async function GET() {
     return NextResponse.json({
         status: "ok",
         endpoint: "Guest cleanup service",
-        timeout: `${GUEST_TIMEOUT_MS / (60 * 60 * 1000)} hours`,
+        timeout: `${PLAIN_GUEST_RETENTION_HOURS} hours (guests with an AI connection: ${GUEST_RETENTION_DAYS} days)`,
     });
 }

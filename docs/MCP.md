@@ -56,6 +56,20 @@ skill `skills/rechly/SKILL.md`; the ChatGPT package uses the same folder
 is missing from the skill, or when the two packages point at different
 MCP addresses.
 
+### Trying it without an account
+
+The connect page offers Google sign-in, registration and
+"Ohne Konto ausprobieren". A guest is an Appwrite anonymous user; MCP
+tools see it as `is_guest` (from `users.get`, never assumed when the
+lookup fails). Guests are limited to 5 invoices, 10 clients, 10 products
+and 20 expenses (`src/lib/mcp/guest.ts`) and cannot mark invoices as sent.
+The `save_account` tool returns a signed link (30 minutes) to
+`/konto-sichern`, where the guest sets name, email and password; the
+user id stays, so all data and the AI connection stay. Guests that
+connected an AI app are deleted 7 days after their first connection
+(`prefs.mcpGuestSince`), other guests after 24 hours, by
+`/api/cleanup-guests`, which also revokes their AI connections.
+
 ### Personal access tokens (alternative)
 
 For clients that take an `Authorization` header instead of OAuth, users can

@@ -5,6 +5,7 @@ import { isMcpEnabled } from "@/lib/features";
 import { clientIp, rateLimit } from "@/lib/server/security";
 import { getIssuer, getMcpResourceUrl, wwwAuthenticateHeader } from "@/lib/mcp/oauth";
 import { resolveBearerToken } from "@/lib/mcp/store";
+import { guestDeletionDate } from "@/lib/mcp/guest";
 import { createMcpServer } from "@/lib/mcp/server";
 
 export const dynamic = "force-dynamic";
@@ -68,12 +69,20 @@ async function handle(request: NextRequest): Promise<Response> {
     }
 
     // Identity enrichment for whoami; never let a lookup failure break tools.
+    // A guest (anonymous trial user, no email) is only flagged when the
+    // lookup succeeded: a failed lookup must never limit a real account.
     let email: string | null = null;
     let name: string | null = null;
+    let isGuest = false;
+    let guestDeletesAt: string | null = null;
     try {
         const user = await users.get(resolved.userId);
-        email = user.email ?? null;
-        name = user.name ?? null;
+        email = user.email || null;
+        name = user.name || null;
+        isGuest = !user.email;
+        if (isGuest) {
+            guestDeletesAt = guestDeletionDate(user.prefs as Record<string, unknown>, user.$createdAt).toISOString();
+        }
     } catch { /* identity stays minimal */ }
 
     const server = createMcpServer(databases, { issuer });
@@ -89,7 +98,7 @@ async function handle(request: NextRequest): Promise<Response> {
             scopes: [...resolved.scopes],
             expiresAt: resolved.expiresAt ? Math.floor(new Date(resolved.expiresAt).getTime() / 1000) : undefined,
             resource: issuer ? new URL(getMcpResourceUrl(issuer)) : undefined,
-            extra: { userId: resolved.userId, email, name, tokenKind: resolved.kind, clientId: resolved.clientId },
+            extra: { userId: resolved.userId, email, name, tokenKind: resolved.kind, clientId: resolved.clientId, isGuest, guestDeletesAt },
         },
     });
 }

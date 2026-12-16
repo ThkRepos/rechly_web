@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getGoogleOAuthURL } from "@/lib/appwrite-server";
 import { logger } from "@/lib/logger";
+import { AUTH_NEXT_COOKIE, AUTH_NEXT_MAX_AGE_SECONDS, safeAuthNext } from "@/lib/server/authNext";
 
 /**
  * GET /api/auth/google
@@ -35,7 +36,19 @@ export async function GET(request: NextRequest) {
 
         const redirectUrl = await getGoogleOAuthURL(successUrl, failureUrl);
 
-        return NextResponse.redirect(redirectUrl);
+        const response = NextResponse.redirect(redirectUrl);
+        // Started from the AI connect page: come back to its consent step.
+        const next = safeAuthNext(request.nextUrl.searchParams.get("next"));
+        if (next) {
+            response.cookies.set(AUTH_NEXT_COOKIE, next, {
+                path: "/",
+                httpOnly: true,
+                sameSite: "lax",
+                secure: process.env.NODE_ENV === "production",
+                maxAge: AUTH_NEXT_MAX_AGE_SECONDS,
+            });
+        }
+        return response;
     } catch (error) {
         console.error("OAuth initiation error:", error);
         return NextResponse.redirect(

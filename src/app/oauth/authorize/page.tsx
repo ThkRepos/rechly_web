@@ -63,7 +63,7 @@ export default async function AuthorizePage({
                         scopes: parseScopes(parsed.value.scope),
                         resource: parsed.value.resource,
                     }}
-                    signedInEmail={user?.email ?? null}
+                    account={user ? { email: user.email || null, isGuest: !user.email } : null}
                 />
             )}
         </AuthShell>

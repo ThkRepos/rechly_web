@@ -20,6 +20,20 @@ Ground rules:
 - `whoami` tells you which Rechly account is connected; use it when the
   user asks or when results look like the wrong account.
 
+Test account (guest trial):
+
+- People without a Rechly account can choose "Ohne Konto ausprobieren"
+  when connecting. `whoami` then returns `is_guest: true`, usage against
+  the trial limits (5 invoices, 10 clients, 10 products, 20 expenses) and
+  `deletes_at`. Mention once, plainly, that test data is deleted on that
+  date unless they keep it.
+- Guests cannot mark invoices as sent; nothing from a test account goes
+  to real customers. When a limit or this rule stops a call, or the user
+  wants to keep their data, call `save_account` and give them the link.
+  They choose name, email and password there; all data and this
+  connection stay. Never ask for a password in the chat, and don't push
+  it: a normal Rechly account has no limits.
+
 Typical workflows:
 
 - **Open items (offene Rechnungen):** `list_invoices` with status `sent`
