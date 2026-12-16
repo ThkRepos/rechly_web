@@ -55,9 +55,9 @@ export const MIGRATION_SOURCES: MigrationSourceGuide[] = [
         badge: "Beliebt",
         supportedEntities: ["clients", "products", "invoices", "expenses"],
         stepsDe: [
-            "Kunden exportieren: Öffne in Lexware Office »Kontakte« → Klicke oben rechts auf die drei Punkte (⋯) → »Kunden exportieren (CSV)«.",
-            "Artikel/Leistungen exportieren: Öffne »Stammdaten« → »Artikel & Leistungen« → Klicke auf »Exportieren (CSV)«.",
-            "Rechnungen & Ausgaben exportieren: Öffne »Einstellungen« → »Export« → »Buchungsdaten / Belege« (CSV oder XRechnung/ZUGFeRD-PDFs) und ziehe die Dateien hier hinein.",
+            "Kunden exportieren: Öffnen Sie in Lexware Office »Kontakte« → klicken Sie oben rechts auf die drei Punkte (⋯) → »Kunden exportieren (CSV)«.",
+            "Artikel/Leistungen exportieren: Öffnen Sie »Stammdaten« → »Artikel & Leistungen« → klicken Sie auf »Exportieren (CSV)«.",
+            "Rechnungen & Ausgaben exportieren: Öffnen Sie »Einstellungen« → »Export« → »Buchungsdaten / Belege« (CSV oder XRechnung/ZUGFeRD-PDFs) und ziehen Sie die Dateien hier hinein.",
         ],
         stepsEn: [
             "Export clients: In Lexware Office open 'Contacts' → click the three dots (⋯) top right → 'Export customers (CSV)'.",
@@ -74,9 +74,9 @@ export const MIGRATION_SOURCES: MigrationSourceGuide[] = [
         badge: "Beliebt",
         supportedEntities: ["clients", "products", "invoices", "expenses"],
         stepsDe: [
-            "Kontakte exportieren: Gehe in sevdesk auf »Kontakte« → Klicke oben rechts auf »Export« → »CSV-Export«.",
-            "Artikel exportieren: Gehe auf »Stammdaten« → »Artikel« → Klicke oben rechts auf »CSV-Export«.",
-            "Rechnungen & Belege exportieren: Gehe auf »Rechnungen« bzw. »Belege« → »Export« → »CSV-Export« (oder unter »Steuern → Datei-Export«).",
+            "Kontakte exportieren: Gehen Sie in sevdesk auf »Kontakte« → klicken Sie oben rechts auf »Export« → »CSV-Export«.",
+            "Artikel exportieren: Gehen Sie auf »Stammdaten« → »Artikel« → klicken Sie oben rechts auf »CSV-Export«.",
+            "Rechnungen & Belege exportieren: Gehen Sie auf »Rechnungen« bzw. »Belege« → »Export« → »CSV-Export« (oder unter »Steuern → Datei-Export«).",
         ],
         stepsEn: [
             "Export contacts: In sevdesk go to 'Contacts' → click 'Export' top right → 'CSV Export'.",
@@ -93,9 +93,9 @@ export const MIGRATION_SOURCES: MigrationSourceGuide[] = [
         badge: "1-Klick",
         supportedEntities: ["clients", "products", "invoices", "expenses"],
         stepsDe: [
-            "Kunden exportieren: Öffne in FastBill »Kunden« → Klicke unten oder oben rechts auf »Daten exportieren (CSV)«.",
-            "Artikel exportieren: Öffne »Artikel« → »Exportieren (CSV)«.",
-            "Rechnungen & Ausgaben: Öffne »Rechnungen« oder »Ausgaben« → »Export« → »CSV / Excel«.",
+            "Kunden exportieren: Öffnen Sie in FastBill »Kunden« → klicken Sie unten oder oben rechts auf »Daten exportieren (CSV)«.",
+            "Artikel exportieren: Öffnen Sie »Artikel« → »Exportieren (CSV)«.",
+            "Rechnungen & Ausgaben: Öffnen Sie »Rechnungen« oder »Ausgaben« → »Export« → »CSV / Excel«.",
         ],
         stepsEn: [
             "Export customers: In FastBill open 'Customers' → click 'Export data (CSV)'.",
@@ -112,16 +112,16 @@ export const MIGRATION_SOURCES: MigrationSourceGuide[] = [
         badge: "Flexibel",
         supportedEntities: ["clients", "products", "invoices", "expenses"],
         stepsDe: [
-            "Exportiere deine Kundenliste, Artikel/Leistungen und Rechnungen im jeweiligen Programm als CSV-Datei.",
-            "Ziehe eine oder mehrere CSV-Dateien gleichzeitig in das Upload-Feld.",
-            "Prüfe in der Live-Vorschau die automatisch zugeordneten Spalten und starte den Import mit einem Klick.",
+            "Exportieren Sie Ihre Kundenliste, Artikel/Leistungen und Rechnungen im jeweiligen Programm als CSV-Datei.",
+            "Ziehen Sie eine oder mehrere CSV-Dateien gleichzeitig in das Upload-Feld.",
+            "Prüfen Sie in der Live-Vorschau die automatisch zugeordneten Spalten und starten Sie den Import mit einem Klick.",
         ],
         stepsEn: [
             "Export your customer list, products/services, and invoices as CSV files from your existing tool.",
             "Drag and drop one or multiple CSV files into the upload zone.",
             "Verify the auto-detected columns in the live preview and start the import with one click.",
         ],
-        tipsDe: "Falls eine Spalte bei dir anders heißt, kannst du sie in der Vorschau jederzeit per Dropdown anpassen.",
+        tipsDe: "Falls eine Spalte bei Ihnen anders heißt, können Sie sie in der Vorschau jederzeit per Dropdown anpassen.",
         tipsEn: "If any column has a custom name, you can adjust it via dropdown in the preview before importing.",
     },
     {
@@ -131,16 +131,16 @@ export const MIGRATION_SOURCES: MigrationSourceGuide[] = [
         badge: "E-Rechnung EN 16931",
         supportedEntities: ["invoices", "expenses"],
         stepsDe: [
-            "Wähle beliebig viele XRechnung-Dateien (.xml) oder ZUGFeRD-Rechnungen (.pdf) von deiner Festplatte aus.",
-            "Entscheide, ob es sich um deine eigenen Ausgangsrechnungen oder um Eingangsrechnungen (Ausgaben) handelt.",
-            "Rechly liest alle Rechnungsnummern, Daten, Positionen, Steuerbeträge und Kundendaten automatisch aus und legt fehlende Kunden direkt an!",
+            "Wählen Sie beliebig viele XRechnung-Dateien (.xml) oder ZUGFeRD-Rechnungen (.pdf) von Ihrer Festplatte aus.",
+            "Entscheiden Sie, ob es sich um Ihre eigenen Ausgangsrechnungen oder um Eingangsrechnungen (Ausgaben) handelt.",
+            "Rechly liest alle Rechnungsnummern, Daten, Positionen, Steuerbeträge und Kundendaten automatisch aus und legt fehlende Kunden direkt an.",
         ],
         stepsEn: [
             "Select any number of XRechnung (.xml) or ZUGFeRD (.pdf) invoice files from your computer.",
             "Choose whether they are outgoing invoices or incoming bills (expenses).",
             "Rechly automatically extracts all invoice numbers, dates, line items, taxes, and customer records!",
         ],
-        tipsDe: "Perfekt, wenn du aus einem anderen Programm bereits ZUGFeRD-PDFs oder XRechnungen exportiert hast.",
+        tipsDe: "Passend, wenn Sie aus einem anderen Programm bereits ZUGFeRD-PDFs oder XRechnungen exportiert haben.",
         tipsEn: "Ideal if you already exported ZUGFeRD PDFs or XRechnung XML files from another software.",
     },
     {
@@ -150,9 +150,9 @@ export const MIGRATION_SOURCES: MigrationSourceGuide[] = [
         badge: "Steuerberater",
         supportedEntities: ["clients", "invoices", "expenses"],
         stepsDe: [
-            "Exportiere aus deinem bisherigen Programm oder DATEV den Buchungsstapel oder die Debitoren-/Kundenliste als CSV.",
-            "Lade die CSV-Datei hier hoch – Rechly überspringt automatisch DATEV-Metadatenzeilen (EXTF-Header).",
-            "Prüfe die erkannten Rechnungen, Kunden oder Ausgaben in der Vorschau und importiere sie.",
+            "Exportieren Sie aus Ihrem bisherigen Programm oder DATEV den Buchungsstapel oder die Debitoren-/Kundenliste als CSV.",
+            "Laden Sie die CSV-Datei hier hoch – Rechly überspringt automatisch DATEV-Metadatenzeilen (EXTF-Header).",
+            "Prüfen Sie die erkannten Rechnungen, Kunden oder Ausgaben in der Vorschau und importieren Sie sie.",
         ],
         stepsEn: [
             "Export the booking batch or debtor/customer list as CSV from your previous tool or DATEV.",
@@ -188,16 +188,16 @@ export const MIGRATION_SOURCES: MigrationSourceGuide[] = [
         badge: "Universal",
         supportedEntities: ["clients", "products", "invoices", "expenses"],
         stepsDe: [
-            "Speichere deine Excel- oder Numbers-Tabelle als CSV-Datei (.csv).",
-            "Ziehe die Datei in das Upload-Feld – Rechly schlägt automatisch die passende Spaltenzuordnung vor.",
-            "Passe bei Bedarf einzelne Spalten per Dropdown an und starte den Import.",
+            "Speichern Sie Ihre Excel- oder Numbers-Tabelle als CSV-Datei (.csv).",
+            "Ziehen Sie die Datei in das Upload-Feld – Rechly schlägt automatisch die passende Spaltenzuordnung vor.",
+            "Passen Sie bei Bedarf einzelne Spalten per Dropdown an und starten Sie den Import.",
         ],
         stepsEn: [
             "Save your Excel or Numbers spreadsheet as a CSV file (.csv).",
             "Drop the file into the upload zone — Rechly automatically suggests matching columns.",
             "Adjust any column mapping via dropdown if needed and start the import.",
         ],
-        tipsDe: "Du kannst unten auch jederzeit eine saubere CSV-Musterdatei herunterladen.",
+        tipsDe: "Unten können Sie jederzeit eine CSV-Musterdatei herunterladen.",
         tipsEn: "You can also download a clean sample CSV template below at any time.",
     },
 ];

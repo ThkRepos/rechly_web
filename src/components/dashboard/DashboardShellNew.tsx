@@ -176,7 +176,9 @@ export default function DashboardShellNew({ children }: { children: ReactNode })
     const settingsSelected = pathname === "/dashboard/settings" || pathname.startsWith("/dashboard/settings/");
     const headerTitle = settingsSelected
         ? t("dashboard.settings")
-        : selectedKey === "/dashboard/calendar"
+        : pathname.startsWith("/dashboard/workspace/overview")
+          ? de ? "Business-Übersicht" : "Business overview"
+          : selectedKey === "/dashboard/calendar"
           ? de ? "Kalender & Termine" : "Calendar"
           : selectedKey === "/dashboard/termine/buchungen"
             ? de ? "Buchungen & Zeiten" : "Bookings & Hours"

@@ -19,6 +19,7 @@ import { Progress } from "@/components/ui/progress";
 import { useLanguage } from "@/contexts/LanguageContext";
 import type { BusinessCollection, BusinessData, BusinessDocument, BusinessTask } from "@/lib/workspace/domain";
 import TaskBoard from "@/components/workspace/TaskBoard";
+import { showDay } from "@/components/workspace/common";
 
 type RecordData = BusinessData[BusinessCollection][number];
 type Snapshot = { data: BusinessData; clients: { id: string; name: string }[] };
@@ -184,7 +185,7 @@ export default function Workspace() {
                                 {"body" in record && <p className="line-clamp-3 text-sm">{record.body}</p>}
                                 {project && <p className="text-sm text-muted-foreground">{project.name}</p>}
                                 {"assignee" in record && record.assignee && <p className="text-sm">{record.assignee}</p>}
-                                {"due_date" in record && record.due_date && <p className={overdue ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{l("Termin", "Due")}: {record.due_date}</p>}
+                                {"due_date" in record && record.due_date && <p className={overdue ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{l("Termin", "Due")}: {showDay(record.due_date, language)}</p>}
                                 {"budget" in record && <><p className="text-sm text-muted-foreground">{clients.find(c => c.id === record.client_id)?.name || l("Ohne Kunde", "No customer")} · {l("Planbudget", "Planned budget")}: {money(record.budget)}</p><Progress value={tasks.length ? Math.round(tasks.filter(t => t.status === "done").length / tasks.length * 100) : 0} className="h-1.5" /><p className="text-sm text-muted-foreground">{tasks.filter(t => t.status === "done").length}/{tasks.length} {labels.tasks}</p></>}
                                 <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => edit(record)}>{l("Öffnen", "Open")}</Button>
                                     {key === "projects" && <Button variant="outline" disabled={busy} onClick={() => { setKey("tasks"); setSearch(""); setFilter("all"); setValues({ ...emptyValues, title: "", project_id: record.id, assignee: "", status: "todo", priority: "normal", due_date: "" }); setEditing({}); setDirty(false); setEditorError(""); setFieldErrors({}); }}>{l("Aufgabe anlegen", "Add task")}</Button>}

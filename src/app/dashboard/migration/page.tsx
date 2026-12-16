@@ -31,7 +31,7 @@ function MigrationPageContent() {
             <div>
                 <p className="text-sm text-muted-foreground">
                     {isDe
-                        ? "Wechsle in wenigen Minuten von Lexware Office (lexoffice), sevdesk, FastBill, Papierkram oder DATEV zu Rechly – inklusive Kunden, Produkten, Rechnungen, E-Rechnungen und Komplett-Backup."
+                        ? "Wechseln Sie in wenigen Minuten von Lexware Office (lexoffice), sevdesk, FastBill, Papierkram oder DATEV zu Rechly – inklusive Kunden, Produkten, Rechnungen, E-Rechnungen und Komplett-Backup."
                         : "Switch from Lexware Office (lexoffice), sevdesk, FastBill, Papierkram, or DATEV to Rechly in minutes — including clients, products, invoices, e-invoices, and full backup."}
                 </p>
             </div>

@@ -568,6 +568,7 @@ export const en = {
         "settings.aiModel": "Model",
         "settings.aiModelPlaceholder": "Select model",
         "settings.aiApiKey": "API key",
+        "settings.aiApiKeyNewHelp": "You get the key from your AI provider account.",
         "settings.aiApiKeyHelp":
             "Leave blank to keep the currently stored key.",
         "settings.aiSystemPrompt": "System prompt",

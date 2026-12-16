@@ -307,8 +307,13 @@ export default function CalendarWorkspace() {
 
     function links(day: string) {
         return due(day).map((d) => (
-            <Link className={`${styles.event} ${styles.deadline}`} key={d.id} href={d.href}>
-                {d.kind === "invoice" ? l("Rechnung: ", "Invoice: ") : "☑ "}
+            <Link
+                className={`${styles.event} ${styles.deadline}`}
+                key={d.id}
+                href={d.href}
+                title={d.kind === "invoice" ? l(`Rechnung ${d.title} fällig`, `Invoice ${d.title} due`) : d.title}
+            >
+                {d.kind === "invoice" ? l("Fällig: ", "Due: ") : "☑ "}
                 {d.title}
             </Link>
         ));
@@ -370,7 +375,7 @@ export default function CalendarWorkspace() {
                 l(
                     "Alle Termine, Online-Kundenbuchungen, Sperrzeiten, Aufgabenfristen und fälligen Rechnungen in einem zentralen Kalender.",
                     "All events, online customer bookings, blocked times, task deadlines and invoice due dates in one unified calendar.",
-                ) + (zone ? ` (${zone})` : "")
+                ) + (zone ? l(` Zeitzone: ${zone}.`, ` Time zone: ${zone}.`) : "")
             }
             error={resource.error}
             retry={resource.load}

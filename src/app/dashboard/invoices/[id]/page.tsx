@@ -47,6 +47,7 @@ import { formatServicePeriod } from "@/lib/invoiceForm";
 import { useLanguage } from "@/contexts/LanguageContext";
 import QRCode from "qrcode";
 import { buildGirocodePayload } from "@/lib/girocode";
+import { formatIban } from "@/lib/iban";
 import { downloadInvoiceWithFeedback } from "@/components/dashboard/eInvoiceDownloadModal";
 import type { EInvoiceFormat } from "@/lib/eRechnung/downloadClient";
 import type { InvoiceWithDetails, UserCompany } from "@/types";
@@ -407,11 +408,16 @@ export default function InvoiceDetailPage() {
         ? [invoice.client.address_line1, [invoice.client.postal_code, invoice.client.city].filter(Boolean).join(" ")].filter(Boolean).join("\n")
         : "";
 
-    const CopyValue = ({ value, strong = false }: { value: string; strong?: boolean }) => (
+    const CopyValue = ({ value, display, strong = false }: { value: string; display?: string; strong?: boolean }) => (
         <span className="inline-flex items-center gap-1">
-            <span className={strong ? "font-semibold" : undefined}>{value}</span>
-            <button type="button" className="inline-flex text-muted-foreground hover:text-foreground" aria-label="Copy"
-                onClick={() => void navigator.clipboard.writeText(value)}>
+            <span className={strong ? "font-semibold" : undefined}>{display ?? value}</span>
+            <button type="button" className="inline-flex text-muted-foreground hover:text-foreground" aria-label={language === "en" ? "Copy" : "Kopieren"}
+                onClick={() => {
+                    navigator.clipboard.writeText(value).then(
+                        () => toast.success(language === "en" ? "Copied" : "Kopiert"),
+                        () => undefined,
+                    );
+                }}>
                 <Copy className="size-3.5" />
             </button>
         </span>
@@ -603,7 +609,7 @@ export default function InvoiceDetailPage() {
                                     </span>
                                     <span className="text-xs text-muted-foreground">
                                         {formatQuantity(item.quantity)} {item.unit_of_measure} × {formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(invoice.price_mode)))}
-                                        {" · "}{t("invoiceDetail.vat")} {item.tax_rate_percent}%
+                                        {" · "}{t("invoiceDetail.vat")} {item.tax_rate_percent} %
                                     </span>
                                     {formatServicePeriod(item.service_date_start, item.service_date_end) && (
                                         <span className="text-xs text-muted-foreground">
@@ -648,7 +654,7 @@ export default function InvoiceDetailPage() {
                                             <TableCell className="text-right">{formatQuantity(item.quantity)}</TableCell>
                                             <TableCell>{item.unit_of_measure}</TableCell>
                                             <TableCell className="text-right">{formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(invoice.price_mode)))}</TableCell>
-                                            <TableCell className="text-right">{item.tax_rate_percent}%</TableCell>
+                                            <TableCell className="text-right">{item.tax_rate_percent} %</TableCell>
                                             <TableCell className="text-right font-medium">{formatCurrency(documentLineTotal(item, invoice.price_mode))}</TableCell>
                                         </TableRow>
                                     ))
@@ -716,7 +722,7 @@ export default function InvoiceDetailPage() {
                                     )}
                                     <div className="flex items-baseline justify-between gap-4 border-b border-border py-2 text-sm">
                                         <dt className="text-muted-foreground">IBAN</dt>
-                                        <dd><CopyValue value={company.bank_iban} strong /></dd>
+                                        <dd><CopyValue value={company.bank_iban.replace(/\s+/g, "")} display={formatIban(company.bank_iban)} strong /></dd>
                                     </div>
                                     {company.bank_bic && (
                                         <div className="flex items-baseline justify-between gap-4 border-b border-border py-2 text-sm">

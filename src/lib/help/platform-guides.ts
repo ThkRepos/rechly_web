@@ -352,7 +352,7 @@ export const PLATFORM_GUIDES: HelpGuide[] = [
                 id: "wiederkehrende-vorlage",
                 title: "4. Wiederkehrende Rechnung als Vorlage anlegen",
                 steps: [
-                    "Öffne Wiederk. Rechnungen → neue Vorlage. Wähle Kunde, Positionen, Steuersätze und sprechenden Vorlagennamen.",
+                    "Öffne Serienrechnungen (wiederkehrende Rechnungen) → neue Vorlage. Wähle Kunde, Positionen, Steuersätze und sprechenden Vorlagennamen.",
                     "Stelle Intervall und nächstes Fälligkeitsdatum ein. Unterstützt werden wöchentlich, monatlich, vierteljährlich und jährlich. Ein optionales Enddatum verhindert eine unbefristete Fortführung.",
                     "Speichere zunächst inaktiv, wenn Starttermin oder Preise noch nicht abschließend vereinbart sind. Aktiviere die Vorlage erst nach Prüfung.",
                     "In der Übersicht erkennst du aktive Vorlagen, nächste Fälligkeit und überfällige Erzeugung. Ändere Preise für die Zukunft in der Vorlage; bereits erzeugte Rechnungen bleiben eigenständige Dokumente.",

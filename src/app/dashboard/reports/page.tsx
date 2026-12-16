@@ -308,7 +308,7 @@ export default function ReportsPage() {
                             </Card>
                             <Alert className="lg:col-span-2">
                                 <Info />
-                                <AlertTitle>Direkt in ELSTER übertragen</AlertTitle>
+                                <AlertTitle>Werte für ELSTER</AlertTitle>
                                 <AlertDescription>
                                     Die Kennzahlen (KZ) entsprechen den Feldern der Umsatzsteuervoranmeldung in ELSTER. Eine direkte Übermittlung ist mit Open-Source-Software derzeit nicht möglich (die ELSTER-Schnittstelle ERiC ist proprietär) – kopieren Sie die Werte in Ihr ELSTER-Formular.
                                 </AlertDescription>

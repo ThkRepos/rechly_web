@@ -472,7 +472,7 @@ const InvoicePDF = ({
                                     {formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(invoice.price_mode)))}
                                 </Text>
                                 <Text style={styles.colTax}>
-                                    {item.tax_rate_percent}%
+                                    {item.tax_rate_percent} %
                                 </Text>
                                 <Text style={styles.colTotal}>
                                     {formatCurrency(documentLineTotal(item, invoice.price_mode))}

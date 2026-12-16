@@ -373,6 +373,8 @@ li.is-done .dashboard-step-state {
 }
 .dashboard-appearance [data-slot="card-header"] {
  border-bottom: 1px solid var(--dash-border);
+ /* The divider needs breathing room; without it titles sit on the line. */
+ padding-bottom: 16px;
  font-weight: 650;
  color: var(--dash-text);
 }

@@ -378,9 +378,9 @@ export default function BookableServicesTab({
                                                     }`}
                                                 </TableCell>
                                                 <TableCell>
-                                                    {`${(r.priceCents / 100).toFixed(2).replace(".", ",")} ${r.currency}`}
+                                                    {r.currency === "EUR" ? formatCurrency(r.priceCents / 100, language) : `${(r.priceCents / 100).toFixed(2).replace(".", ",")} ${r.currency}`}
                                                 </TableCell>
-                                                <TableCell>{`${rate}%`}</TableCell>
+                                                <TableCell>{`${rate} %`}</TableCell>
                                                 <TableCell>
                                                     {linked ? (
                                                         <Badge>{linked.name}</Badge>
@@ -419,7 +419,8 @@ export default function BookableServicesTab({
                                                         </Button>
                                                         <Button
                                                             size="sm"
-                                                            variant="destructive"
+                                                            variant="ghost"
+                                                            className="text-destructive hover:text-destructive"
                                                             aria-label={l("Löschen", "Delete")}
                                                             onClick={() => void removeRow(r)}
                                                         >
@@ -513,7 +514,7 @@ export default function BookableServicesTab({
                                     </SelectItem>
                                     {products.map((p) => (
                                         <SelectItem key={p.id} value={p.id ?? ""}>
-                                            {`${p.name} (${formatCurrency(p.price, language)} · ${p.tax_rate_percent}% USt.)`}
+                                            {`${p.name} (${formatCurrency(p.price, language)} · ${p.tax_rate_percent} % USt.)`}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>

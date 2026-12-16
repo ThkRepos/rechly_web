@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Play, Plus, Repeat, Trash2 } from "lucide-react";
+import { formatDateGerman } from "@/lib/dateUtils";
 import { toast } from "sonner";
 import dayjs from "dayjs";
 import StatTile from "@/components/dashboard/StatTile";
@@ -158,7 +159,7 @@ export default function RecurringPage() {
                                                 <TableCell>
                                                     {r.next_due_date ? (
                                                         <Badge className={isOverdue ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" : "bg-secondary text-secondary-foreground"}>
-                                                            {r.next_due_date}
+                                                            {formatDateGerman(r.next_due_date)}
                                                         </Badge>
                                                     ) : (
                                                         "—"
@@ -179,6 +180,7 @@ export default function RecurringPage() {
                                                                 <Button
                                                                     type="button"
                                                                     size="icon-sm"
+                                                                    variant="outline"
                                                                     disabled={generating === r.id}
                                                                     onClick={() => void handleGenerate(r.id!)}
                                                                     aria-label={t("recurring.generate")}
@@ -190,8 +192,9 @@ export default function RecurringPage() {
                                                         </Tooltip>
                                                         <Button
                                                             type="button"
-                                                            variant="destructive"
+                                                            variant="ghost"
                                                             size="icon-sm"
+                                                            className="text-destructive hover:text-destructive"
                                                             onClick={() => setDeleteTarget({ id: r.id!, name: r.template_name })}
                                                             aria-label={t("recurring.delete")}
                                                         >

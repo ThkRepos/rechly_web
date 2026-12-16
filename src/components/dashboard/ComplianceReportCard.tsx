@@ -53,7 +53,7 @@ export function ComplianceReportCard(props: ComplianceInvoiceInput) {
                     <ShieldCheck className="size-4 text-primary" />
                     {isDe ? "Compliance-Checkliste" : "Compliance checklist"}
                 </CardTitle>
-                <Badge variant="outline" className="tabular-nums">{report.score}%</Badge>
+                <Badge variant="outline" className="tabular-nums">{report.score} %</Badge>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
                 <p className="text-sm text-muted-foreground">{report.summary}</p>

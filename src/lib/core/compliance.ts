@@ -127,8 +127,8 @@ export function buildComplianceReport(input: ComplianceInvoiceInput): Compliance
   const score = Math.round((passes / checks.length) * 100);
 
   let summary: string;
-  if (fails > 0) summary = `${fails} Pflichtpunkt(e) offen — Export prüfen.`;
-  else if (warns > 0) summary = `Bereit mit ${warns} Hinweis(en).`;
+  if (fails > 0) summary = fails === 1 ? "1 Pflichtpunkt offen — Export prüfen." : `${fails} Pflichtpunkte offen — Export prüfen.`;
+  else if (warns > 0) summary = warns === 1 ? "Bereit, 1 Hinweis." : `Bereit, ${warns} Hinweise.`;
   else summary = "Checkliste erfüllt (kein Ersatz für KoSIT/veraPDF).";
 
   return { score, checks, summary };

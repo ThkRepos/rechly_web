@@ -522,7 +522,7 @@ export default function MigrationWizard({
             console.error("Import error:", err);
             toast.error(
                 isDe
-                    ? "Import fehlgeschlagen. Bitte prüfe deine Dateien."
+                    ? "Import fehlgeschlagen. Bitte prüfen Sie Ihre Dateien."
                     : "Import failed. Please check your files.",
             );
         } finally {
@@ -549,7 +549,7 @@ export default function MigrationWizard({
                         </div>
                         <p className="text-sm text-slate-600 dark:text-slate-400 m-0">
                             {isDe
-                                ? "Sichere deinen gesamten Datenbestand (Firmendaten, Kunden, Produkte, Rechnungen, Angebote & Ausgaben) mit einem Klick oder ziehe nahtlos zwischen Rechly Cloud und der lokalen Rechly Desktop-App um."
+                                ? "Sichern Sie Ihren gesamten Datenbestand (Firmendaten, Kunden, Produkte, Rechnungen, Angebote & Ausgaben) mit einem Klick oder ziehen Sie nahtlos zwischen Rechly Cloud und der lokalen Rechly Desktop-App um."
                                 : "Back up your entire business data (company, clients, products, invoices, offers & expenses) in one click or move seamlessly between Rechly Cloud and the local Rechly Desktop app."}
                         </p>
                     </div>
@@ -576,7 +576,7 @@ export default function MigrationWizard({
                         <ArrowLeftRight className="size-5 text-[#2855d9]" />
                         <span>
                             {isDe
-                                ? "1. Quelle wählen: Von welchem Programm möchtest du wechseln?"
+                                ? "1. Quelle wählen: Von welchem Programm möchten Sie wechseln?"
                                 : "1. Select Source: Which tool are you switching from?"}
                         </span>
                     </CardTitle>
@@ -626,7 +626,7 @@ export default function MigrationWizard({
                         <div>
                             <span className="text-sm font-semibold">
                                 {isDe
-                                    ? `So exportierst du deine Daten aus ${activeSourceGuide.name}:`
+                                    ? `So exportieren Sie Ihre Daten aus ${activeSourceGuide.name}:`
                                     : `How to export your data from ${activeSourceGuide.name}:`}
                             </span>
                         </div>
@@ -761,7 +761,7 @@ export default function MigrationWizard({
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
                         {isDe
-                            ? "Du kannst mehrere Dateien gleichzeitig auswählen (z. B. Kunden.csv + Artikel.csv + Rechnungen.csv oder mehrere E-Rechnungen)."
+                            ? "Sie können mehrere Dateien gleichzeitig auswählen (z. B. Kunden.csv + Artikel.csv + Rechnungen.csv oder mehrere E-Rechnungen)."
                             : "You can select multiple files at once (e.g. Clients.csv + Products.csv + Invoices.csv or multiple E-Invoices)."}
                     </p>
                     <Button
@@ -978,7 +978,7 @@ export default function MigrationWizard({
                                 </h3>
                                 <span className="text-xs text-muted-foreground">
                                     {isDe
-                                        ? "Prüfe vor dem Import deine erkannten Kunden, Produkte, Rechnungen und Ausgaben."
+                                        ? "Prüfen Sie vor dem Import Ihre erkannten Kunden, Produkte, Rechnungen und Ausgaben."
                                         : "Review your detected clients, products, invoices, and expenses before importing."}
                                 </span>
                             </div>
@@ -1091,7 +1091,7 @@ export default function MigrationWizard({
                                     <Alert>
                                         <AlertDescription>
                                             {isDe
-                                                ? "Kunden-Automatik aktiv: Falls ein Rechnungsempfänger noch nicht in deiner Kundenliste existiert, legt Rechly ihn beim Import automatisch an."
+                                                ? "Kunden-Automatik aktiv: Falls ein Rechnungsempfänger noch nicht in Ihrer Kundenliste existiert, legt Rechly ihn beim Import automatisch an."
                                                 : "Auto-Client Creation: If an invoice recipient does not exist in your clients yet, Rechly automatically creates the client record."}
                                         </AlertDescription>
                                     </Alert>

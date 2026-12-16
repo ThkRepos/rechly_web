@@ -323,7 +323,7 @@ export default function AiAssistantSettings() {
                         )}
 
                         <Field label={t("settings.aiApiKey")} htmlFor="ai-key"
-                            hint={selectedProvider === "ollama" ? "Optional für lokale Server (Standard: nicht benötigt)" : t("settings.aiApiKeyHelp")}>
+                            hint={selectedProvider === "ollama" ? "Optional für lokale Server (Standard: nicht benötigt)" : aiKeyConfigured ? t("settings.aiApiKeyHelp") : t("settings.aiApiKeyNewHelp")}>
                             <Input id="ai-key" type="password" value={aiValues.api_key ?? ""}
                                 onChange={(e) => setAi({ api_key: e.target.value })}
                                 placeholder={API_KEY_PLACEHOLDERS[selectedProvider] ?? ""} />

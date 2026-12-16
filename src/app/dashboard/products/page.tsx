@@ -477,12 +477,12 @@ export default function ProductsPage() {
                                             <TableCell className="min-w-[10rem] whitespace-normal">
                                                 <span className="block font-medium break-words">{record.name}</span>
                                                 <span className="mt-0.5 block text-xs text-muted-foreground sm:hidden">
-                                                    {record.unit_of_measure} · {record.tax_rate_percent}% {t("products.vat")}
+                                                    {record.unit_of_measure} · {record.tax_rate_percent} % {t("products.vat")}
                                                 </span>
                                             </TableCell>
                                             <TableCell className="hidden max-w-[260px] truncate md:table-cell">{record.description || "—"}</TableCell>
                                             <TableCell className="text-right tabular-nums">{formatCurrency(record.price)}</TableCell>
-                                            <TableCell className="hidden sm:table-cell">{record.tax_rate_percent}%</TableCell>
+                                            <TableCell className="hidden sm:table-cell">{record.tax_rate_percent} %</TableCell>
                                             <TableCell className="hidden lg:table-cell">{record.unit_of_measure}</TableCell>
                                             {isTermineEnabled() && (
                                                 <TableCell className="hidden md:table-cell" onClick={(e) => e.stopPropagation()}>
@@ -728,7 +728,7 @@ export default function ProductsPage() {
                                                     <TableCell>{row.row}</TableCell>
                                                     <TableCell>{row.name}</TableCell>
                                                     <TableCell>{formatCurrency(row.price)}</TableCell>
-                                                    <TableCell>{row.tax_rate_percent}%</TableCell>
+                                                    <TableCell>{row.tax_rate_percent} %</TableCell>
                                                     <TableCell>{row.unit_of_measure}</TableCell>
                                                     <TableCell>
                                                         {row.errors.length > 0 ? (

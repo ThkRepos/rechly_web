@@ -568,13 +568,14 @@ export const de = {
         "settings.accountDeleted": "Ihr Konto und alle Daten wurden gelöscht",
         "settings.deleteError": "Fehler beim Löschen des Kontos",
         "settings.ai": "KI",
-        "settings.aiTitle": "KI-Provider verbinden",
+        "settings.aiTitle": "KI-Anbieter verbinden",
         "settings.aiDescription":
-            "Wählen Sie einen Provider, ein Modell und hinterlegen Sie Ihren eigenen API-Schlüssel.",
-        "settings.aiProvider": "Provider",
+            "Wählen Sie einen Anbieter und ein Modell und hinterlegen Sie Ihren eigenen API-Schlüssel.",
+        "settings.aiProvider": "Anbieter",
         "settings.aiModel": "Modell",
         "settings.aiModelPlaceholder": "Modell auswählen",
         "settings.aiApiKey": "API-Schlüssel",
+        "settings.aiApiKeyNewHelp": "Den Schlüssel erhalten Sie im Konto Ihres KI-Anbieters.",
         "settings.aiApiKeyHelp":
             "Leer lassen, um den bereits gespeicherten Schlüssel zu behalten.",
         "settings.aiSystemPrompt": "System-Prompt",
@@ -966,7 +967,7 @@ export const de = {
 
         // Dashboard nav items
         "dashboard.offers": "Angebote",
-        "dashboard.recurring": "Wiederk. Rechnungen",
+        "dashboard.recurring": "Serienrechnungen",
         "dashboard.expenses": "Ausgaben",
         "dashboard.reports": "Steuer-Reports",
         "dashboard.bank": "Bankabgleich",

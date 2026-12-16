@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 const statusBadgeClass: Record<OfferStatus, string> = {
-    draft: "bg-secondary text-secondary-foreground",
+    draft: "border-border bg-secondary text-secondary-foreground",
     sent: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
     accepted: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
     rejected: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
@@ -322,7 +322,7 @@ export default function OfferDetailPage() {
                                     <span className="min-w-0">
                                         <span className="block text-sm break-words">{item.description}</span>
                                         <span className="block text-xs text-muted-foreground">
-                                            {formatQuantity(item.quantity)} × {formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(offer.price_mode)))} · MwSt. {item.tax_rate_percent}%
+                                            {formatQuantity(item.quantity)} × {formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(offer.price_mode)))} · MwSt. {item.tax_rate_percent} %
                                         </span>
                                     </span>
                                     <span className="shrink-0 text-sm font-medium tabular-nums">{formatCurrency(documentLineTotal(item, offer.price_mode))}</span>
@@ -347,7 +347,7 @@ export default function OfferDetailPage() {
                                             <TableCell className="whitespace-normal">{item.description}</TableCell>
                                             <TableCell className="text-right tabular-nums">{formatQuantity(item.quantity)}</TableCell>
                                             <TableCell className="text-right tabular-nums">{formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(offer.price_mode)))}</TableCell>
-                                            <TableCell className="text-right tabular-nums">{item.tax_rate_percent}%</TableCell>
+                                            <TableCell className="text-right tabular-nums">{item.tax_rate_percent} %</TableCell>
                                             <TableCell className="text-right tabular-nums">{formatCurrency(documentLineTotal(item, offer.price_mode))}</TableCell>
                                         </TableRow>
                                     ))}
