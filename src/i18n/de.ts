@@ -479,7 +479,7 @@ export const de = {
         "mcp.registerSubmit": "Konto erstellen und weiter",
         "mcp.passwordHint": "Mindestens 8 Zeichen.",
         "mcp.tryGuest": "Ohne Konto ausprobieren",
-        "mcp.tryGuestHint": "Testkonto: bis zu 5 Rechnungen, 10 Kunden, 10 Produkte und 20 Ausgaben. Die Testdaten werden 7 Tage nach dem Verbinden gelöscht, außer du sicherst sie vorher als Konto.",
+        "mcp.tryGuestHint": "Testkonto: bis zu 5 Rechnungen, 10 Angebote, 10 Kunden, 10 Produkte und 20 Ausgaben. Die Testdaten werden 7 Tage nach dem Verbinden gelöscht, außer du sicherst sie vorher als Konto.",
         "mcp.guestSignedIn": "Du nutzt ein Testkonto.",
         "mcp.guestKeepHint": "Testdaten werden 7 Tage nach dem Verbinden gelöscht. Du kannst sie jederzeit als Konto sichern, auch später im Chat.",
         "mcp.guestRegisterInstead": "Lieber gleich als Konto sichern",

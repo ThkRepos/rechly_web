@@ -13,6 +13,7 @@ import type { McpDatabase } from "./store";
 
 export const GUEST_LIMITS = {
     invoices: 5,
+    offers: 10,
     clients: 10,
     products: 10,
     expenses: 20,
@@ -29,6 +30,7 @@ const DAY_MS = 24 * 60 * 60_000;
 
 const COLLECTION_FOR: Record<GuestQuotaKind, string> = {
     invoices: COLLECTIONS.INVOICES,
+    offers: COLLECTIONS.OFFERS,
     clients: COLLECTIONS.CLIENTS,
     products: COLLECTIONS.PRODUCTS,
     expenses: COLLECTIONS.EXPENSES,
@@ -36,6 +38,7 @@ const COLLECTION_FOR: Record<GuestQuotaKind, string> = {
 
 const LABEL: Record<GuestQuotaKind, string> = {
     invoices: "Rechnungen",
+    offers: "Angebote",
     clients: "Kunden",
     products: "Produkte",
     expenses: "Ausgaben",

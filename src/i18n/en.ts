@@ -472,7 +472,7 @@ export const en = {
         "mcp.registerSubmit": "Create account and continue",
         "mcp.passwordHint": "At least 8 characters.",
         "mcp.tryGuest": "Try without an account",
-        "mcp.tryGuestHint": "Test account: up to 5 invoices, 10 clients, 10 products and 20 expenses. Test data is deleted 7 days after connecting unless you keep it as an account first.",
+        "mcp.tryGuestHint": "Test account: up to 5 invoices, 10 quotes, 10 clients, 10 products and 20 expenses. Test data is deleted 7 days after connecting unless you keep it as an account first.",
         "mcp.guestSignedIn": "You are using a test account.",
         "mcp.guestKeepHint": "Test data is deleted 7 days after connecting. You can keep it as an account anytime, also later from the chat.",
         "mcp.guestRegisterInstead": "Keep it as an account now",

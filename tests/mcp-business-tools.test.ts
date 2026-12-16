@@ -1,0 +1,133 @@
+import { before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Databases } from "node-appwrite";
+
+process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ??= "http://127.0.0.1/desktop";
+process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID ??= "desktop-local";
+process.env.RECHLY_DATA_DIR = mkdtempSync(join(tmpdir(), "rechly-mcp-business-"));
+
+let db: Databases;
+type Result = { isError?: boolean; content: Array<{ text?: string }> };
+
+async function callTool(name: string, args: Record<string, unknown>, userId = "user-a", isGuest = false): Promise<Result> {
+    const { createMcpServer } = await import("../src/lib/mcp/server");
+    const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+    const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
+    const server = createMcpServer(db, { issuer: "https://rechly.test" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const authInfo = {
+        token: "t", clientId: "c", scopes: ["read", "write"],
+        extra: { userId, email: isGuest ? null : "a@example.invalid", name: "A", tokenKind: "oauth_access", clientId: "c", isGuest },
+    };
+    const send = clientTransport.send.bind(clientTransport);
+    clientTransport.send = (message, options) => send(message, { ...options, authInfo } as never);
+    const client = new Client({ name: "test", version: "0.0.0" });
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    try {
+        return (await client.callTool({ name, arguments: args })) as Result;
+    } finally {
+        await client.close();
+        await server.close();
+    }
+}
+
+const ok = (result: Result) => {
+    assert.ok(!result.isError, JSON.stringify(result.content));
+    return JSON.parse(result.content[0]?.text ?? "null");
+};
+const item = { description: "Beratung", quantity: 2, price: 100, tax_rate_percent: 19 };
+
+describe("MCP business tools", () => {
+    before(async () => {
+        const { getDesktopClients } = await import("../src/lib/desktop/appwrite-compat");
+        db = getDesktopClients().databases as unknown as Databases;
+        for (const user of ["user-a", "user-b", "guest-g"]) {
+            await db.createDocument("rechly-db", "user_company", `${user}-company`, {
+                userId: user, name: "Musterfirma GmbH", addressLine1: "Teststraße 1", postalCode: "10115", city: "Berlin",
+                country: "DE", email: "info@example.invalid", vatId: "DE123456789", bankIban: "DE89370400440532013000",
+            });
+            await db.createDocument("rechly-db", "clients", `${user}-client`, {
+                userId: user, name: "Kunde AG", addressLine1: "Weg 2", postalCode: "20095", city: "Hamburg", country: "DE",
+            });
+        }
+    });
+
+    it("creates a quote and converts it once into a draft invoice", async () => {
+        const offer = ok(await callTool("create_offer", { client_id: "user-a-client", items: [item], issue_date: "2026-12-16" }));
+        assert.match(offer.offerNumber, /^AN-202612-\d{3}$/);
+        assert.equal(offer.totalGross, 238);
+        assert.equal(offer.valid_until, "2027-01-15");
+        const invoice = ok(await callTool("convert_offer_to_invoice", { offer_id: offer.offerNumber }));
+        assert.equal(invoice.alreadyConverted, false);
+        assert.ok(invoice.invoiceNumber);
+        const again = ok(await callTool("convert_offer_to_invoice", { offer_id: offer.id }));
+        assert.equal(again.alreadyConverted, true);
+        assert.equal(again.invoiceId, invoice.invoiceId);
+        const detail = ok(await callTool("get_invoice", { invoice_id: invoice.invoiceId }));
+        assert.equal(detail.status, "draft");
+        assert.equal(detail.total_gross, 238);
+    });
+
+    it("refuses a quote for another user's client and another user's offer", async () => {
+        const foreign = await callTool("create_offer", { client_id: "user-b-client", items: [item] });
+        assert.equal(foreign.isError, true);
+        const offerB = ok(await callTool("create_offer", { client_id: "user-b-client", items: [item] }, "user-b"));
+        const steal = await callTool("convert_offer_to_invoice", { offer_id: offerB.id });
+        assert.equal(steal.isError, true);
+    });
+
+    it("credit note only for sent or paid invoices, reversing the totals", async () => {
+        const draft = ok(await callTool("create_invoice", { client_id: "user-a-client", items: [item] }));
+        const refused = await callTool("create_credit_note", { invoice_id: draft.id });
+        assert.equal(refused.isError, true);
+        ok(await callTool("set_invoice_status", { invoice_id: draft.id, status: "sent", confirm: true }));
+        const credit = ok(await callTool("create_credit_note", { invoice_id: draft.invoiceNumber }));
+        assert.match(credit.invoiceNumber, /^GS-\d{4}-\d{4}$/);
+        assert.equal(credit.totalGross, -238);
+        assert.equal(credit.status, "draft");
+    });
+
+    it("payment reminders step up to level 3 for sent invoices only", async () => {
+        const draft = ok(await callTool("create_invoice", { client_id: "user-a-client", items: [item], due_date: "2026-11-01" }));
+        assert.equal((await callTool("create_payment_reminder", { invoice_id: draft.id })).isError, true);
+        ok(await callTool("set_invoice_status", { invoice_id: draft.id, status: "sent", confirm: true }));
+        for (const level of [1, 2, 3]) {
+            const notice = ok(await callTool("create_payment_reminder", { invoice_id: draft.id, fee: level === 1 ? 0 : 5 }));
+            assert.equal(notice.level, level);
+        }
+        const fourth = await callTool("create_payment_reminder", { invoice_id: draft.id });
+        assert.equal(fourth.isError, true);
+        assert.match(fourth.content[0]?.text ?? "", /höchste Mahnstufe/);
+        const overdue = ok(await callTool("list_invoices", { overdue: true }));
+        assert.ok(overdue.some((inv: { id: string }) => inv.id === draft.id));
+    });
+
+    it("guests cannot create payment reminders", async () => {
+        const result = await callTool("create_payment_reminder", { invoice_id: "x" }, "guest-g", true);
+        assert.equal(result.isError, true);
+        assert.match(result.content[0]?.text ?? "", /Testkonto/);
+    });
+
+    it("updates only the given client fields and refuses foreign clients", async () => {
+        const updated = ok(await callTool("update_client", { client_id: "user-a-client", email: "buchhaltung@example.invalid", city: "Bremen" }));
+        assert.deepEqual(updated.changed.sort(), ["city", "email"]);
+        const clients = ok(await callTool("list_clients", { search: "Kunde" }));
+        assert.equal(clients[0].city, "Bremen");
+        assert.equal(clients[0].postal_code, "20095");
+        assert.equal((await callTool("update_client", { client_id: "user-b-client", city: "X" })).isError, true);
+        assert.equal((await callTool("update_client", { client_id: "user-a-client", name: "" })).isError, true);
+    });
+
+    it("get_stats sums issued net and VAT for a period", async () => {
+        const stats = ok(await callTool("get_stats", { from: "2000-01-01", to: "2100-12-31" }));
+        assert.ok(stats.issued_vat > 0);
+        assert.equal(stats.issued_gross, Math.round((stats.issued_net + stats.issued_vat) * 100) / 100);
+        assert.deepEqual(stats.period, { from: "2000-01-01", to: "2100-12-31" });
+        const empty = ok(await callTool("get_stats", { from: "1990-01-01", to: "1990-12-31" }));
+        assert.equal(empty.total, 0);
+    });
+});

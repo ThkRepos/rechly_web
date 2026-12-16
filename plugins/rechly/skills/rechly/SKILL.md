@@ -24,7 +24,7 @@ Test account (guest trial):
 
 - People without a Rechly account can choose "Ohne Konto ausprobieren"
   when connecting. `whoami` then returns `is_guest: true`, usage against
-  the trial limits (5 invoices, 10 clients, 10 products, 20 expenses) and
+  the trial limits (5 invoices, 10 quotes, 10 clients, 10 products, 20 expenses) and
   `deletes_at`. Mention once, plainly, that test data is deleted on that
   date unless they keep it.
 - Guests cannot mark invoices as sent; nothing from a test account goes
@@ -37,7 +37,9 @@ Test account (guest trial):
 Typical workflows:
 
 - **Open items (offene Rechnungen):** `list_invoices` with status `sent`
-  (and `draft`), then summarize who owes what, oldest first. Use
+  (and `draft`), then summarize who owes what, oldest first.
+  `overdue: true` lists only invoices past their due date; `client_id`
+  and `from`/`to` narrow it down. Use
   `get_invoice` for the line items of one invoice.
 - **New invoice (Rechnung schreiben):** find the client with
   `list_clients` (search), or create it with `create_client` if missing —
@@ -52,12 +54,26 @@ Typical workflows:
 - **Mark paid / send / cancel:** call `set_invoice_status` WITHOUT confirm
   first, present invoice number, client, and amount from the preview, and
   only call again with `confirm=true` after the user explicitly agrees.
-- **Quotes (Angebote):** `list_offers` shows existing quotes.
+- **Quotes (Angebote):** `list_offers` shows existing quotes;
+  `create_offer` creates a draft quote (same items as an invoice, valid
+  30 days unless the user says otherwise). When the client accepts,
+  `convert_offer_to_invoice` turns it into a draft invoice.
+- **Cancel or correct a sent invoice (Storno):** sent and paid invoices
+  are locked. `create_credit_note` creates a draft credit note that
+  reverses it (or `type: correction` for a corrected copy). Say what you
+  will create first; drafts are changed with `update_invoice_draft`.
+- **Payment reminder (Mahnung):** for an overdue sent invoice,
+  `create_payment_reminder` records the next level (Zahlungserinnerung,
+  1. Mahnung, 2. Mahnung); ask before adding a fee. The letter is
+  available as a PDF in Rechly; nothing is sent from the chat.
+- **Client details changed:** `update_client` with only the changed fields.
 - **Expenses (Ausgaben):** `create_expense` takes the gross amount; ask for
   vendor and date if missing. `list_expenses` shows recorded ones.
-- **End-of-period overview (Umsatz):** `get_stats` plus filtered
-  `list_invoices` calls, then summarize in plain language with the numbers
-  shown.
+- **End-of-period overview (Umsatz, Umsatzsteuer):** `get_stats` with
+  `from`/`to` for the month or quarter gives issued net, VAT and gross
+  plus paid/open amounts; add filtered `list_invoices` calls for detail,
+  then summarize in plain language with the numbers shown. These are
+  figures from Rechly, not a tax return.
 - **Invoice PDF:** `get_invoice_pdf` returns the file (with embedded
   ZUGFeRD e-invoice data) plus a download link that expires after 15
   minutes — always give the user that link. If it reports missing data

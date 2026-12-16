@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { EmbeddedResource, ResourceLink, TextContent } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { berlinIsoDate } from "@/lib/localDate";
 import packageJson from "../../../package.json";
 import type { Databases } from "node-appwrite";
 import {
@@ -12,6 +13,7 @@ import {
     listOffers,
     listProducts,
     findInvoiceDoc,
+    findOfferDoc,
 } from "./queries";
 import { fileLinkUrl, getFileSigningSecret, signFileLink } from "./fileLinks";
 import { accountLinkUrl, signAccountLink } from "./accountLinks";
@@ -24,8 +26,14 @@ import {
     createProductRecord,
     McpWriteError,
     setInvoiceStatus,
+    updateClientRecord,
     updateInvoiceDraft,
 } from "./writes";
+import { COLLECTIONS, DATABASE_ID } from "@/lib/appwrite-server";
+import { INVALID_VAT_RATE_MESSAGE, isValidVatRate } from "@/lib/vatDefaults";
+import { convertOfferToInvoice, createOfferRecord, OfferWriteError, suggestOfferNumber } from "@/lib/server/offerWrite";
+import { CorrectionError, createCorrectionRecord } from "@/lib/server/invoiceCorrection";
+import { createDunningNotice, DunningError } from "@/lib/server/dunningWrite";
 import { assertGuestQuota, GUEST_OUTWARD_MESSAGE, guestUsage, type GuestQuotaKind } from "./guest";
 
 /**
@@ -85,6 +93,15 @@ const asText = (value: unknown) => ({
     content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
 });
 
+/** YYYY-MM-DD plus whole days (calendar arithmetic in UTC, no time zone drift). */
+function addDaysIso(isoDate: string, days: number): string {
+    const date = new Date(`${isoDate}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+}
+
+const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
+
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 
 const INVOICE_NOT_FOUND =
@@ -142,13 +159,20 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
 
     server.registerTool("list_invoices", {
         title: "List invoices",
-        description: "Lists the user's invoices (Rechnungen), newest first. Optionally filter by status: draft, sent, paid, cancelled — sent means open/unpaid (offene Rechnungen).",
+        description: "Lists the user's invoices (Rechnungen), newest first. Optionally filter by status: draft, sent, paid, cancelled — sent means open/unpaid (offene Rechnungen); overdue=true lists sent invoices past their due date (überfällig); client_id from list_clients; from/to (YYYY-MM-DD, inclusive) filter by issue date.",
         inputSchema: {
             status: z.enum(["draft", "sent", "paid", "cancelled"]).optional(),
+            client_id: z.string().max(64).optional(),
+            overdue: z.boolean().optional(),
+            from: DATE.optional(),
+            to: DATE.optional(),
             limit: z.number().int().min(1).max(100).optional(),
         },
         annotations: READ_ONLY,
-    }, async (args, extra) => asText(await listInvoices(databases, identityFrom(extra).userId, args)));
+    }, async (args, extra) => asText(await listInvoices(databases, identityFrom(extra).userId, {
+        status: args.status, limit: args.limit, clientId: args.client_id, overdue: args.overdue,
+        from: args.from, to: args.to, today: berlinIsoDate(),
+    })));
 
     server.registerTool("get_invoice", {
         title: "Get invoice",
@@ -194,9 +218,10 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
 
     server.registerTool("get_stats", {
         title: "Invoice statistics",
-        description: "Invoice counts by status and paid/unpaid gross amounts for the user.",
+        description: "Invoice counts by status and paid/unpaid gross amounts (Umsatz, offene Beträge), plus net, VAT (Umsatzsteuer) and gross of issued (sent or paid) invoices. Optional from/to (YYYY-MM-DD, inclusive) limit it to invoices issued in that period, e.g. a month or quarter.",
+        inputSchema: { from: DATE.optional(), to: DATE.optional() },
         annotations: READ_ONLY,
-    }, async (extra) => asText(await getStats(databases, identityFrom(extra).userId)));
+    }, async (args, extra) => asText(await getStats(databases, identityFrom(extra).userId, { from: args.from, to: args.to })));
 
     server.registerTool("get_invoice_pdf", {
         title: "Get invoice PDF",
@@ -456,6 +481,167 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
             }
             return result;
         });
+    });
+
+    const LINE_ITEM = z.object({
+        description: z.string().min(1).max(1000),
+        quantity: z.number().positive().max(1_000_000),
+        price: z.number().min(0).max(1_000_000_000),
+        tax_rate_percent: z.number().min(0).max(100),
+        unit_of_measure: z.string().max(32).optional(),
+        discount_percent: z.number().min(0).max(100).optional(),
+        product_id: z.string().max(64).optional(),
+    });
+
+    /** The user's own client, or a clear error the assistant can act on. */
+    const ownClient = async (userId: string, clientId: string) => {
+        try {
+            const doc = await databases.getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, clientId);
+            if (doc.userId === userId) return doc;
+        } catch { /* fall through */ }
+        throw new McpWriteError("Kunde nicht gefunden (client not found). Use the id from list_clients or create_client.");
+    };
+
+    server.registerTool("create_offer", {
+        title: "Create quote (Angebot)",
+        description: "Creates a quote/offer (Angebot) as a draft with an offer number like AN-YYYYMM-NNN. Items need description, quantity, net price per unit and tax_rate_percent, like create_invoice. valid_until is the date the quote is valid to (YYYY-MM-DD, default 30 days). Later, convert_offer_to_invoice turns an accepted quote into a draft invoice.",
+        inputSchema: {
+            client_id: z.string().min(1).max(64),
+            items: z.array(LINE_ITEM).min(1).max(100),
+            issue_date: DATE.optional(),
+            valid_until: DATE.optional(),
+            notes: z.string().max(2000).optional(),
+            payment_terms: z.string().max(500).optional(),
+        },
+        annotations: WRITE,
+    }, async (args, extra) => {
+        const identity = identityFrom(extra);
+        requireWrite(identity);
+        return runWrite("create_offer", identity, async () => {
+            if (args.items.some((item) => !isValidVatRate(item.tax_rate_percent))) throw new McpWriteError(INVALID_VAT_RATE_MESSAGE);
+            await quota(identity, "offers");
+            await ownClient(identity.userId, args.client_id);
+            const issueDate = args.issue_date ?? berlinIsoDate();
+            const validUntil = args.valid_until ?? addDaysIso(issueDate, 30);
+            try {
+                const created = await createOfferRecord(databases, identity.userId, {
+                    client_id: args.client_id,
+                    items: args.items,
+                    offer_number: await suggestOfferNumber(databases, identity.userId, issueDate),
+                    issue_date: issueDate,
+                    valid_until: validUntil,
+                    notes: args.notes ?? null,
+                    payment_terms: args.payment_terms ?? null,
+                });
+                return { ...created, status: "draft", issue_date: issueDate, valid_until: validUntil };
+            } catch (error) {
+                if (error instanceof OfferWriteError) throw new McpWriteError(error.message);
+                throw error;
+            }
+        });
+    });
+
+    server.registerTool("convert_offer_to_invoice", {
+        title: "Quote to invoice",
+        description: "Turns a quote (Angebot) into a DRAFT invoice with the next invoice number, copying client, items and terms. offer_id is the id from list_offers or the offer number. A quote that was already converted returns its existing invoice instead of a second one.",
+        inputSchema: { offer_id: z.string().min(1).max(64).describe("Offer id from list_offers, or the offer number") },
+        annotations: WRITE,
+    }, async (args, extra) => {
+        const identity = identityFrom(extra);
+        requireWrite(identity);
+        return runWrite("convert_offer_to_invoice", identity, async () => {
+            const offer = await findOfferDoc(databases, identity.userId, args.offer_id);
+            if (!offer) throw new McpWriteError("Angebot nicht gefunden (offer not found). Use the id or number from list_offers.");
+            if (offer.status !== "converted") await quota(identity, "invoices");
+            try {
+                const result = await convertOfferToInvoice(databases, identity.userId, offer.$id);
+                return { ...result, id: result.invoiceId, status: "draft", offer_number: offer.offerNumber ?? null };
+            } catch (error) {
+                if (error instanceof OfferWriteError) throw new McpWriteError(error.message);
+                throw error;
+            }
+        });
+    });
+
+    server.registerTool("create_credit_note", {
+        title: "Cancel invoice with credit note (Storno)",
+        description: "For a sent or paid invoice that must be cancelled or corrected (Storno, Gutschrift, Rechnungskorrektur): type credit_note creates a draft credit note (GS-…) that reverses all lines; type correction creates a draft correction invoice (KR-…) as a copy to adjust. The original stays unchanged (GoBD). Drafts are not corrected this way: change them with update_invoice_draft. Tell the user what you will create first.",
+        inputSchema: {
+            invoice_id: z.string().min(1).max(64).describe("Invoice id from list_invoices, or the invoice number"),
+            type: z.enum(["credit_note", "correction"]).optional(),
+        },
+        annotations: WRITE,
+    }, async (args, extra) => {
+        const identity = identityFrom(extra);
+        requireWrite(identity);
+        return runWrite("create_credit_note", identity, async () => {
+            const invoice = await findInvoiceDoc(databases, identity.userId, args.invoice_id);
+            if (!invoice) throw new McpWriteError(INVOICE_NOT_FOUND);
+            if (invoice.status !== "sent" && invoice.status !== "paid") {
+                throw new McpWriteError("Nur versendete oder bezahlte Rechnungen werden storniert oder korrigiert. Einen Entwurf mit update_invoice_draft ändern oder mit set_invoice_status stornieren.");
+            }
+            await quota(identity, "invoices");
+            const type = args.type ?? "credit_note";
+            try {
+                const created = await createCorrectionRecord(databases, identity.userId, invoice.$id, type);
+                return { ...created, id: created.invoiceId, type, status: "draft", corrects_invoice_number: invoice.invoiceNumber ?? null };
+            } catch (error) {
+                if (error instanceof CorrectionError) throw new McpWriteError(error.message);
+                throw error;
+            }
+        });
+    });
+
+    server.registerTool("create_payment_reminder", {
+        title: "Payment reminder (Mahnung)",
+        description: "Records the next payment reminder for an open (sent) invoice: level 1 Zahlungserinnerung, 2 = 1. Mahnung, 3 = 2. Mahnung, with an optional fee in EUR. Rechly shows the reminder letter as a PDF with the invoice; nothing is sent from here. Ask the user before adding a fee.",
+        inputSchema: {
+            invoice_id: z.string().min(1).max(64).describe("Invoice id from list_invoices, or the invoice number"),
+            fee: z.number().min(0).max(10_000).optional(),
+            notes: z.string().max(1000).optional(),
+        },
+        annotations: WRITE,
+    }, async (args, extra) => {
+        const identity = identityFrom(extra);
+        requireWrite(identity);
+        if (identity.isGuest) return asError(GUEST_OUTWARD_MESSAGE);
+        return runWrite("create_payment_reminder", identity, async () => {
+            const invoice = await findInvoiceDoc(databases, identity.userId, args.invoice_id);
+            if (!invoice) throw new McpWriteError(INVOICE_NOT_FOUND);
+            if (invoice.status !== "sent") throw new McpWriteError("Mahnungen gibt es nur für versendete, offene Rechnungen (status sent).");
+            try {
+                const notice = await createDunningNotice(databases, identity.userId, invoice.$id, { fee: args.fee, notes: args.notes });
+                return { ...notice, invoice_number: invoice.invoiceNumber ?? null };
+            } catch (error) {
+                if (error instanceof DunningError) {
+                    throw new McpWriteError(error.status === 409 ? "Für diese Rechnung gibt es schon die höchste Mahnstufe (3)." : error.message);
+                }
+                throw error;
+            }
+        });
+    });
+
+    server.registerTool("update_client", {
+        title: "Edit client",
+        description: "Changes fields of a client (Kunde ändern): give client_id from list_clients and only the fields to change. An empty string clears an optional field. Existing invoices keep the address they were issued with.",
+        inputSchema: {
+            client_id: z.string().min(1).max(64),
+            name: z.string().max(128).optional(),
+            address_line1: z.string().max(255).optional(),
+            postal_code: z.string().max(32).optional(),
+            city: z.string().max(128).optional(),
+            contact_person: z.string().max(128).optional(),
+            address_line2: z.string().max(255).optional(),
+            country: z.string().max(128).optional(),
+            email: z.string().max(128).optional(),
+            phone: z.string().max(48).optional(),
+            vat_id: z.string().max(32).optional(),
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    }, async (args, extra) => {
+        const identity = identityFrom(extra);
+        requireWrite(identity);
+        return runWrite("update_client", identity, () => updateClientRecord(databases, identity.userId, args));
     });
 
     server.registerTool("create_expense", {

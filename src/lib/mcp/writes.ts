@@ -97,6 +97,42 @@ export async function createClientRecord(db: Databases, userId: string, input: C
     return { id: doc.$id, name: String(doc.name ?? documentData.name) };
 }
 
+export type UpdateClientInput = Partial<CreateClientInput> & { client_id: string };
+
+/**
+ * Changes fields of the user's own client. Only the given fields change;
+ * an empty string clears an optional field. Required fields can't be cleared.
+ */
+export async function updateClientRecord(db: Databases, userId: string, input: UpdateClientInput) {
+    let doc;
+    try {
+        doc = await db.getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, input.client_id);
+    } catch {
+        doc = null;
+    }
+    if (!doc || doc.userId !== userId) throw new McpWriteError("Kunde nicht gefunden (client not found). Use the id from list_clients.");
+
+    const changes: Record<string, unknown> = {};
+    if (input.name !== undefined) changes.name = required(input.name, "name", 128);
+    if (input.address_line1 !== undefined) changes.addressLine1 = required(input.address_line1, "address_line1", 255);
+    if (input.postal_code !== undefined) changes.postalCode = required(input.postal_code, "postal_code", 32);
+    if (input.city !== undefined) changes.city = required(input.city, "city", 128);
+    if (input.contact_person !== undefined) changes.contactPerson = optional(input.contact_person, "contact_person", 128);
+    if (input.address_line2 !== undefined) changes.addressLine2 = optional(input.address_line2, "address_line2", 255);
+    if (input.country !== undefined) changes.country = optional(input.country, "country", 128) || "Deutschland";
+    if (input.phone !== undefined) changes.phone = optional(input.phone, "phone", 48);
+    if (input.vat_id !== undefined) changes.vatId = optional(input.vat_id, "vat_id", 32);
+    if (input.email !== undefined) {
+        const email = optional(input.email, "email", 128);
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new McpWriteError("email must be a valid email address.");
+        changes.email = email;
+    }
+    if (Object.keys(changes).length === 0) throw new McpWriteError("Nothing to change: give at least one field.");
+
+    const updated = await db.updateDocument(DATABASE_ID, COLLECTIONS.CLIENTS, doc.$id, changes);
+    return { id: updated.$id, name: String(updated.name ?? ""), changed: Object.keys(changes) };
+}
+
 export interface CreateProductInput {
     name: string;
     price: number;
