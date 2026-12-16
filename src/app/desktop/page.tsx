@@ -59,12 +59,12 @@ const DESKTOP_FAQS = [
     {
         question:
             "Funktioniert Rechly Desktop offline, ohne Internet und ohne Cloud-Login?",
-        answer: "Ja. Rechly Desktop speichert sämtliche Rechnungen, Angebote, Kundendaten, Artikel und Einstellungen lokal in einer schnellen SQLite-Datenbank direkt auf Ihrer Festplatte. Sie benötigen weder ein Benutzerkonto noch eine Internetverbindung. Nur optionale Funktionen wie die Update-Prüfung oder eine Cloud-KI nutzen das Internet.",
+        answer: "Ja. Rechly Desktop speichert sämtliche Rechnungen, Angebote, Kundendaten, Artikel und Einstellungen lokal in einer schnellen SQLite-Datenbank direkt auf deiner Festplatte. Du brauchst weder ein Benutzerkonto noch eine Internetverbindung. Nur optionale Funktionen wie die Update-Prüfung oder eine Cloud-KI nutzen das Internet.",
     },
     {
         question:
             "Unterstützt die Desktop-App die E-Rechnungspflicht (XRechnung 3.0 & ZUGFeRD)?",
-        answer: "Ja. Rechly Desktop fungiert als vollwertiges lokales ZUGFeRD- und XRechnung-Tool. Sie können EN-16931-konforme XRechnungen (3.0 XML inkl. Leitweg-ID und Verkäufer-E-Mail BT-34) sowie hybride ZUGFeRD-PDFs direkt lokal erzeugen und eingehende E-Rechnungen öffnen.",
+        answer: "Ja. Rechly Desktop ist ein vollwertiges lokales ZUGFeRD- und XRechnung-Tool. Du kannst EN-16931-konforme XRechnungen (3.0 XML inkl. Leitweg-ID und Verkäufer-E-Mail BT-34) sowie hybride ZUGFeRD-PDFs direkt lokal erzeugen und eingehende E-Rechnungen öffnen.",
     },
     {
         question:
@@ -74,22 +74,22 @@ const DESKTOP_FAQS = [
     {
         question:
             "Ist das Rechnungsprogramm für Kleinunternehmer (§ 19 UStG), Handwerker und GmbHs geeignet?",
-        answer: "Absolut. Sie können im Setup zwischen Regelbesteuerung (19 % / 7 % USt.), und Kleinunternehmerregelung nach § 19 UStG wählen. Auch Abschlags- und Schlussrechnungen werden unterstützt. Reverse-Charge-Rechnungen (§ 13b UStG) und Handwerkerrechnungen mit ausgewiesenem Lohnanteil (§ 35a EStG) erstellen Sie in der Web-Version.",
+        answer: "Ja. Du kannst im Setup zwischen Regelbesteuerung (19 % / 7 % USt.) und Kleinunternehmerregelung nach § 19 UStG wählen. Auch Abschlags- und Schlussrechnungen werden unterstützt. Reverse-Charge-Rechnungen (§ 13b UStG) und Handwerkerrechnungen mit ausgewiesenem Lohnanteil (§ 35a EStG) erstellst du in der Web-Version.",
     },
     {
         question:
             "Wie sichere ich meine Daten (Backup) bei der lokalen Installation?",
-        answer: "Da alle Daten lokal auf Ihrem PC oder Mac liegen, können Sie jederzeit mit einem Klick in den Einstellungen ein vollständiges Datenbank-Backup exportieren oder den lokalen Datenordner über Time Machine, Windows-Sicherung oder ein eigenes NAS sichern.",
+        answer: "Da alle Daten lokal auf deinem PC oder Mac liegen, kannst du jederzeit mit einem Klick in den Einstellungen ein vollständiges Datenbank-Backup exportieren oder den lokalen Datenordner über Time Machine, Windows-Sicherung oder ein eigenes NAS sichern.",
     },
     {
         question:
             "Warum zeigt Windows SmartScreen oder macOS Gatekeeper beim ersten Start einen Hinweis?",
-        answer: "Da Rechly ein unabhängiges, kostenloses Open-Source-Projekt ohne kommerzielles Abo-Modell ist, wird der Installer direkt über GitHub Releases ausgeliefert. Unter Windows klicken Sie bei SmartScreen auf ‚Weitere Informationen‘ → ‚Trotzdem ausführen‘. Unter macOS starten Sie die App einmal und erlauben sie dann unter Systemeinstellungen → Datenschutz & Sicherheit → ‚Dennoch öffnen‘.",
+        answer: "Da Rechly ein unabhängiges, kostenloses Open-Source-Projekt ohne kommerzielles Abo-Modell ist, wird der Installer direkt über GitHub Releases ausgeliefert. Unter Windows klickst du bei SmartScreen auf ‚Weitere Informationen‘ → ‚Trotzdem ausführen‘. Unter macOS startest du die App einmal und erlaubst sie dann unter Systemeinstellungen → Datenschutz & Sicherheit → ‚Dennoch öffnen‘.",
     },
     {
         question:
             "Kann ich sowohl Angebote als auch Mahnungen und DATEV-Exporte lokal erstellen?",
-        answer: "Ja. Neben Rechnungen und Gutschriften bietet Rechly Desktop ein komplettes Angebotswesen (1-Klick-Umwandlung von Angebot zu Rechnung), eine Übersicht überfälliger Rechnungen, eine Ausgabenverwaltung sowie den CSV-/DATEV-Export für Ihren Steuerberater.",
+        answer: "Ja. Neben Rechnungen und Gutschriften bietet Rechly Desktop ein komplettes Angebotswesen (1-Klick-Umwandlung von Angebot zu Rechnung), eine Übersicht überfälliger Rechnungen, eine Ausgabenverwaltung sowie den CSV-/DATEV-Export für deine Steuerberatung.",
     },
 ];
 
@@ -116,7 +116,7 @@ export default function DesktopSeoPage() {
                     "Uneingeschränkte Vollversion ohne Abo und ohne Rechnungslimit",
                     "E-Rechnung Generator & Viewer (XRechnung 3.0 XML & ZUGFeRD 2.3 PDF/A-3)",
                     "Angebote, Rechnungen, Abschlagsrechnungen und Gutschriften",
-                    "GiroCode (EPC-QR-Code) für fehlerfreie SEPA-Überweisungen",
+                    "GiroCode (EPC-QR-Code) für SEPA-Überweisungen per Banking-App",
                     "Regelbesteuerung (19 %/7 %) und Kleinunternehmerregelung (§ 19 UStG)",
                     "Ausgaben, DATEV-Export und Kunden-/Artikelverwaltung",
                 ],
@@ -131,7 +131,7 @@ export default function DesktopSeoPage() {
                 "@id": `${siteUrl}${path}#howto`,
                 name: "Rechly Desktop kostenlos herunterladen und einrichten (Windows & Mac)",
                 description:
-                    "So installieren Sie die kostenlose Rechly Desktop-Vollversion in 3 Minuten lokal auf Ihrem Computer.",
+                    "So installierst du die kostenlose Rechly Desktop-Vollversion in wenigen Minuten lokal auf deinem Computer.",
                 inLanguage: "de-DE",
                 totalTime: "PT3M",
                 step: [
@@ -139,19 +139,19 @@ export default function DesktopSeoPage() {
                         "@type": "HowToStep",
                         position: 1,
                         name: "Passenden Installer für Windows oder macOS herunterladen",
-                        text: "Wählen Sie den direkten Download für Windows 10/11 (.exe) oder macOS (Apple Silicon M1–M4 bzw. Intel .dmg). Es ist keine Registrierung und keine E-Mail-Eingabe erforderlich.",
+                        text: "Wähle den direkten Download für Windows 10/11 (.exe) oder macOS (Apple Silicon M1–M4 bzw. Intel .dmg). Es ist keine Registrierung und keine E-Mail-Eingabe erforderlich.",
                     },
                     {
                         "@type": "HowToStep",
                         position: 2,
                         name: "Programm lokal installieren und starten",
-                        text: "Führen Sie die Setup-Datei unter Windows aus oder ziehen Sie Rechly unter macOS in den Programme-Ordner. Die lokale SQLite-Datenbank wird automatisch auf Ihrer Festplatte angelegt.",
+                        text: "Führe die Setup-Datei unter Windows aus oder ziehe Rechly unter macOS in den Programme-Ordner. Die lokale SQLite-Datenbank wird automatisch auf deiner Festplatte angelegt.",
                     },
                     {
                         "@type": "HowToStep",
                         position: 3,
                         name: "Firmendaten eintragen und erste PDF- oder E-Rechnung erstellen",
-                        text: "Hinterlegen Sie einmalig Ihre Adresse, Steuernummer/USt-IdNr., IBAN und Ihr Logo. Danach erstellen Sie sofort unbegrenzt viele Angebote, DIN-5008-Rechnungen, XRechnungen und ZUGFeRD-Dokumente.",
+                        text: "Hinterlege einmalig deine Adresse, Steuernummer/USt-IdNr., IBAN und dein Logo. Danach erstellst du sofort unbegrenzt viele Angebote, DIN-5008-Rechnungen, XRechnungen und ZUGFeRD-Dokumente.",
                     },
                 ],
             },
@@ -215,9 +215,8 @@ export default function DesktopSeoPage() {
                     </h1>
 
                     <p className={s.heroText}>
-                        Schluss mit teuren Cloud-Abos, künstlichen Rechnungslimits und unflexiblen Word-Vorlagen: Mit{" "}
-                        <strong>Rechly Desktop</strong> installieren Sie ein vollwertiges, deutsches{" "}
-                        <strong>Open-Source-Fakturierungsprogramm</strong> direkt auf Ihrem PC oder Mac. Alle Kundendaten, Angebote und Rechnungen bleiben lokal auf Ihrer Festplatte – ohne Registrierung, ohne Cloud-Zwang, kostenlos und Open Source.
+                        Mit <strong>Rechly Desktop</strong> installierst du ein vollwertiges{" "}
+                        <strong>Open-Source-Rechnungsprogramm</strong> direkt auf deinem PC oder Mac. Kundendaten, Angebote und Rechnungen liegen lokal auf deiner Festplatte – ohne Registrierung, ohne Abo und ohne Rechnungslimit.
                     </p>
 
                     <div className={s.heroMeta}>
@@ -281,7 +280,7 @@ export default function DesktopSeoPage() {
                             Warum Selbstständige, Handwerker & KMU auf Rechly Desktop wechseln
                         </h2>
                         <p className={s.lead}>
-                            Viele vermeintlich „kostenlose Rechnungsprogramme“ entpuppen sich nach 14 Tagen als teure Abo-Falle oder erlauben nur 3 Rechnungen pro Monat. Rechly Desktop bietet Ihnen alle professionellen Fakturierungs-Funktionen dauerhaft frei auf Ihrem eigenen Rechner:
+                            Viele „kostenlose“ Rechnungsprogramme sind zeitlich begrenzte Testphasen oder begrenzen die Zahl der Rechnungen. Rechly Desktop enthält alle Funktionen ohne Testphase und ohne Limit auf deinem eigenen Rechner:
                         </p>
                     </div>
 
@@ -292,7 +291,7 @@ export default function DesktopSeoPage() {
                             </span>
                             <h3>1. Offline & lokale SQLite-Datenbank</h3>
                             <p>
-                                Ihre sensiblen Finanz- und Kundendaten verlassen Ihren Computer nur, wenn Sie optional eine Cloud-KI nutzen. Kein Cloud-Zwang, kein Login, volle DSGVO-Datensouveränität und blitzschnelle Reaktionszeiten – selbst im Funkloch oder auf der Baustelle.
+                                Deine Finanz- und Kundendaten bleiben auf deinem Computer, solange du keine optionale Cloud-KI nutzt. Kein Login und kein Cloud-Zwang – auch im Funkloch oder auf der Baustelle nutzbar.
                             </p>
                         </div>
 
@@ -302,7 +301,7 @@ export default function DesktopSeoPage() {
                             </span>
                             <h3>2. Lokales ZUGFeRD- & XRechnung-Tool (EN 16931)</h3>
                             <p>
-                                Erfüllen Sie die gesetzliche B2B-E-Rechnungspflicht ohne Zusatzkosten: Erstellen Sie per Klick valide XRechnung 3.0 XML-Dateien (inkl. Leitweg-ID & BT-34) sowie hybride ZUGFeRD 2.3 PDF/A-3 Dokumente und prüfen Sie eingehende E-Rechnungen.
+                                Für die B2B-E-Rechnungspflicht ohne Zusatzkosten: Erstelle XRechnung-3.0-XML-Dateien (inkl. Leitweg-ID & BT-34) sowie hybride ZUGFeRD-2.3-PDF/A-3-Dokumente und öffne eingehende E-Rechnungen.
                             </p>
                         </div>
 
@@ -312,7 +311,7 @@ export default function DesktopSeoPage() {
                             </span>
                             <h3>3. Angebote, Rechnungen, Abschläge & Gutschriften</h3>
                             <p>
-                                Schreiben Sie professionelle Angebote und Kostenvoranschläge und wandeln Sie diese mit einem Klick in eine fertige Rechnung um. Inklusive Stornorechnungen und einer Übersicht überfälliger Rechnungen; Mahnungen erstellen Sie in der Web-Version.
+                                Schreibe Angebote und Kostenvoranschläge und wandle sie mit einem Klick in eine fertige Rechnung um. Inklusive Stornorechnungen und einer Übersicht überfälliger Rechnungen; Mahnungen erstellst du in der Web-Version.
                             </p>
                         </div>
 
@@ -322,7 +321,7 @@ export default function DesktopSeoPage() {
                             </span>
                             <h3>4. GiroCode (EPC-QR), Regelbesteuerung & § 19 UStG</h3>
                             <p>
-                                Jede PDF-Rechnung enthält auf Wunsch einen scannbaren SEPA-GiroCode für sofortige Banking-App-Überweisungen. Unterstützt Regelbesteuerung (19 %/7 %) und Kleinunternehmer (§ 19 UStG); Rechnungen nach § 13b UStG und § 35a EStG erstellen Sie in der Web-Version.
+                                Jede PDF-Rechnung enthält auf Wunsch einen scannbaren SEPA-GiroCode für die Überweisung per Banking-App. Unterstützt Regelbesteuerung (19 %/7 %) und Kleinunternehmer (§ 19 UStG); Rechnungen nach § 13b UStG und § 35a EStG erstellst du in der Web-Version.
                             </p>
                         </div>
 
@@ -332,7 +331,7 @@ export default function DesktopSeoPage() {
                             </span>
                             <h3>5. Ausgaben & DATEV-Export</h3>
                             <p>
-                                Erfassen Sie Eingangsrechnungen und Betriebsausgaben und exportieren Sie Buchungsdaten sauber als DATEV- oder CSV-Datei für Ihren Steuerberater.
+                                Erfasse Eingangsrechnungen und Betriebsausgaben und exportiere Buchungsdaten als DATEV- oder CSV-Datei für deine Steuerberatung.
                             </p>
                         </div>
 
@@ -342,7 +341,7 @@ export default function DesktopSeoPage() {
                             </span>
                             <h3>6. Optionale lokale KI (Ollama & Bring-Your-Own-Key)</h3>
                             <p>
-                                Nutzen Sie auf Wunsch lokale Sprachmodelle über Ollama (lokal auf Ihrer eigenen Hardware) oder Ihren eigenen API-Schlüssel für die Schnelleingabe: Rechnung aus einem kurzen Text erstellen.
+                                Nutze auf Wunsch lokale Sprachmodelle über Ollama (auf deiner eigenen Hardware) oder deinen eigenen API-Schlüssel für die Schnelleingabe: Rechnung aus einem kurzen Text erstellen.
                             </p>
                         </div>
                     </div>
@@ -358,7 +357,7 @@ export default function DesktopSeoPage() {
                             Rechly Desktop vs. Cloud-Abo-Software vs. Word & Excel
                         </h2>
                         <p className={s.lead}>
-                            Warum ein lokales Open-Source-Rechnungsprogramm für viele Freiberufler, Handwerker, Vereine und kleine Betriebe die wirtschaftlich und rechtlich überlegene Lösung ist:
+                            Wie sich ein lokales Open-Source-Rechnungsprogramm von Cloud-Abos und Word-Vorlagen unterscheidet:
                         </p>
                     </div>
 
@@ -390,7 +389,7 @@ export default function DesktopSeoPage() {
                                     <td>
                                         <span className={s.no}>
                                             <XCircle size={16} aria-hidden="true" />
-                                            Nein (ständige Cloud-Verbindung)
+                                            Meist nur mit Internetverbindung
                                         </span>
                                     </td>
                                     <td>Ja (aber ohne Datenbank)</td>
@@ -422,7 +421,7 @@ export default function DesktopSeoPage() {
                                     <td className={s.rechlyCol}>
                                         <span className={s.yes}>
                                             <CheckCircle2 size={16} aria-hidden="true" />
-                                            Automatisch & fehlerfrei
+                                            Automatisch fortlaufend
                                         </span>
                                     </td>
                                     <td>Ja</td>
@@ -431,7 +430,7 @@ export default function DesktopSeoPage() {
                                 <tr>
                                     <th scope="row">Quellcode-Transparenz & Vendor-Lock-in</th>
                                     <td className={s.rechlyCol}>Open Source (AGPL-3.0) · Offene SQLite-DB</td>
-                                    <td>Proprietäre Cloud (Preiserhöhungs-Risiko)</td>
+                                    <td>Proprietär, Preise legt der Anbieter fest</td>
                                     <td>Lokale Dateien ohne Auswertung</td>
                                 </tr>
                             </tbody>
@@ -447,7 +446,7 @@ export default function DesktopSeoPage() {
                                 Schnellstart-Anleitung
                             </span>
                             <h2>
-                                In 3 Minuten installiert: So starten Sie mit Rechly Desktop
+                                In wenigen Minuten installiert: So startest du mit Rechly Desktop
                             </h2>
                         </div>
 
@@ -456,11 +455,11 @@ export default function DesktopSeoPage() {
                                 <span className={s.stepNum}>1</span>
                                 <h3>Installer für Windows oder Mac laden</h3>
                                 <p>
-                                    Laden Sie oben die{" "}
+                                    Lade oben die{" "}
                                     <code>Rechly-Desktop-Setup-win-x64.exe</code>{" "}
                                     für Windows 10/11 oder die{" "}
                                     <code>.dmg</code>{" "}
-                                    für macOS direkt von unseren offiziellen GitHub-Releases herunter.
+                                    für macOS direkt aus den offiziellen GitHub-Releases herunter.
                                 </p>
                             </div>
 
@@ -468,7 +467,7 @@ export default function DesktopSeoPage() {
                                 <span className={s.stepNum}>2</span>
                                 <h3>Ohne Registrierung lokal starten</h3>
                                 <p>
-                                    Nach dem ersten Start legt Rechly automatisch Ihre lokale Datenbank an. Sie müssen kein Passwort in einer fremden Cloud vergeben und keine Zahlungsdaten hinterlegen.
+                                    Beim ersten Start legt Rechly automatisch deine lokale Datenbank an. Du brauchst kein Cloud-Konto und hinterlegst keine Zahlungsdaten.
                                 </p>
                             </div>
 
@@ -476,7 +475,7 @@ export default function DesktopSeoPage() {
                                 <span className={s.stepNum}>3</span>
                                 <h3>Briefkopf anpassen & loslegen</h3>
                                 <p>
-                                    Tragen Sie Ihre Firmendaten, Steuernummer/USt-IdNr., Bankverbindung und Ihr Firmenlogo ein. Sofort erstellen Sie Angebote, DIN-5008-Rechnungen und XRechnungen.
+                                    Trage deine Firmendaten, Steuernummer/USt-IdNr., Bankverbindung und dein Firmenlogo ein. Danach erstellst du Angebote, DIN-5008-Rechnungen und XRechnungen.
                                 </p>
                             </div>
                         </div>
@@ -607,7 +606,7 @@ export default function DesktopSeoPage() {
                                 Ratgeber: Kostenlose Rechnungssoftware
                                 <ArrowRight size={16} aria-hidden="true" />
                             </p>
-                            <p>Worauf Sie bei kostenloser Fakturierungssoftware in Deutschland achten müssen.</p>
+                            <p>Worauf du bei kostenloser Rechnungssoftware in Deutschland achten solltest.</p>
                         </Link>
                         <Link href="/open-source" className={s.clusterLink}>
                             <p className={s.clusterLinkTitle}>

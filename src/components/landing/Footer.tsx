@@ -1,6 +1,6 @@
 "use client";
 
-import { Code2, Star } from "lucide-react";
+import { Code2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -39,7 +39,7 @@ export default function Footer() {
         {
             heading: l("Ratgeber & Vorlagen", "Guides & templates"),
             links: [
-                { href: "/kleinunternehmer-rechnung", label: l("Kleinunternehmer-Rechnung (§ 19 UStG)", "Small-business invoice (§ 19 UStG)") },
+                { href: "/kleinunternehmer-rechnung", label: l("Kleinunternehmer-Rechnung (§\u00a019\u00a0UStG)", "Small-business invoice (§\u00a019\u00a0UStG)") },
                 { href: "/rechnungssoftware-fuer-freelancer", label: l("Rechnungssoftware für Freelancer", "Invoicing software for freelancers") },
                 { href: "/rechnung-fuer-kleinunternehmer-erstellen", label: l("Rechnung für Kleinunternehmer erstellen", "Create a small-business invoice") },
                 { href: "/kostenlose-rechnungssoftware", label: l("Kostenlose Rechnungssoftware (Vollversion)", "Free invoicing software (full version)") },
@@ -79,6 +79,16 @@ export default function Footer() {
                         <Link href="/register" className={s.cta}>
                             {l("Kostenlos starten", "Start free")}
                         </Link>
+                        <div className={s.contact}>
+                            <p className={s.contactHint}>{t("footer.contactHint")}</p>
+                            <a href="mailto:admin@rechly.de" className={s.mail}>
+                                admin@rechly.de
+                            </a>
+                            <a href={repoUrl} target="_blank" rel="noopener noreferrer" className={s.github}>
+                                <Code2 aria-hidden="true" /> {l("Quellcode auf GitHub", "Source code on GitHub")}
+                                <span className={s.srOnly}>{l(" (neuer Tab)", " (new tab)")}</span>
+                            </a>
+                        </div>
                     </div>
 
                     {columns.map((col) => (
@@ -92,20 +102,6 @@ export default function Footer() {
                         </nav>
                     ))}
 
-                    <div className={s.col}>
-                        <h3>{t("footer.contact")}</h3>
-                        <p className={s.contactHint}>{t("footer.contactHint")}</p>
-                        <a href="mailto:admin@rechly.de" className={s.mail}>
-                            admin@rechly.de
-                        </a>
-                        <a href={repoUrl} target="_blank" rel="noopener noreferrer" className={s.github}>
-                            <Code2 aria-hidden="true" /> GitHub
-                            <span className={s.srOnly}>{l(" (neuer Tab)", " (new tab)")}</span>
-                        </a>
-                        <a href={repoUrl} target="_blank" rel="noopener noreferrer" className={s.github} aria-label={`${t("footer.starOnGithub")}${l(" (neuer Tab)", " (new tab)")}`}>
-                            <Star aria-hidden="true" /> {t("footer.starOnGithub")}
-                        </a>
-                    </div>
                 </div>
 
                 <div className={s.bottom}>

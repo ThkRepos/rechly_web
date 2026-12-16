@@ -15,7 +15,7 @@ export default function NotFound() {
 
     return (
         <div style={{ minHeight: "100vh", background: "#fff", display: "flex", flexDirection: "column" }}>
-            <Navbar showAuth={false} />
+            <Navbar />
             <main
                 style={{
                     flex: 1,

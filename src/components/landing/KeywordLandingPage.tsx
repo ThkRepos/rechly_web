@@ -399,6 +399,7 @@ export default function KeywordLandingPage({
                                             style={{
                                                 margin: "10px 0 0",
                                                 paddingLeft: 20,
+                                                listStyle: "disc",
                                                 color: "#33475e",
                                                 lineHeight: 1.8,
                                                 fontSize: 15,

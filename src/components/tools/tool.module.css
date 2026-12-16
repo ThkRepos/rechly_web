@@ -8,7 +8,7 @@
     min-height: 100vh;
 }
 .page * { box-sizing: border-box; }
-.page h1, .page h2, .page h3, .page p { margin: 0; }
+:where(.page) :where(h1, h2, h3, p) { margin: 0; }
 .page a { text-decoration: none; }
 .wrap { width: min(1040px, calc(100% - 40px)); margin-inline: auto; }
 .hero {
@@ -120,7 +120,9 @@
 .guide { border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; }
 .guide h3 { font-size: 17.5px; font-weight: 650; letter-spacing: -0.2px; margin-bottom: 10px; }
 .guide p { font-size: 15px; line-height: 1.7; color: #3d4f68; margin-bottom: 10px; }
-.guide ul { margin: 10px 0 0; padding-left: 20px; color: #3d4f68; font-size: 15px; line-height: 1.65; }
+.guide ul { list-style: disc; margin: 10px 0 0; padding-left: 20px; color: #3d4f68; font-size: 15px; line-height: 1.65; }
+.guide li { margin-bottom: 4px; }
+.guide li::marker { color: #94a3b8; }
 .guide a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .facts { margin-bottom: 28px; min-width: 0; }
 .facts h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 12px; }

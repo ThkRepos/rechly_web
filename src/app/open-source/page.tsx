@@ -78,8 +78,10 @@ export default function OpenSourcePage() {
                     <p className="landing-eyebrow">TRANSPARENT ENTWICKELT</p>
                     <h1
                         style={{
-                            fontSize: 46,
+                            fontSize: "clamp(2rem, 5vw, 2.9rem)",
                             lineHeight: 1.1,
+                            letterSpacing: "-0.03em",
+                            fontWeight: 800,
                             margin: "16px 0 20px",
                             color: "#152438",
                         }}
@@ -102,7 +104,7 @@ export default function OpenSourcePage() {
                     </p>
 
                     <section style={{ marginTop: 52 }}>
-                        <h2 style={{ fontSize: 26, letterSpacing: "-0.02em", color: "#152438" }}>AGPL-3.0: offen mit klaren Regeln</h2>
+                        <h2 style={{ fontSize: 26, fontWeight: 750, letterSpacing: "-0.02em", color: "#152438" }}>AGPL-3.0: offen mit klaren Regeln</h2>
                         <p style={{ lineHeight: 1.75, color: "#526174", marginTop: 12 }}>
                             Der Quellcode steht unter der GNU Affero General Public License v3.0. Die Lizenz erlaubt Nutzung,
                             Prüfung, Anpassung und Weitergabe. Wer eine veränderte Version als Netzwerkdienst anbietet,
@@ -111,13 +113,13 @@ export default function OpenSourcePage() {
                     </section>
 
                     <section style={{ marginTop: 44 }}>
-                        <h2 style={{ fontSize: 26, letterSpacing: "-0.02em", color: "#152438" }}>Warum Open Source bei Rechnungssoftware wichtig ist</h2>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 14, marginTop: 20 }}>
+                        <h2 style={{ fontSize: 26, fontWeight: 750, letterSpacing: "-0.02em", color: "#152438" }}>Warum Open Source bei Rechnungssoftware wichtig ist</h2>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: 14, marginTop: 20 }}>
                             {[
                                 ["Kein Lock-in", "Deine Daten bleiben exportierbar — als PDF, XRechnung, CSV und DATEV. Kein geschlossenes Dateiformat."],
                                 ["Prüfbare Sicherheit", "Jede Funktion und jeder Datenfluss ist im Code nachvollziehbar und unabhängig prüfbar."],
                                 ["Selbst hosten", "Betreibe Rechly auf eigener Infrastruktur — mit der Compose-Vorlage unter deploy/."],
-                                ["Unabhängig bleiben", "Der Quellcode ist öffentlich. Du kannst Rechly selbst betreiben und deine Daten jederzeit exportieren."],
+                                ["Langfristig nutzbar", "Veröffentlichter Code bleibt unter AGPL-3.0 verfügbar und kann von jedem weiter betrieben und gepflegt werden."],
                             ].map(([title, text]) => (
                                 <article key={title} style={{ border: "1px solid #e3e9f1", borderRadius: 10, padding: 20 }}>
                                     <h3 style={{ fontSize: 15.5, fontWeight: 650, margin: "0 0 8px", color: "#152438" }}>{title}</h3>
@@ -128,8 +130,8 @@ export default function OpenSourcePage() {
                     </section>
 
                     <section style={{ marginTop: 44 }}>
-                        <h2 style={{ fontSize: 26, letterSpacing: "-0.02em", color: "#152438" }}>In drei Schritten selbst hosten</h2>
-                        <ol style={{ lineHeight: 1.8, color: "#33475e", marginTop: 14, paddingLeft: 22 }}>
+                        <h2 style={{ fontSize: 26, fontWeight: 750, letterSpacing: "-0.02em", color: "#152438" }}>In drei Schritten selbst hosten</h2>
+                        <ol style={{ listStyle: "decimal", lineHeight: 1.8, color: "#33475e", marginTop: 14, paddingLeft: 22 }}>
                             <li><strong>Repository klonen</strong> und <code>.env.example</code> als <code>.env.local</code> mit deiner Appwrite-Instanz füllen.</li>
                             <li><strong>Schema anwenden:</strong> <code>appwrite.config.json</code> per Appwrite CLI deployen (<code>npx appwrite deploy</code>).</li>
                             <li><strong>Starten:</strong> <code>npm install &amp;&amp; npm run build &amp;&amp; npm run start</code> — Details in <code>docs/SELF_HOSTING.md</code>.</li>
@@ -137,13 +139,13 @@ export default function OpenSourcePage() {
                     </section>
 
                     <section style={{ marginTop: 44 }}>
-                        <h2 style={{ fontSize: 26, letterSpacing: "-0.02em", color: "#152438" }}>Zwei Open-Source-Projekte: Web-App und Desktop-App</h2>
+                        <h2 style={{ fontSize: 26, fontWeight: 750, letterSpacing: "-0.02em", color: "#152438" }}>Zwei Open-Source-Projekte: Web-App und Desktop-App</h2>
                         <p style={{ lineHeight: 1.75, color: "#526174", marginTop: 12 }}>
                             Rechly besteht aus zwei öffentlichen Repositories, beide unter AGPL-3.0. Die Web-App läuft im Browser
                             und speichert Daten in einer Appwrite-Instanz. Die Desktop-App für Windows und macOS arbeitet mit einer
                             lokalen SQLite-Datenbank und braucht für die tägliche Arbeit keine Internetverbindung.
                         </p>
-                        <ul style={{ lineHeight: 1.8, color: "#33475e", marginTop: 14, paddingLeft: 22 }}>
+                        <ul style={{ listStyle: "disc", lineHeight: 1.8, color: "#33475e", marginTop: 14, paddingLeft: 22 }}>
                             <li>
                                 <a href={repoUrl} target="_blank" rel="noopener noreferrer">rechly_web</a>: Next.js, React und TypeScript.
                                 Rechnungen, Angebote, Mahnungen, Ausgaben, E-Rechnung, Terminbuchung und die kostenlosen{" "}
@@ -158,8 +160,8 @@ export default function OpenSourcePage() {
                     </section>
 
                     <section style={{ marginTop: 44 }}>
-                        <h2 style={{ fontSize: 26, letterSpacing: "-0.02em", color: "#152438" }}>Was das Open-Source-Rechnungsprogramm kann</h2>
-                        <ul style={{ lineHeight: 1.8, color: "#33475e", marginTop: 14, paddingLeft: 22 }}>
+                        <h2 style={{ fontSize: 26, fontWeight: 750, letterSpacing: "-0.02em", color: "#152438" }}>Was das Open-Source-Rechnungsprogramm kann</h2>
+                        <ul style={{ listStyle: "disc", lineHeight: 1.8, color: "#33475e", marginTop: 14, paddingLeft: 22 }}>
                             <li>Rechnungen, Angebote und Mahnungen als PDF nach DIN 5008 erstellen</li>
                             <li>E-Rechnungen als XRechnung (XML) und ZUGFeRD (PDF mit eingebettetem XML) ausgeben</li>
                             <li>Kunden, Produkte und Ausgaben verwalten</li>
@@ -174,9 +176,9 @@ export default function OpenSourcePage() {
                     </section>
 
                     <section style={{ marginTop: 44 }}>
-                        <h2 style={{ fontSize: 26, letterSpacing: "-0.02em", color: "#152438" }}>Häufige Fragen zu Rechly als Open Source</h2>
+                        <h2 style={{ fontSize: 26, fontWeight: 750, letterSpacing: "-0.02em", color: "#152438" }}>Häufige Fragen zu Rechly als Open Source</h2>
                         {[
-                            ["Ist Rechly kostenlos?", "Ja. Rechly ist ein Freizeitprojekt, kostenlos und Open Source. Es gibt keine Tarife und keine kostenpflichtigen Zusatzfunktionen."],
+                            ["Ist Rechly kostenlos?", "Ja. Rechly ist kostenlos und Open Source. Es gibt keine Tarife und keine kostenpflichtigen Zusatzfunktionen."],
                             ["Was bedeutet AGPL-3.0 für mich als Nutzer?", "Du darfst die Software nutzen, den Code lesen, ändern und weitergeben. Wenn du eine veränderte Version als Dienst im Netz anbietest, musst du deren Quellcode ebenfalls offenlegen. Maßgeblich ist der Lizenztext im Repository."],
                             ["Kann ich Rechly selbst hosten?", "Ja. Die Web-App lässt sich mit einer eigenen Appwrite-Instanz betreiben. Die Schritte stehen in docs/SELF_HOSTING.md im Repository."],
                             ["Gibt es eine Version ohne Cloud?", "Ja. Rechly Desktop speichert die Daten lokal auf deinem Rechner. Optionale Funktionen wie die Update-Prüfung nutzen das Internet."],

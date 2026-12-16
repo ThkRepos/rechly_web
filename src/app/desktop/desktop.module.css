@@ -8,7 +8,7 @@
     min-height: 100vh;
 }
 .root * { box-sizing: border-box; }
-.root h1, .root h2, .root h3, .root p { margin: 0; }
+:where(.root) :where(h1, h2, h3, p) { margin: 0; }
 .root a { text-decoration: none; color: inherit; }
 .root :focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
 

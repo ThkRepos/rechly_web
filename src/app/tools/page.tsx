@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
+import GuideLinks from "@/components/landing/GuideLinks";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -212,12 +213,15 @@ export default function ToolsHubPage() {
                     </div>
                 )}
 
-                <nav aria-label="Ratgeber" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 32 }}>
-                    <Link href="/kostenlose-rechnungssoftware">Kostenlose Rechnungssoftware: Open Source und ohne Abo</Link>
-                    <Link href="/kleinunternehmer-rechnung">Kleinunternehmer-Rechnung nach § 19 UStG erstellen</Link>
-                    <Link href="/rechnungssoftware-fuer-freelancer">Rechnungssoftware für Freelancer im Überblick</Link>
-                    <Link href="/rechnung-fuer-kleinunternehmer-erstellen">Rechnung für Kleinunternehmer online erstellen</Link>
-                </nav>
+                <GuideLinks
+                    title="Weiterlesen"
+                    links={[
+                        { href: "/kostenlose-rechnungssoftware", label: "Kostenlose Rechnungssoftware: Open Source und ohne Abo" },
+                        { href: "/kleinunternehmer-rechnung", label: "Kleinunternehmer-Rechnung nach §\u00a019\u00a0UStG erstellen" },
+                        { href: "/rechnungssoftware-fuer-freelancer", label: "Rechnungssoftware für Freelancer im Überblick" },
+                        { href: "/rechnung-fuer-kleinunternehmer-erstellen", label: "Rechnung für Kleinunternehmer online erstellen" },
+                    ]}
+                />
 
                 <div className={s.cta}>
                     <div>

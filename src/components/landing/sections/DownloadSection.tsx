@@ -191,7 +191,7 @@ export default function DownloadSection() {
                         </div>
                     ) : (
                         /* Other or unknown OS (Linux, mobile, or JS disabled) */
-                        <div className="w-full max-w-md mx-auto">
+                        <div className="w-full max-w-lg mx-auto">
                             <div className="mb-5 p-3 rounded-[10px] bg-[#f2f6fd] border border-[#e3e9f1] text-xs sm:text-sm text-[#152438] leading-relaxed text-center">
                                 <Info size={14} className="mr-1.5 inline" style={{ color: "#2855d9" }} />
                                 Hinweis: Die Rechly Desktop-App läuft derzeit
@@ -201,7 +201,7 @@ export default function DownloadSection() {
                             <div className="flex flex-col sm:flex-row gap-3 justify-center">
                                 <a
                                     href={DOWNLOAD_URLS.windows}
-                                    className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-[9px] text-white font-semibold text-base"
+                                    className="inline-flex items-center justify-center whitespace-nowrap gap-2.5 px-6 py-3.5 rounded-[9px] text-white font-semibold text-base"
                                     style={{
                                         backgroundColor: "#2855d9",
                                         textDecoration: "none",
@@ -213,7 +213,7 @@ export default function DownloadSection() {
                                 </a>
                                 <a
                                     href={DOWNLOAD_URLS.macArm}
-                                    className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-[9px] text-white font-semibold text-base"
+                                    className="inline-flex items-center justify-center whitespace-nowrap gap-2.5 px-6 py-3.5 rounded-[9px] text-white font-semibold text-base"
                                     style={{
                                         backgroundColor: "#2855d9",
                                         textDecoration: "none",

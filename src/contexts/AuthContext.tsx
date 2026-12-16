@@ -46,8 +46,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const checkAuth = async () => {
         try {
-            // Use SSR session check via API route (avoids client-side Appwrite 401)
-            const response = await fetch("/api/auth/user");
+            // Use SSR session check via API route (avoids client-side Appwrite 401).
+            // optional=1: signed-out visitors get 200 + null, not a console error.
+            const response = await fetch("/api/auth/user?optional=1");
             if (response.ok) {
                 const currentUser = await response.json();
                 if (currentUser) {

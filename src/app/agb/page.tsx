@@ -71,7 +71,7 @@ export default function AgbPage() {
 
     return (
         <div style={{ minHeight: "100vh", background: "#fff" }}>
-            <Navbar showAuth={false} />
+            <Navbar />
 
             <main
                 style={{

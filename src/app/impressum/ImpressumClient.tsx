@@ -58,7 +58,7 @@ export default function ImpressumClient({ operator }: { operator: Operator | nul
 
     return (
         <div style={{ minHeight: "100vh", background: "#fff" }}>
-            <Navbar showAuth={false} />
+            <Navbar />
 
             <main
                 style={{

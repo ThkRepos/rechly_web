@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
     ArrowRight,
@@ -20,12 +19,12 @@ import {
     Users,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { CHATGPT_APP_URL, CLAUDE_CONNECTOR_URL, getRepoUrl } from "@/lib/env";
+import { CHATGPT_APP_URL, CLAUDE_CONNECTOR_URL } from "@/lib/env";
 import { homeFaqsDe, homeFaqsEn } from "@/lib/home-faq";
 import s from "./home.module.css";
+import Footer from "./Footer";
 import Navbar from "./Navbar";
 
-const repoUrl = getRepoUrl();
 
 export default function HomeLanding() {
     const { language } = useLanguage();
@@ -109,7 +108,7 @@ export default function HomeLanding() {
                         <h1 id="home-title">
                             {l("Kostenlose Rechnungssoftware.", "Free invoicing software.")}
                             <br />
-                            <span>{l("Ohne Abo. Open Source.", "No subscription. Open source.")}</span>
+                            <span>{l("Ohne Abo. Open\u00a0Source.", "No subscription. Open\u00a0source.")}</span>
                         </h1>
                         <p className={s.heroText}>
                             {l(
@@ -539,7 +538,7 @@ export default function HomeLanding() {
                                     href: "/tools/girocode-generator",
                                     title: l("GiroCode für Rechnungen", "GiroCode QR generator"),
                                     text: l(
-                                        "Kostenlosen SEPA-QR-Code (EPC-QR) als PNG für Ihre Rechnung erstellen.",
+                                        "Kostenlosen SEPA-QR-Code (EPC-QR) als PNG für deine Rechnung erstellen.",
                                         "Generate a free SEPA EPC-QR code as PNG for your invoices.",
                                     ),
                                 },
@@ -563,8 +562,8 @@ export default function HomeLanding() {
                                     href: "/lexoffice-alternative",
                                     title: l("lexoffice Alternative ohne Abo", "lexoffice alternative without subscription"),
                                     text: l(
-                                        "Umzug aus Lexware Office in 2 Minuten – Open Source und kostenlos.",
-                                        "Switch from Lexware Office in 2 minutes — open source and free.",
+                                        "Kunden und Artikel aus Lexware Office per CSV übernehmen – kostenlos.",
+                                        "Bring clients and items over from Lexware Office via CSV, for free.",
                                     ),
                                 },
                                 {
@@ -572,7 +571,7 @@ export default function HomeLanding() {
                                     title: l("Rechnungsprogramm offline (Desktop)", "Offline invoicing software (Desktop)"),
                                     text: l(
                                         "Lokale Desktop-App für Windows & macOS ohne Cloud und ohne Abo.",
-                                        "100% local desktop app for Windows & macOS with no cloud and no subscription.",
+                                        "Local desktop app for Windows & macOS with no cloud and no subscription.",
                                     ),
                                 },
                                 {
@@ -593,7 +592,7 @@ export default function HomeLanding() {
                                 },
                                 {
                                     href: "/kleinunternehmer-rechnung",
-                                    title: l("Kleinunternehmer-Rechnung nach § 19 UStG", "Small-business invoice under § 19 UStG"),
+                                    title: l("Kleinunternehmer-Rechnung nach §\u00a019\u00a0UStG", "Small-business invoice under § 19 UStG"),
                                     text: l(
                                         "Pflichtangaben und korrekte Formulierung für Rechnungen ohne Umsatzsteuer.",
                                         "Required fields and correct wording for invoices without VAT.",
@@ -722,92 +721,7 @@ export default function HomeLanding() {
                 </section>
             </main>
 
-            <footer className={s.footer}>
-                <div className={s.container}>
-                    <div className={s.footerGrid}>
-                        <div className={s.footerBrand}>
-                            <Link prefetch={false} href="/" className={s.brand}>
-                                <Image src="/logo.png" width={30} height={30} alt="" />
-                                <span>
-                                    Rechly<span className={s.brandDot}>.</span>
-                                </span>
-                            </Link>
-                            <p>
-                                {l(
-                                    "Dein Geschäft, gut organisiert. Kostenlos und Open Source.",
-                                    "Your business, well organised. Free and open source.",
-                                )}
-                            </p>
-                            <a
-                                href={repoUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={s.textLink}
-                            >
-                                GitHub
-                                <ArrowRight size={15} aria-hidden="true" />
-                            </a>
-                        </div>
-                        <nav aria-label={l("Produkt", "Product")}>
-                            <h3>{l("Produkt", "Product")}</h3>
-                            <Link prefetch={false} href="#funktionen">
-                                {l("Funktionen", "Features")}
-                            </Link>
-                            <Link prefetch={false} href="#termine">
-                                {l("Terminbuchung", "Booking")}
-                            </Link>
-                            <Link prefetch={false} href="/desktop">
-                                Desktop
-                            </Link>
-                            <Link prefetch={false} href="/open-source">
-                                Open Source
-                            </Link>
-                        </nav>
-                        <nav aria-label={l("Ressourcen", "Resources")}>
-                            <h3>{l("Ressourcen", "Resources")}</h3>
-                            <Link prefetch={false} href="/tools">
-                                {l("Tools & Rechner", "Tools & calculators")}
-                            </Link>
-                            <Link prefetch={false} href="/vorlagen">
-                                {l("Vorlagen", "Templates")}
-                            </Link>
-                            <Link prefetch={false} href="/lexikon">
-                                {l("Lexikon", "Knowledge base")}
-                            </Link>
-                            <Link prefetch={false} href="/rechnung-schreiben">
-                                {l("Rechnung schreiben", "Invoicing guide")}
-                            </Link>
-                        </nav>
-                        <nav aria-label={l("Rechtliches", "Legal")}>
-                            <h3>{l("Rechtliches", "Legal")}</h3>
-                            <Link prefetch={false} href="/impressum">
-                                {l("Impressum", "Legal notice")}
-                            </Link>
-                            <Link prefetch={false} href="/datenschutz">
-                                {l("Datenschutz", "Privacy")}
-                            </Link>
-                            <Link prefetch={false} href="/vertrauen">
-                                {l("Vertrauen & Sicherheit", "Trust & security")}
-                            </Link>
-                            <Link prefetch={false} href="/agb">
-                                {l("Nutzungsbedingungen", "Terms")}
-                            </Link>
-                            <Link prefetch={false} href="/cookies">
-                                {l("Cookie-Einstellungen", "Cookie settings")}
-                            </Link>
-                        </nav>
-                    </div>
-                    <div className={s.footerBottom}>
-                        <span>© {new Date().getFullYear()} Rechly</span>
-                        <span>
-                            {l(
-                                "Für Selbstständige und kleine Unternehmen.",
-                                "For freelancers and small businesses.",
-                            )}
-                        </span>
-                    </div>
-                </div>
-            </footer>
+            <Footer />
         </div>
     );
 }

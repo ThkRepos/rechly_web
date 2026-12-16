@@ -291,7 +291,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "SEPA QR Code kostenlos",
             "QR-Code für Überweisung erstellen",
         ],
-        badge: "Beliebt",
+        badge: "EPC-QR",
         icon: "QrcodeOutlined",
         lastModified: "2026-12-04",
         guideSections: [
@@ -402,7 +402,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "Umsatzsteuer-Identifikationsnummer prüfen",
             "VIES VAT check",
         ],
-        badge: "Offizielle EU VIES",
+        badge: "Über EU-VIES",
         lastModified: "2026-12-04",
         icon: "SafetyCertificateOutlined",
         guideSections: [
@@ -473,7 +473,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "Vorsteuerkorrektur § 17 UStG",
             "Skontoabzug Formel",
         ],
-        badge: "Cashflow-Tipp",
+        badge: "Effektivzins",
         icon: "PercentageOutlined",
         lastModified: "2026-12-10",
         guideSections: [
@@ -539,7 +539,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "Mindesthonorar Selbstständige",
             "Kalkulation Stundensatz",
         ],
-        badge: "Sehr gefragt",
+        badge: "Inkl. Tagessatz",
         icon: "CalculatorOutlined",
         lastModified: "2026-12-10",
         guideSections: [
@@ -597,7 +597,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "Kleinunternehmer Rechnung Pflichtangaben",
             "Wachstumschancengesetz Kleinunternehmer",
         ],
-        badge: "Gesetzesreform",
+        badge: "Grenzen ab 2025",
         lastModified: "2026-11-28",
         icon: "ShopOutlined",
         guideSections: [
@@ -638,7 +638,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "Impressum Vorlage Website",
             "Impressumspflicht Deutschland",
         ],
-        badge: "Rechtsupdate 2025",
+        badge: "§ 5 DDG",
         icon: "FileProtectOutlined",
         guideSections: [
             {
@@ -995,7 +995,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "Kassenbuch Vorlage kostenlos",
             "GoBD Kassenbuch Excel PDF",
         ],
-        badge: "Steuer-Notfallhilfe",
+        badge: "Eigenbeleg",
         icon: "SolutionOutlined",
         guideSections: [
             {
@@ -1074,7 +1074,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "Schonfrist Finanzamt § 240 AO",
             "Dauerfristverlängerung UStDV",
         ],
-        badge: "Neu 2026",
+        badge: "Fristen 2026",
         icon: "CalendarOutlined",
         guideSections: [
             {
@@ -1131,7 +1131,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "Schonfrist Finanzamt § 240 AO",
             "Dauerfristverlängerung UStDV",
         ],
-        badge: "Neu 2027",
+        badge: "Fristen 2027",
         lastModified: "2026-11-28",
         icon: "CalendarOutlined",
         guideSections: [
@@ -1315,7 +1315,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "USt Zahllast berechnen Kz 83",
             "Betriebsausgaben EÜR",
         ],
-        badge: "ELSTER-kompatibel",
+        badge: "USt-VA-Kennziffern",
         icon: "AccountBookOutlined",
         guideSections: [
             {
@@ -1529,7 +1529,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "XRechnung kostenlos erstellen",
             "Rechnungsvorlage online ausfüllen",
         ],
-        badge: "Nr. 1 Generator",
+        badge: "PDF & XRechnung",
         icon: "FileTextOutlined",
         guideSections: [
             {
@@ -1693,7 +1693,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             "MwSt aus Brutto herausrechnen",
             "7 Prozent Mehrwertsteuer berechnen",
         ],
-        badge: "19% & 7% Live",
+        badge: "19 % & 7 %",
         icon: "PercentageOutlined",
         guideSections: [
             {

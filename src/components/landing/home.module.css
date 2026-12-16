@@ -808,13 +808,35 @@
     letter-spacing: -0.3px;
 }
 .stepList {
-    margin: 16px 0 6px;
-    padding-left: 20px;
+    margin: 18px 0 14px;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
     display: grid;
-    gap: 9px;
+    gap: 12px;
     font-size: 14.5px;
-    line-height: 1.6;
+    line-height: 1.55;
     color: #334155;
+}
+.stepList li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 12px;
+    align-items: start;
+}
+.stepList li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: #e8eefc;
+    color: var(--blue);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
 }
 .switchPoints {
     list-style: none;
@@ -909,56 +931,6 @@
 .cta .button {
     flex-shrink: 0;
 }
-.footer {
-    padding-top: 52px;
-    border-top: 1px solid var(--line);
-}
-.footerGrid {
-    display: grid;
-    grid-template-columns: 1.5fr 1fr 1fr 1fr;
-    gap: 44px;
-    padding-bottom: 40px;
-}
-.footerBrand p {
-    color: var(--muted);
-    font-size: 13px;
-    margin-top: 16px;
-    max-width: 240px;
-}
-.footerBrand .textLink {
-    margin-top: 8px;
-}
-.footer nav {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-}
-.footer h3 {
-    font-size: 13px;
-    font-weight: 700;
-    padding-block: 7px 12px;
-}
-.footer nav a {
-    color: var(--muted);
-    font-size: 13px;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-}
-.footer nav a:hover {
-    color: var(--blue);
-    text-decoration: underline;
-}
-.footerBottom {
-    border-top: 1px solid var(--line);
-    padding-block: 22px;
-    display: flex;
-    justify-content: space-between;
-    gap: 20px;
-    color: var(--muted);
-    font-size: 11px;
-}
-
 
 @media (max-width: 1000px) {
     .hero {
@@ -1000,9 +972,6 @@
     }
     .bookingGrid {
         gap: 48px;
-    }
-    .footerGrid {
-        gap: 25px;
     }
 }
 @media (max-width: 760px) {
@@ -1142,20 +1111,6 @@
     .cta h2 {
         font-size: 28px;
     }
-    .footerGrid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 26px;
-    }
-    .footerBrand {
-        grid-column: 1 / -1;
-    }
-    .footerBrand p {
-        max-width: none;
-    }
-    .footerBottom {
-        flex-direction: column;
-        gap: 4px;
-    }
 }
 @media (max-width: 450px) {
     .container{
@@ -1236,5 +1191,14 @@
     }
     :global(html):has(.root) {
         scroll-behavior: auto;
+    }
+}
+@media (max-width: 560px) {
+    .aiApps {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+    .root .chatgptApp > :last-child {
+        margin-left: auto;
     }
 }

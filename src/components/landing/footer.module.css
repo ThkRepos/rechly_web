@@ -12,7 +12,7 @@
 .inner { max-width: 1120px; margin-inline: auto; }
 .top {
     display: grid;
-    grid-template-columns: 1.5fr 1fr 1fr 1fr 1.1fr;
+    grid-template-columns: 1.45fr 1fr 1fr 1.2fr 1fr;
     gap: 36px;
     padding-bottom: 36px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -28,8 +28,8 @@
 }
 .footer .brand img { border-radius: 7px; }
 .dot { color: #7ea2f8; }
-.tagline { margin: 14px 0 0; font-size: 14px; line-height: 1.6; color: var(--muted); max-width: 280px; }
-.claim { margin: 10px 0 0; font-size: 14px; line-height: 1.6; color: #e8eef8; max-width: 300px; }
+.footer .tagline { margin: 14px 0 0; font-size: 14px; line-height: 1.6; color: var(--muted); max-width: 280px; }
+.footer .claim { margin: 10px 0 0; font-size: 14px; line-height: 1.6; color: #e8eef8; max-width: 300px; }
 .footer .cta {
     display: inline-flex;
     margin-top: 18px;
@@ -52,8 +52,10 @@
 }
 .footer .col a { font-size: 14px; color: #c9d6ea; }
 .footer .col a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
-.contactHint { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+.footer .contact { display: flex; flex-direction: column; gap: 8px; margin-top: 26px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.1); max-width: 300px; }
+.footer .contactHint { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
 .footer .mail { font-weight: 600; color: #fff; }
+.footer .github svg { width: 16px; height: 16px; }
 .footer .github { display: inline-flex; align-items: center; gap: 7px; font-weight: 550; color: #c9d6ea; }
 .footer .github:hover { color: #fff; }
 .bottom {
@@ -72,5 +74,6 @@
     .brandCol { grid-column: 1 / -1; }
 }
 @media (max-width: 520px) {
-    .top { grid-template-columns: 1fr; }
+    .top { gap: 30px 20px; }
+    .footer .contact { max-width: none; }
 }

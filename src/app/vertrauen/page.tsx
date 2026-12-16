@@ -240,7 +240,7 @@ export default function VertrauenPage() {
 
     return (
         <div style={{ minHeight: "100vh", background: "#fff" }}>
-            <Navbar showAuth={false} />
+            <Navbar />
 
             <main style={{ paddingTop: 100, paddingBottom: 60, paddingLeft: 24, paddingRight: 24, maxWidth: 760, margin: "0 auto" }}>
                 <Card className="legal-prose" style={{ borderRadius: 10 }}>

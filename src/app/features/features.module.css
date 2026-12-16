@@ -8,7 +8,7 @@
     min-height: 100vh;
 }
 .root * { box-sizing: border-box; }
-.root h1, .root h2, .root h3, .root p { margin: 0; }
+:where(.root) :where(h1, h2, h3, p) { margin: 0; }
 .root a { text-decoration: none; color: inherit; }
 .hero {
     width: min(880px, calc(100% - 48px));
@@ -71,6 +71,7 @@
 }
 .buttonSecondary:hover { background: #f6f8fc; }
 .note { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+.guideRow { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }
 .section, .compareSection {
     width: min(1180px, calc(100% - 48px));
     margin-inline: auto;

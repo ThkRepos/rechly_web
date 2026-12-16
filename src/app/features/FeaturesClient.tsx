@@ -21,6 +21,7 @@ import {
 import { useLanguage } from "@/contexts/LanguageContext";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
+import GuideLinks from "@/components/landing/GuideLinks";
 import s from "./features.module.css";
 
 type Row = { label: [string, string]; rechly: boolean | string; lex: boolean | string; sev: boolean | string };
@@ -96,7 +97,7 @@ export default function FeaturesClient() {
             <main>
                 <section className={s.hero}>
                     <p className={s.kicker}>{l("Funktionen", "Features")}</p>
-                    <h1>{l("Alles für deine Rechnungen. Kostenlos und Open Source.", "Everything for your invoices. Free and open source.")}</h1>
+                    <h1>{l("Alles für deine Rechnungen. Kostenlos und Open\u00a0Source.", "Everything for your invoices. Free and open\u00a0source.")}</h1>
                     <p className={s.heroText}>
                         {l(
                             "Andere Anbieter verteilen diese Funktionen auf teure Tarife. Rechly gibt sie dir komplett — kostenlos und mit offenem Quellcode.",
@@ -132,12 +133,17 @@ export default function FeaturesClient() {
                     </section>
                 ))}
 
-                <nav aria-label={l("Ratgeber", "Guides")} style={{ display: "flex", flexWrap: "wrap", gap: 12, margin: "24px 0" }}>
-                    <Link href="/kostenlose-rechnungssoftware">{l("Kostenlose Rechnungssoftware: Open Source und ohne Abo", "Free invoicing software: open source")}</Link>
-                    <Link href="/kleinunternehmer-rechnung">{l("Kleinunternehmer-Rechnung nach § 19 UStG", "Small-business invoice under § 19 UStG")}</Link>
-                    <Link href="/rechnungssoftware-fuer-freelancer">{l("Rechnungssoftware für Freelancer", "Invoicing software for freelancers")}</Link>
-                    <Link href="/rechnung-fuer-kleinunternehmer-erstellen">{l("Rechnung für Kleinunternehmer erstellen", "Create a small-business invoice")}</Link>
-                </nav>
+                <div className={s.guideRow}>
+                    <GuideLinks
+                        title={l("Weiterlesen", "Further reading")}
+                        links={[
+                            { href: "/kostenlose-rechnungssoftware", label: l("Kostenlose Rechnungssoftware: Open Source und ohne Abo", "Free invoicing software: open source") },
+                            { href: "/kleinunternehmer-rechnung", label: l("Kleinunternehmer-Rechnung nach §\u00a019\u00a0UStG", "Small-business invoice under § 19 UStG") },
+                            { href: "/rechnungssoftware-fuer-freelancer", label: l("Rechnungssoftware für Freelancer", "Invoicing software for freelancers") },
+                            { href: "/rechnung-fuer-kleinunternehmer-erstellen", label: l("Rechnung für Kleinunternehmer erstellen", "Create a small-business invoice") },
+                        ]}
+                    />
+                </div>
 
                 <section className={s.compareSection} aria-labelledby="compare-title">
                     <div className={s.sectionHead}>

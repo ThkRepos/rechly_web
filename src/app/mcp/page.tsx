@@ -7,7 +7,7 @@ const siteUrl = getSiteUrl();
 const path = "/mcp";
 const title = "Rechly MCP: Rechnungen per ChatGPT, Claude, Grok & Gemini steuern";
 const description =
-    "Verbinde Rechly per MCP mit ChatGPT, Claude, Grok oder Gemini: offene Rechnungen abfragen, Entwürfe erstellen, Ausgaben erfassen, Status bestätigt ändern und ZUGFeRD-PDFs abrufen – sicher per OAuth.";
+    "Verbinde Rechly per MCP mit ChatGPT, Claude, Grok oder Gemini: offene Rechnungen abfragen, Entwürfe erstellen, Ausgaben erfassen und ZUGFeRD-PDFs abrufen – per OAuth.";
 
 export const metadata = createPageMetadata({
     title,
