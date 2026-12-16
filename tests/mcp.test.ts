@@ -491,6 +491,15 @@ describe("documentation and footer regressions", () => {
         assert.ok(HELP_GUIDES.some((entry) => entry.related.includes("ki-assistenten-verbinden")));
     });
 
+    it("links the YouTube channel from the footer and the organization data", async () => {
+        const { YOUTUBE_CHANNEL_URL } = await import("../src/lib/env");
+        assert.equal(YOUTUBE_CHANNEL_URL, "https://www.youtube.com/@rechly_de");
+        const footer = readFileSync("src/components/landing/Footer.tsx", "utf8");
+        assert.match(footer, /href=\{YOUTUBE_CHANNEL_URL\} target="_blank" rel="noopener noreferrer"/);
+        const jsonLd = readFileSync("src/components/seo/GlobalJsonLd.tsx", "utf8");
+        assert.match(jsonLd, /sameAs: \[[^\]]*YOUTUBE_CHANNEL_URL/);
+    });
+
     it("keeps help link colors inside content and hardens footer link colors", () => {
         const helpCss = readFileSync("src/app/hilfe/help.module.css", "utf8");
         assert.doesNotMatch(helpCss, /^\.root a \{/m);

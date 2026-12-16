@@ -1,10 +1,10 @@
 "use client";
 
-import { Code2 } from "lucide-react";
+import { CirclePlay, Code2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { getRepoUrl } from "@/lib/env";
+import { getRepoUrl, YOUTUBE_CHANNEL_URL } from "@/lib/env";
 import s from "./footer.module.css";
 
 const repoUrl = getRepoUrl();
@@ -86,6 +86,10 @@ export default function Footer() {
                             </a>
                             <a href={repoUrl} target="_blank" rel="noopener noreferrer" className={s.github}>
                                 <Code2 aria-hidden="true" /> {l("Quellcode auf GitHub", "Source code on GitHub")}
+                                <span className={s.srOnly}>{l(" (neuer Tab)", " (new tab)")}</span>
+                            </a>
+                            <a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className={s.github}>
+                                <CirclePlay aria-hidden="true" /> {l("Videos auf YouTube", "Videos on YouTube (German)")}
                                 <span className={s.srOnly}>{l(" (neuer Tab)", " (new tab)")}</span>
                             </a>
                         </div>

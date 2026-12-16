@@ -7,6 +7,7 @@
 Rechly is an open-source invoicing app for freelancers and small businesses. In addition to the Next.js web application, Rechly is available as a standalone offline desktop application: **[Rechly Desktop](https://github.com/myaxyo/rechly_desktop)**.
 
 - Website: [rechly.de](https://rechly.de)
+- Videos: [Rechly on YouTube](https://www.youtube.com/@rechly_de) (German)
 - [Free online tools and calculators](https://rechly.de/tools) (invoice generator, XRechnung/ZUGFeRD viewer, GiroCode, per-diem calculator)
 - [Invoice templates by trade](https://rechly.de/vorlagen)
 - [Desktop download for Windows and macOS](https://rechly.de/desktop)
