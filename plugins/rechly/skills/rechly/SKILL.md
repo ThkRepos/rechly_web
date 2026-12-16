@@ -41,6 +41,11 @@ Typical workflows:
   `overdue: true` lists only invoices past their due date; `client_id`
   and `from`/`to` narrow it down. Use
   `get_invoice` for the line items of one invoice.
+- **Find an invoice:** `list_invoices` with `query` (part of the number
+  like "0042", or of the client name) instead of paging through all
+  invoices. Results come in pages: follow `next_offset` while `has_more`.
+  When a number is not found, the error names the closest and the
+  highest existing numbers; ask the user which one they meant.
 - **New invoice (Rechnung schreiben):** find the client with
   `list_clients` (search), or create it with `create_client` if missing —
   ask for street, postal code, and city if not provided. Check
@@ -60,7 +65,9 @@ Typical workflows:
   `convert_offer_to_invoice` turns it into a draft invoice.
 - **Cancel or correct a sent invoice (Storno):** sent and paid invoices
   are locked. `create_credit_note` creates a draft credit note that
-  reverses it (or `type: correction` for a corrected copy). Say what you
+  reverses it (or `type: correction` for a corrected copy). For a
+  partial credit note (Teilgutschrift) pass `lines` with the line
+  numbers from `get_invoice` and, if needed, a smaller quantity. Say what you
   will create first; drafts are changed with `update_invoice_draft`.
 - **Payment reminder (Mahnung):** for an overdue sent invoice,
   `create_payment_reminder` records the next level (Zahlungserinnerung,

@@ -225,6 +225,9 @@ class DesktopDatabases {
             if (position < 0) throw new Error("Unknown document cursor");
             documents = documents.slice(position + 1);
         }
+        const offset = parsedQueries.find((query) => query.method === "offset")
+            ?.values?.[0];
+        if (typeof offset === "number" && offset > 0) documents = documents.slice(offset);
         const limit = parsedQueries.find((query) => query.method === "limit")
             ?.values?.[0];
         if (typeof limit === "number") documents = documents.slice(0, limit);

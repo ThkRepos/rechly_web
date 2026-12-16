@@ -79,7 +79,8 @@ shown once at creation.
 
 ## Tools
 
-Read tools (scope `read`): `whoami`, `list_invoices`, `get_invoice`,
+Read tools (scope `read`): `whoami`, `list_invoices` (search with `query`,
+paged with `offset`/`next_offset`), `get_invoice`,
 `list_clients`, `list_products`, `list_offers`, `list_expenses`,
 `get_stats`, `get_invoice_pdf` (returns an expiring signed download link —
 15 minutes — plus the PDF file itself for typical sizes, generated on the
@@ -88,7 +89,8 @@ server; never the long-lived customer share link).
 Write tools (scope `write`): `create_client`, `update_client`, `create_product`,
 `create_offer` (draft quote, number AN-YYYYMM-NNN), `convert_offer_to_invoice`
 (draft invoice, once per offer), `create_credit_note` (draft GS-/KR- document
-for a sent or paid invoice), `create_payment_reminder` (next dunning level for
+for a sent or paid invoice; `lines` for a partial credit note, never more than
+the invoice total in all), `create_payment_reminder` (next dunning level for
 a sent invoice; not for guests), `save_account` (guests only),
 `create_invoice` (always a draft; the sequential number is allocated exactly
 as in the web UI), `create_expense`, and `set_invoice_status`

@@ -9,7 +9,8 @@ import {
     getStats,
     listClients,
     listExpenses,
-    listInvoices,
+    invoiceNotFoundMessage,
+    listInvoicesPage,
     listOffers,
     listProducts,
     findInvoiceDoc,
@@ -162,19 +163,21 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
 
     server.registerTool("list_invoices", {
         title: "List invoices",
-        description: "Lists the user's invoices (Rechnungen), newest first. Optionally filter by status: draft, sent, paid, cancelled — sent means open/unpaid (offene Rechnungen); overdue=true lists sent invoices past their due date (überfällig); client_id from list_clients; from/to (YYYY-MM-DD, inclusive) filter by issue date.",
+        description: "Lists the user's invoices (Rechnungen), newest first, one page at a time. query finds invoices by part of the number (\"0042\", \"RE-2026-42\") or of the client name — use it instead of paging through everything. Filters: status draft, sent, paid, cancelled — sent means open/unpaid (offene Rechnungen); overdue=true lists sent invoices past their due date (überfällig); client_id from list_clients; from/to (YYYY-MM-DD, inclusive) filter by issue date. The result has total, has_more and next_offset: pass next_offset as offset for the next page. Dates are YYYY-MM-DD; due_date is null when the invoice has none.",
         inputSchema: {
+            query: z.string().max(100).optional().describe("Part of the invoice number or client name"),
             status: z.enum(["draft", "sent", "paid", "cancelled"]).optional(),
             client_id: z.string().max(64).optional(),
             overdue: z.boolean().optional(),
             from: DATE.optional(),
             to: DATE.optional(),
             limit: z.number().int().min(1).max(100).optional(),
+            offset: z.number().int().min(0).max(100_000).optional(),
         },
         annotations: READ_ONLY,
-    }, async (args, extra) => asText(await listInvoices(databases, identityFrom(extra).userId, {
-        status: args.status, limit: args.limit, clientId: args.client_id, overdue: args.overdue,
-        from: args.from, to: args.to, today: berlinIsoDate(),
+    }, async (args, extra) => asText(await listInvoicesPage(databases, identityFrom(extra).userId, {
+        status: args.status, limit: args.limit, offset: args.offset, query: args.query, clientId: args.client_id,
+        overdue: args.overdue, from: args.from, to: args.to, today: berlinIsoDate(),
     })));
 
     server.registerTool("get_invoice", {
@@ -185,7 +188,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
         annotations: READ_ONLY,
     }, async (args, extra) => {
         const invoice = await getInvoice(databases, identityFrom(extra).userId, args.invoice_id);
-        if (!invoice) return asError(INVOICE_NOT_FOUND);
+        if (!invoice) return asError(await invoiceNotFoundMessage(databases, identityFrom(extra).userId, args.invoice_id));
         return asText({ ...invoice, url: options.issuer ? `${options.issuer}/dashboard/invoices/${invoice.id}` : null });
     });
 
@@ -236,7 +239,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
         const identity = identityFrom(extra);
         try {
             const found = await findInvoiceDoc(databases, identity.userId, args.invoice_id);
-            if (!found) throw new InvoicePdfError("Not found", 404);
+            if (!found) return asError(await invoiceNotFoundMessage(databases, identity.userId, args.invoice_id));
             const invoiceId = found.$id;
             const { buffer, invoiceNumber } = await generateInvoicePdf(databases, identity.userId, invoiceId);
             await logToolCall(databases, {
@@ -463,7 +466,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
         title: "Set invoice status",
         description: "Changes an invoice status (draft→sent/paid/cancelled, sent→paid/cancelled; paid and cancelled are final). ALWAYS call first WITHOUT confirm to preview, show the user the invoice number and amount, and only call again with confirm=true after explicit agreement.",
         inputSchema: {
-            invoice_id: z.string().min(1).max(64),
+            invoice_id: z.string().min(1).max(64).describe("Invoice id from list_invoices, or the invoice number"),
             status: z.enum(["sent", "paid", "cancelled"]),
             confirm: z.boolean().optional(),
         },
@@ -573,10 +576,14 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
     server.registerTool("create_credit_note", {
         _meta: INVOICE_CARD_META,
         title: "Cancel invoice with credit note (Storno)",
-        description: "For a sent or paid invoice that must be cancelled or corrected (Storno, Gutschrift, Rechnungskorrektur): type credit_note creates a draft credit note (GS-…) that reverses all lines; type correction creates a draft correction invoice (KR-…) as a copy to adjust. The original stays unchanged (GoBD). Drafts are not corrected this way: change them with update_invoice_draft. Tell the user what you will create first.",
+        description: "For a sent or paid invoice that must be cancelled or corrected (Storno, Gutschrift, Teilgutschrift, Rechnungskorrektur): type credit_note creates a draft credit note (GS-…) that reverses all lines, or with lines only the chosen lines (line number from get_invoice, optional smaller quantity) for a partial credit note; type correction creates a draft correction invoice (KR-…) as a copy to adjust. Credit notes together can never exceed the invoice total. The original stays unchanged (GoBD). Drafts are not corrected this way: change them with update_invoice_draft. Tell the user what you will create first.",
         inputSchema: {
             invoice_id: z.string().min(1).max(64).describe("Invoice id from list_invoices, or the invoice number"),
             type: z.enum(["credit_note", "correction"]).optional(),
+            lines: z.array(z.object({
+                line: z.number().int().min(1).describe("Line number from get_invoice"),
+                quantity: z.number().positive().max(1_000_000).optional().describe("Quantity to credit; default the whole line"),
+            })).min(1).max(100).optional().describe("Partial credit note: only these lines"),
         },
         annotations: WRITE,
     }, async (args, extra) => {
@@ -584,14 +591,16 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
         requireWrite(identity);
         return runWrite("create_credit_note", identity, async () => {
             const invoice = await findInvoiceDoc(databases, identity.userId, args.invoice_id);
-            if (!invoice) throw new McpWriteError(INVOICE_NOT_FOUND);
+            if (!invoice) throw new McpWriteError(await invoiceNotFoundMessage(databases, identity.userId, args.invoice_id));
             if (invoice.status !== "sent" && invoice.status !== "paid") {
                 throw new McpWriteError("Nur versendete oder bezahlte Rechnungen werden storniert oder korrigiert. Einen Entwurf mit update_invoice_draft ändern oder mit set_invoice_status stornieren.");
             }
             await quota(identity, "invoices");
             const type = args.type ?? "credit_note";
             try {
-                const created = await createCorrectionRecord(databases, identity.userId, invoice.$id, type);
+                const created = await createCorrectionRecord(databases, identity.userId, invoice.$id, type, {
+                    lines: args.lines, preventOverCredit: true,
+                });
                 return { ...created, id: created.invoiceId, type, status: "draft", corrects_invoice_number: invoice.invoiceNumber ?? null };
             } catch (error) {
                 if (error instanceof CorrectionError) throw new McpWriteError(error.message);
@@ -615,7 +624,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
         if (identity.isGuest) return asError(GUEST_OUTWARD_MESSAGE);
         return runWrite("create_payment_reminder", identity, async () => {
             const invoice = await findInvoiceDoc(databases, identity.userId, args.invoice_id);
-            if (!invoice) throw new McpWriteError(INVOICE_NOT_FOUND);
+            if (!invoice) throw new McpWriteError(await invoiceNotFoundMessage(databases, identity.userId, args.invoice_id));
             if (invoice.status !== "sent") throw new McpWriteError("Mahnungen gibt es nur für versendete, offene Rechnungen (status sent).");
             try {
                 const notice = await createDunningNotice(databases, identity.userId, invoice.$id, { fee: args.fee, notes: args.notes });

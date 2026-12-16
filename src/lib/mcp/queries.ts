@@ -53,39 +53,141 @@ async function clientNames(db: McpQueryDatabase, userId: string): Promise<Map<st
     return new Map(res.documents.map((c) => [c.$id, String((c as Doc).name ?? "")]));
 }
 
-export async function listInvoices(
-    db: McpQueryDatabase,
-    userId: string,
-    opts: { status?: string; limit?: number; clientId?: string; overdue?: boolean; today?: string } & PeriodOptions = {},
-) {
-    const queries = [
-        Query.equal("userId", userId),
-        ...periodQueries("issueDate", opts),
-        Query.orderDesc("$createdAt"),
-        Query.limit(clampLimit(opts.limit, 20, opts.maxLimit)),
-    ];
-    if (opts.status) queries.push(Query.equal("status", opts.status));
-    if (opts.clientId) queries.push(Query.equal("clientId", opts.clientId));
+/** Plain calendar date (YYYY-MM-DD) from a stored date or timestamp; null when unset. */
+export function isoDay(value: unknown): string | null {
+    if (typeof value !== "string") return null;
+    const match = /^\d{4}-\d{2}-\d{2}/.exec(value.trim());
+    return match ? match[0] : null;
+}
+
+const compact = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+const trailingNumber = (value: string) => {
+    const match = /(\d+)\D*$/.exec(value);
+    return match ? Number(match[1]) : null;
+};
+
+/**
+ * Free-text match for list_invoices: part of the invoice number ("0042",
+ * "re-2026-42", "42") or part of the client name, case-insensitive.
+ */
+export function matchesInvoiceQuery(invoiceNumber: string, clientName: string, query: string): boolean {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    if (clientName.toLowerCase().includes(q)) return true;
+    const number = compact(invoiceNumber);
+    const cq = compact(q);
+    if (cq && number.includes(cq)) return true;
+    if (/^\d+$/.test(cq)) return trailingNumber(invoiceNumber) === Number(cq);
+    // "re-2026-42" vs "RE-2026-0042": same letters/year prefix and same sequence number.
+    const n = trailingNumber(q);
+    if (n === null) return false;
+    const prefix = (s: string) => compact(s.replace(/\d+\D*$/, ""));
+    return trailingNumber(invoiceNumber) === n && prefix(invoiceNumber) === prefix(q);
+}
+
+type InvoiceListOptions = {
+    status?: string;
+    limit?: number;
+    offset?: number;
+    clientId?: string;
+    overdue?: boolean;
+    today?: string;
+    /** Part of the invoice number or the client name. */
+    query?: string;
+} & PeriodOptions;
+
+/** Invoices newest first, one page at a time, with the total number of matches. */
+export async function listInvoicesPage(db: McpQueryDatabase, userId: string, opts: InvoiceListOptions = {}) {
+    const limit = clampLimit(opts.limit, 20, opts.maxLimit);
+    const offset = Math.max(0, Math.floor(opts.offset ?? 0) || 0);
+    const search = opts.query?.trim() ?? "";
+    const filters = [Query.equal("userId", userId), ...periodQueries("issueDate", opts)];
+    if (opts.status) filters.push(Query.equal("status", opts.status));
+    if (opts.clientId) filters.push(Query.equal("clientId", opts.clientId));
     // Overdue: sent (open) and the due date has passed.
     if (opts.overdue) {
-        if (!opts.status) queries.push(Query.equal("status", "sent"));
-        queries.push(Query.lessThan("dueDate", opts.today ?? new Date().toISOString().slice(0, 10)));
+        if (!opts.status) filters.push(Query.equal("status", "sent"));
+        filters.push(Query.lessThan("dueDate", opts.today ?? new Date().toISOString().slice(0, 10)));
     }
-    const [res, names] = await Promise.all([
-        db.listDocuments(DATABASE_ID, COLLECTIONS.INVOICES, queries),
-        clientNames(db, userId),
-    ]);
-    return (res.documents as Doc[]).map((doc) => ({
+    const names = await clientNames(db, userId);
+    let docs: Doc[];
+    let total: number;
+    if (search) {
+        // Number and client name are matched here, not in the database, so
+        // "0042" finds "RE-2026-0042" and "bäckerei" finds the client.
+        const res = await db.listDocuments(DATABASE_ID, COLLECTIONS.INVOICES, [
+            ...filters, Query.orderDesc("$createdAt"), Query.limit(5000),
+        ]);
+        const matches = (res.documents as Doc[]).filter((doc) =>
+            matchesInvoiceQuery(String(doc.invoiceNumber ?? ""), names.get(String(doc.clientId)) ?? "", search));
+        total = matches.length;
+        docs = matches.slice(offset, offset + limit);
+    } else {
+        const res = await db.listDocuments(DATABASE_ID, COLLECTIONS.INVOICES, [
+            ...filters, Query.orderDesc("$createdAt"), Query.limit(limit), ...(offset ? [Query.offset(offset)] : []),
+        ]);
+        total = res.total;
+        docs = res.documents as Doc[];
+    }
+    const invoices = docs.map((doc) => ({
         id: doc.$id,
         invoice_number: doc.invoiceNumber,
         status: doc.status || "draft",
         client: names.get(String(doc.clientId)) ?? null,
         client_id: doc.clientId,
-        issue_date: doc.issueDate,
-        due_date: doc.dueDate ?? null,
+        issue_date: isoDay(doc.issueDate),
+        due_date: isoDay(doc.dueDate),
         total_gross: doc.totalGross ?? 0,
         total_vat: doc.totalVat ?? 0,
     }));
+    const nextOffset = offset + invoices.length;
+    return {
+        invoices,
+        total,
+        offset,
+        limit,
+        has_more: nextOffset < total,
+        next_offset: nextOffset < total ? nextOffset : null,
+    };
+}
+
+/** One page of invoices without the paging info (adviser view). */
+export async function listInvoices(db: McpQueryDatabase, userId: string, opts: InvoiceListOptions = {}) {
+    return (await listInvoicesPage(db, userId, opts)).invoices;
+}
+
+/**
+ * Helpful "not found" text: the closest existing invoice numbers and the
+ * highest number with the same prefix, so the assistant can ask the user
+ * instead of listing everything.
+ */
+export async function invoiceNotFoundMessage(db: McpQueryDatabase, userId: string, ref: string): Promise<string> {
+    const res = await db.listDocuments(DATABASE_ID, COLLECTIONS.INVOICES, [
+        Query.equal("userId", userId),
+        Query.limit(5000),
+    ]);
+    const numbers = (res.documents as Doc[]).map((doc) => String(doc.invoiceNumber ?? "")).filter(Boolean);
+    const shown = ref.trim().slice(0, 64);
+    const base = `Rechnung nicht gefunden (invoice not found): „${shown}“.`;
+    if (numbers.length === 0) return `${base} Es gibt noch keine Rechnungen in diesem Konto.`;
+    const wanted = trailingNumber(shown);
+    const letters = (s: string) => (/^[A-Za-z]+/.exec(s)?.[0] ?? "").toUpperCase();
+    const prefix = letters(shown) || "RE";
+    const samePrefix = numbers.filter((n) => letters(n) === prefix);
+    const pool = samePrefix.length > 0 ? samePrefix : numbers;
+    const nearest = wanted === null
+        ? pool.filter((n) => compact(n).includes(compact(shown))).slice(0, 5)
+        : [...pool]
+            .map((n) => ({ n, d: Math.abs((trailingNumber(n) ?? Number.MAX_SAFE_INTEGER) - wanted) }))
+            .sort((a, b) => a.d - b.d || b.n.localeCompare(a.n))
+            .slice(0, 5)
+            .map((x) => x.n);
+    const highest = [...pool].sort((a, b) => b.localeCompare(a, "de", { numeric: true }))[0];
+    const parts = [base];
+    if (nearest.length > 0) parts.push(`Ähnliche Nummern: ${nearest.join(", ")}.`);
+    parts.push(`Höchste Nummer: ${highest} (${numbers.length} Rechnungen insgesamt).`);
+    parts.push("Mit list_invoices und query lässt sich nach Nummer oder Kunde suchen.");
+    return parts.join(" ");
 }
 
 /**
@@ -150,8 +252,8 @@ export async function getInvoice(db: McpQueryDatabase, userId: string, invoiceRe
         status: doc.status || "draft",
         client: names.get(String(doc.clientId)) ?? null,
         client_id: doc.clientId,
-        issue_date: doc.issueDate,
-        due_date: doc.dueDate ?? null,
+        issue_date: isoDay(doc.issueDate),
+        due_date: isoDay(doc.dueDate),
         subtotal: doc.subtotal ?? 0,
         total_vat: doc.totalVat ?? 0,
         total_gross: doc.totalGross ?? 0,
@@ -226,8 +328,8 @@ export async function listOffers(db: McpQueryDatabase, userId: string, opts: { l
         offer_number: doc.offerNumber,
         status: doc.status ?? null,
         client: names.get(String(doc.clientId)) ?? null,
-        issue_date: doc.issueDate ?? null,
-        valid_until: doc.validUntil ?? null,
+        issue_date: isoDay(doc.issueDate),
+        valid_until: isoDay(doc.validUntil),
         total_gross: doc.totalGross ?? 0,
     }));
 }
@@ -241,7 +343,7 @@ export async function listExpenses(db: McpQueryDatabase, userId: string, opts: {
     ]);
     return (res.documents as Doc[]).map((doc) => ({
         id: doc.$id,
-        date: doc.date ?? null,
+        date: isoDay(doc.date),
         vendor: doc.vendorName ?? null,
         description: doc.description ?? null,
         amount_gross: doc.amountGross ?? 0,

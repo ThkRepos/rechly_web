@@ -183,9 +183,12 @@ describe("server helpers turn malformed ids away before the backend", () => {
             const looked = lookup.calls.filter((call) => call.method === "getDocument").map((call) => call.args[2]);
             assert.deepEqual(looked, /^[A-Za-z0-9]{1,36}$/.test(bad.trim()) ? [bad.trim()] : [], JSON.stringify(bad));
 
-            const write = recorder();
+            // Status changes also take the invoice number, so the value is looked up
+            // the same way: as an id only when well-formed, never written.
+            const write = recorder({ listDocuments: () => ({ documents: [] }) });
             await assert.rejects(setInvoiceStatus(write.backend, "user-a", bad, "sent", true), McpWriteError);
-            assert.equal(write.calls.length, 0, JSON.stringify(bad));
+            assert.deepEqual(write.calls.filter((call) => call.method === "getDocument").map((call) => call.args[2]), looked, JSON.stringify(bad));
+            assert.ok(!write.calls.some((call) => call.method === "updateDocument"), JSON.stringify(bad));
         }
         // An invoice number is not an id, but is still found by its number.
         const byNumber = recorder({ listDocuments: () => ({ documents: [{ $id: "inv-1", userId: "user-a" }] }) });

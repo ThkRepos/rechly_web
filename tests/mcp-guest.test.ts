@@ -98,8 +98,8 @@ describe("MCP guest trial", () => {
     });
 
     it("blocks marking a guest invoice as sent, allows paid", async () => {
-        const list = json(await callTool("list_invoices", { status: "draft" }, "guest-a", true)) as Array<{ id: string }>;
-        const id = list[0].id;
+        const list = json(await callTool("list_invoices", { status: "draft" }, "guest-a", true)) as { invoices: Array<{ id: string }> };
+        const id = list.invoices[0].id;
         const sent = await callTool("set_invoice_status", { invoice_id: id, status: "sent", confirm: true }, "guest-a", true);
         assert.equal(sent.isError, true);
         assert.match(sent.content[0]?.text ?? "", /Testkonto/);

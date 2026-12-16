@@ -14,6 +14,16 @@ export class CorrectionError extends Error {
 
 export type CorrectionType = "credit_note" | "correction";
 
+export interface CorrectionOptions {
+    /**
+     * Partial credit note (Teilgutschrift): only these lines (1-based, in
+     * invoice order), each optionally with a smaller quantity. Credit notes only.
+     */
+    lines?: Array<{ line: number; quantity?: number }>;
+    /** Refuse when this and earlier credit notes would credit more than the invoice total. */
+    preventOverCredit?: boolean;
+}
+
 /**
  * Creates a draft credit note (all quantities negated) or a correction
  * copy of the invoice, numbered GS-/KR-YYYY-NNNN, linked to the original.
@@ -23,7 +33,8 @@ export async function createCorrectionRecord(
     userId: string,
     invoiceId: string,
     type: CorrectionType,
-): Promise<{ invoiceId: string; invoiceNumber: string; subtotal: number; totalVat: number; totalGross: number }> {
+    options: CorrectionOptions = {},
+): Promise<{ invoiceId: string; invoiceNumber: string; subtotal: number; totalVat: number; totalGross: number; partial: boolean }> {
     // Load original invoice
     const original = await databases.getDocument(
         DATABASE_ID,
@@ -37,6 +48,29 @@ export async function createCorrectionRecord(
         COLLECTIONS.INVOICE_ITEMS,
         [Query.equal("invoiceId", invoiceId), Query.limit(200)],
     );
+
+    const selection = options.lines && options.lines.length > 0 ? options.lines : null;
+    if (selection && type !== "credit_note") {
+        throw new CorrectionError("Einzelne Positionen gibt es nur bei Gutschriften (type credit_note).");
+    }
+    // Source lines: all, or the chosen ones with the chosen quantity.
+    const sourceItems: typeof itemsRes.documents = selection
+        ? selection.map((pick) => {
+            const item = itemsRes.documents[pick.line - 1];
+            if (!Number.isInteger(pick.line) || !item) {
+                throw new CorrectionError(`Position ${pick.line} gibt es auf der Rechnung nicht (1 bis ${itemsRes.documents.length}).`);
+            }
+            const available = Math.abs(Number(item.quantity));
+            const quantity = pick.quantity ?? available;
+            if (!(quantity > 0) || quantity > available + 1e-9) {
+                throw new CorrectionError(`Menge für Position ${pick.line} muss größer als 0 und höchstens ${available} sein.`);
+            }
+            return { ...item, quantity: Math.sign(Number(item.quantity) || 1) * quantity } as typeof item;
+        })
+        : itemsRes.documents;
+    if (selection && new Set(selection.map((pick) => pick.line)).size !== selection.length) {
+        throw new CorrectionError("Jede Position nur einmal angeben.");
+    }
 
     const prefix = type === "credit_note" ? "GS" : "KR";
     const newNumber = await nextPrefixedNumber(databases, userId, prefix, berlinIsoDate());
@@ -60,7 +94,7 @@ export async function createCorrectionRecord(
     let totalVat = 0;
     let totalGross = 0;
 
-    const clonedItems = itemsRes.documents.map((item) => {
+    const clonedItems = sourceItems.map((item) => {
         const qty = item.quantity * quantityMultiplier;
         const taxRate = item.taxRatePercent ?? 19;
         const calc = calculateLineItemTotals(qty, item.price, taxRate, item.discountPercent ?? 0, priceMode);
@@ -84,6 +118,25 @@ export async function createCorrectionRecord(
     subtotal = roundCurrency(subtotal);
     totalVat = roundCurrency(totalVat);
     totalGross = roundCurrency(totalGross);
+
+    if (type === "credit_note" && options.preventOverCredit) {
+        const earlier = await databases.listDocuments(DATABASE_ID, COLLECTIONS.INVOICES, [
+            Query.equal("userId", userId),
+            Query.equal("correctsInvoiceId", invoiceId),
+            Query.limit(500),
+        ]);
+        const credited = earlier.documents
+            .filter((doc) => doc.correctionType === "credit_note" && doc.status !== "cancelled")
+            .reduce((sum, doc) => sum + Math.abs(Number(doc.totalGross ?? 0)), 0);
+        const invoiceGross = Math.abs(Number(original.totalGross ?? 0));
+        if (credited + Math.abs(totalGross) > invoiceGross + 0.005) {
+            const left = roundCurrency(Math.max(0, invoiceGross - credited));
+            throw new CorrectionError(
+                `Diese Gutschrift würde mehr gutschreiben als die Rechnung beträgt. Bereits gutgeschrieben: ${roundCurrency(credited).toFixed(2)} €, offen für Gutschriften: ${left.toFixed(2)} €.`,
+                409,
+            );
+        }
+    }
 
     await databases.createDocument(
         DATABASE_ID,
@@ -124,5 +177,5 @@ export async function createCorrectionRecord(
         );
     }
 
-    return { invoiceId: newId, invoiceNumber: newNumber, subtotal, totalVat, totalGross };
+    return { invoiceId: newId, invoiceNumber: newNumber, subtotal, totalVat, totalGross, partial: selection !== null };
 }

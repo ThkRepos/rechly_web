@@ -5,9 +5,8 @@ import { writeClientWithMetadata } from "@/lib/server/clientMetadata";
 import { eInvoiceWrite } from "@/lib/eRechnung/identifiers";
 import { createInvoiceRecord, InvoiceWriteError, updateDraftInvoiceRecord } from "@/lib/server/invoiceWrite";
 import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
-import { findInvoiceDoc } from "./queries";
+import { findInvoiceDoc, invoiceNotFoundMessage } from "./queries";
 import { roundCurrency } from "@/lib/currencyUtils";
-import { isAppwriteId } from "@/lib/server/appwriteId";
 import { berlinIsoDate } from "@/lib/localDate";
 
 /**
@@ -239,27 +238,22 @@ export interface StatusPreview {
     warning?: string;
 }
 
-async function loadOwnedInvoice(db: Databases, userId: string, invoiceId: string) {
-    if (!isAppwriteId(invoiceId)) throw new McpWriteError("Invoice not found.");
-    let doc;
-    try {
-        doc = await db.getDocument(DATABASE_ID, COLLECTIONS.INVOICES, invoiceId);
-    } catch {
-        throw new McpWriteError("Invoice not found.");
-    }
-    if (doc.userId !== userId) throw new McpWriteError("Invoice not found.");
+/** The user's invoice by id or number, or an error that names the closest numbers. */
+async function loadOwnedInvoice(db: Databases, userId: string, invoiceRef: string) {
+    const doc = await findInvoiceDoc(db, userId, invoiceRef);
+    if (!doc) throw new McpWriteError(await invoiceNotFoundMessage(db, userId, invoiceRef));
     return doc;
 }
 
-/** Preview (confirm=false) or apply (confirm=true) an invoice status change. */
 export async function setInvoiceStatus(
     db: Databases,
     userId: string,
-    invoiceId: string,
+    invoiceRef: string,
     requested: InvoiceStatus,
     confirm: boolean,
 ): Promise<StatusPreview & { applied: boolean }> {
-    const doc = await loadOwnedInvoice(db, userId, invoiceId);
+    const doc = await loadOwnedInvoice(db, userId, invoiceRef);
+    const invoiceId = doc.$id;
     const current = (typeof doc.status === "string" && doc.status in ALLOWED_TRANSITIONS
         ? doc.status
         : "draft") as InvoiceStatus;
@@ -360,11 +354,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
  * credit note. Goes through the same update path as the dashboard editor.
  */
 export async function updateInvoiceDraft(db: Databases, userId: string, input: UpdateInvoiceDraftInput) {
-    const doc = await findInvoiceDoc(db, userId, required(input.invoice_id, "invoice_id", 64));
-    if (!doc)
-        throw new McpWriteError(
-            "Rechnung nicht gefunden (invoice not found). Bitte die id aus list_invoices oder die genaue Rechnungsnummer angeben.",
-        );
+    const ref = required(input.invoice_id, "invoice_id", 64);
+    const doc = await findInvoiceDoc(db, userId, ref);
+    if (!doc) throw new McpWriteError(await invoiceNotFoundMessage(db, userId, ref));
     if ((doc.status || "draft") !== "draft") {
         throw new McpWriteError(
             `Rechnung ${String(doc.invoiceNumber)} ist bereits ${String(doc.status)} und damit festgeschrieben (GoBD). Nur Entwürfe können geändert werden; Korrekturen bitte als Gutschrift in Rechly anlegen.`,

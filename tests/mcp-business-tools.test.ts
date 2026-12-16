@@ -103,7 +103,7 @@ describe("MCP business tools", () => {
         assert.equal(fourth.isError, true);
         assert.match(fourth.content[0]?.text ?? "", /höchste Mahnstufe/);
         const overdue = ok(await callTool("list_invoices", { overdue: true }));
-        assert.ok(overdue.some((inv: { id: string }) => inv.id === draft.id));
+        assert.ok(overdue.invoices.some((inv: { id: string }) => inv.id === draft.id));
     });
 
     it("guests cannot create payment reminders", async () => {
