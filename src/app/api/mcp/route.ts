@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createAdminClient } from "@/lib/appwrite-server";
 import { isMcpEnabled } from "@/lib/features";
-import { clientIp, rateLimit } from "@/lib/server/security";
+import { clientIp } from "@/lib/server/security";
+import { checkIpRate, checkUserRate, countToolCalls, tooManyRequests } from "@/lib/mcp/rateLimits";
 import { getIssuer, getMcpResourceUrl, wwwAuthenticateHeader } from "@/lib/mcp/oauth";
 import { resolveBearerToken } from "@/lib/mcp/store";
 import { guestDeletionDate } from "@/lib/mcp/guest";
@@ -24,13 +25,9 @@ async function handle(request: NextRequest): Promise<Response> {
         return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    const ipLimit = rateLimit(`mcp:ip:${clientIp(request)}`, 120, 60_000);
-    if (!ipLimit.ok) {
-        return NextResponse.json(
-            { error: "Too many requests" },
-            { status: 429, headers: { "Retry-After": String(ipLimit.retryAfterSec ?? 60) } },
-        );
-    }
+    const ip = clientIp(request);
+    const ipLimit = checkIpRate(ip);
+    if (!ipLimit.ok) return tooManyRequests(ipLimit.retryAfterSec);
 
     const issuer = getIssuer();
     const unauthorized = () => new Response(JSON.stringify({
@@ -60,13 +57,9 @@ async function handle(request: NextRequest): Promise<Response> {
     const resolved = await resolveBearerToken(databases, bearer).catch(() => null);
     if (!resolved) return unauthorized();
 
-    const userLimit = rateLimit(`mcp:user:${resolved.userId}`, 60, 60_000);
-    if (!userLimit.ok) {
-        return NextResponse.json(
-            { error: "Too many requests" },
-            { status: 429, headers: { "Retry-After": String(userLimit.retryAfterSec ?? 60) } },
-        );
-    }
+    const body = request.method === "POST" ? await request.clone().json().catch(() => null) : null;
+    const userLimit = checkUserRate(resolved.userId, countToolCalls(body));
+    if (!userLimit.ok) return tooManyRequests(userLimit.retryAfterSec);
 
     // Identity enrichment for whoami; never let a lookup failure break tools.
     // A guest (anonymous trial user, no email) is only flagged when the
