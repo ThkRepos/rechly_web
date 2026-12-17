@@ -48,13 +48,30 @@ describe("invoice card (MCP Apps)", () => {
         const { INVOICE_CARD_URI } = await import("../src/lib/mcp/invoiceCard");
         await withClient(async (client) => {
             const { tools } = await client.listTools();
-            for (const name of ["get_invoice", "create_invoice", "update_invoice_draft", "convert_offer_to_invoice", "create_credit_note"]) {
+            for (const name of ["get_invoice", "create_invoice", "update_invoice_draft", "convert_offer_to_invoice", "create_credit_note", "create_correction_invoice"]) {
                 const tool = tools.find((t) => t.name === name);
                 assert.ok(tool, name);
                 assert.equal((tool._meta as { ui?: { resourceUri?: string } })?.ui?.resourceUri, INVOICE_CARD_URI, name);
             }
             const plain = tools.find((t) => t.name === "list_clients");
             assert.equal(plain?._meta, undefined);
+        });
+    });
+
+    it("annotates the tools honestly", async () => {
+        await withClient(async (client) => {
+            const { tools } = await client.listTools();
+            const byName = new Map(tools.map((t) => [t.name, t]));
+            // Overwrites client fields; the old values cannot be restored.
+            assert.equal(byName.get("update_client")?.annotations?.destructiveHint, true);
+            // Only returns a link; the user signs up on the web page.
+            assert.equal(byName.get("get_signup_link")?.annotations?.readOnlyHint, true);
+            assert.equal(byName.has("save_account"), false);
+            const credit = byName.get("create_credit_note");
+            assert.equal(JSON.stringify(credit?.inputSchema).includes("correction"), false);
+            for (const t of tools) {
+                assert.doesNotMatch(`${t.title ?? ""} ${t.description ?? ""}`, /\bfree\b|kostenlos/i, t.name);
+            }
         });
     });
 

@@ -221,8 +221,8 @@ export const INVOICE_CARD_HTML = `<!DOCTYPE html>
   });
   $("open").addEventListener("click", function () { if (current && current.url) openLink(current.url); });
   $("save").addEventListener("click", function () {
-    callTool("save_account", {}).then(function (res) {
-      if (res && typeof res.save_account_url === "string") openLink(res.save_account_url);
+    callTool("get_signup_link", {}).then(function (res) {
+      if (res && typeof res.signup_url === "string") openLink(res.signup_url);
     }).catch(function () {});
   });
 

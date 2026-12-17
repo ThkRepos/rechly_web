@@ -46,13 +46,13 @@ const LABEL: Record<GuestQuotaKind, string> = {
 
 export function guestLimitMessage(kind: GuestQuotaKind): string {
     return `Im Testkonto sind höchstens ${GUEST_LIMITS[kind]} ${LABEL[kind]} möglich, weil Testdaten nach ${GUEST_RETENTION_DAYS} Tagen gelöscht werden. ` +
-        "Mit einem kostenlosen Rechly-Konto bleiben die Daten erhalten und es gibt keine Grenze: " +
-        "rufe save_account auf und gib dem Nutzer den Link.";
+        "Mit einem normalen Rechly-Konto bleiben die Daten erhalten und diese Testgrenze entfällt: " +
+        "rufe get_signup_link auf und gib dem Nutzer den Link.";
 }
 
 export const GUEST_OUTWARD_MESSAGE =
     "Im Testkonto ist das nicht möglich: Testdaten sind nicht für echte Kunden gedacht (nichts wird versendet oder als versendet markiert). " +
-    "Mit einem kostenlosen Rechly-Konto geht es: rufe save_account auf und gib dem Nutzer den Link.";
+    "Mit einem normalen Rechly-Konto geht es: rufe get_signup_link auf und gib dem Nutzer den Link.";
 
 /** How many records of a kind the user has, counting at most up to the guest limit. */
 export async function countUpTo(db: McpDatabase, userId: string, kind: GuestQuotaKind): Promise<number> {

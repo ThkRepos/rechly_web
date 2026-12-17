@@ -157,7 +157,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
             is_guest: true,
             usage: await guestUsage(databases, identity.userId),
             deletes_at: guestDeletesAt,
-            keep_data: "Call save_account to get a link where the user turns this trial into a free Rechly account; all data stays.",
+            keep_data: "Call get_signup_link for a link where the user can register this trial as a normal Rechly account; all data stays.",
         });
     });
 
@@ -295,19 +295,19 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
         }
     });
 
-    server.registerTool("save_account", {
-        title: "Keep trial data (save account)",
-        description: "Only for guest trial accounts (whoami is_guest): returns a link, valid for 30 minutes, where the user turns the trial into a free Rechly account with name, email and password. All data and this connection stay. Give the user the link; never ask for their password in chat.",
+    server.registerTool("get_signup_link", {
+        title: "Get sign-up link for a trial account",
+        description: "Only for guest trial accounts (whoami is_guest). Creates nothing and changes nothing: returns a sign-up link (valid 30 minutes) to a Rechly web page. There the user can enter name, email and password to turn the trial into a normal account; the trial data and this connection stay. Without that, trial data is deleted at deletes_at. Give the user the link; never ask for their password in chat. For a normal account it returns only a note.",
         annotations: READ_ONLY,
     }, async (extra) => {
         const identity = identityFrom(extra);
         if (!identity.isGuest) {
-            return asText({ is_guest: false, note: "This is already a normal Rechly account; nothing to save." });
+            return asText({ is_guest: false, note: "This is already a normal Rechly account; no sign-up needed." });
         }
         const secret = getFileSigningSecret();
         if (!options.issuer || !secret) return asError("Link konnte nicht erstellt werden (server not configured).");
         return asText({
-            save_account_url: accountLinkUrl(options.issuer, signAccountLink(secret, identity.userId)),
+            signup_url: accountLinkUrl(options.issuer, signAccountLink(secret, identity.userId)),
             expires_in_minutes: 30,
             deletes_at: identity.guestDeletesAt,
         });
@@ -573,13 +573,21 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
         });
     });
 
+    const sentInvoiceFor = async (identity: McpIdentity, ref: string) => {
+        const invoice = await findInvoiceDoc(databases, identity.userId, ref);
+        if (!invoice) throw new McpWriteError(await invoiceNotFoundMessage(databases, identity.userId, ref));
+        if (invoice.status !== "sent" && invoice.status !== "paid") {
+            throw new McpWriteError("Nur zu versendeten oder bezahlten Rechnungen gibt es Gutschriften oder Rechnungskorrekturen. Einen Entwurf mit update_invoice_draft ändern oder mit set_invoice_status stornieren.");
+        }
+        return invoice;
+    };
+
     server.registerTool("create_credit_note", {
         _meta: INVOICE_CARD_META,
-        title: "Cancel invoice with credit note (Storno)",
-        description: "For a sent or paid invoice that must be cancelled or corrected (Storno, Gutschrift, Teilgutschrift, Rechnungskorrektur): type credit_note creates a draft credit note (GS-…) that reverses all lines, or with lines only the chosen lines (line number from get_invoice, optional smaller quantity) for a partial credit note; type correction creates a draft correction invoice (KR-…) as a copy to adjust. Credit notes together can never exceed the invoice total. The original stays unchanged (GoBD). Drafts are not corrected this way: change them with update_invoice_draft. Tell the user what you will create first.",
+        title: "Create draft credit note (Gutschrift)",
+        description: "Creates a new draft credit note (Gutschrift, Storno-Gutschrift, GS-…) for a sent or paid invoice. Without lines it credits all lines (full reversal); with lines it credits only the chosen lines (line number from get_invoice, optional smaller quantity). All credit notes of an invoice together can never exceed its total. Nothing is sent, and the original invoice is not changed or deleted (its status stays). For a corrected copy use create_correction_invoice; drafts are changed with update_invoice_draft. Tell the user what you will create first.",
         inputSchema: {
             invoice_id: z.string().min(1).max(64).describe("Invoice id from list_invoices, or the invoice number"),
-            type: z.enum(["credit_note", "correction"]).optional(),
             lines: z.array(z.object({
                 line: z.number().int().min(1).describe("Line number from get_invoice"),
                 quantity: z.number().positive().max(1_000_000).optional().describe("Quantity to credit; default the whole line"),
@@ -590,18 +598,37 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
         const identity = identityFrom(extra);
         requireWrite(identity);
         return runWrite("create_credit_note", identity, async () => {
-            const invoice = await findInvoiceDoc(databases, identity.userId, args.invoice_id);
-            if (!invoice) throw new McpWriteError(await invoiceNotFoundMessage(databases, identity.userId, args.invoice_id));
-            if (invoice.status !== "sent" && invoice.status !== "paid") {
-                throw new McpWriteError("Nur versendete oder bezahlte Rechnungen werden storniert oder korrigiert. Einen Entwurf mit update_invoice_draft ändern oder mit set_invoice_status stornieren.");
-            }
+            const invoice = await sentInvoiceFor(identity, args.invoice_id);
             await quota(identity, "invoices");
-            const type = args.type ?? "credit_note";
             try {
-                const created = await createCorrectionRecord(databases, identity.userId, invoice.$id, type, {
+                const created = await createCorrectionRecord(databases, identity.userId, invoice.$id, "credit_note", {
                     lines: args.lines, preventOverCredit: true,
                 });
-                return { ...created, id: created.invoiceId, type, status: "draft", corrects_invoice_number: invoice.invoiceNumber ?? null };
+                return { ...created, id: created.invoiceId, type: "credit_note", status: "draft", corrects_invoice_number: invoice.invoiceNumber ?? null };
+            } catch (error) {
+                if (error instanceof CorrectionError) throw new McpWriteError(error.message);
+                throw error;
+            }
+        });
+    });
+
+    server.registerTool("create_correction_invoice", {
+        _meta: INVOICE_CARD_META,
+        title: "Create draft correction invoice (Rechnungskorrektur)",
+        description: "Creates a new draft correction invoice (Rechnungskorrektur, KR-…) for a sent or paid invoice: a copy of all its lines that the user can then adjust with update_invoice_draft. Nothing is sent, and the original invoice is not changed or deleted. To credit an amount back use create_credit_note instead. Tell the user what you will create first.",
+        inputSchema: {
+            invoice_id: z.string().min(1).max(64).describe("Invoice id from list_invoices, or the invoice number"),
+        },
+        annotations: WRITE,
+    }, async (args, extra) => {
+        const identity = identityFrom(extra);
+        requireWrite(identity);
+        return runWrite("create_correction_invoice", identity, async () => {
+            const invoice = await sentInvoiceFor(identity, args.invoice_id);
+            await quota(identity, "invoices");
+            try {
+                const created = await createCorrectionRecord(databases, identity.userId, invoice.$id, "correction");
+                return { ...created, id: created.invoiceId, type: "correction", status: "draft", corrects_invoice_number: invoice.invoiceNumber ?? null };
             } catch (error) {
                 if (error instanceof CorrectionError) throw new McpWriteError(error.message);
                 throw error;
@@ -640,7 +667,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
 
     server.registerTool("update_client", {
         title: "Edit client",
-        description: "Changes fields of a client (Kunde ändern): give client_id from list_clients and only the fields to change. An empty string clears an optional field. Existing invoices keep the address they were issued with.",
+        description: "Overwrites fields of an existing client (Kunde ändern): give client_id from list_clients and only the fields to change. The old values are replaced and cannot be restored from Rechly; an empty string deletes the value of an optional field. Before calling, show the user the current and the new values and get their OK. Invoices already issued keep the address they were issued with.",
         inputSchema: {
             client_id: z.string().min(1).max(64),
             name: z.string().max(128).optional(),
@@ -654,7 +681,7 @@ export function createMcpServer(databases: Databases, options: { issuer?: string
             phone: z.string().max(48).optional(),
             vat_id: z.string().max(32).optional(),
         },
-        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     }, async (args, extra) => {
         const identity = identityFrom(extra);
         requireWrite(identity);

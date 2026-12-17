@@ -10,7 +10,7 @@ import { setSessionCookieOn, startSessionWithVerification } from "@/lib/server/s
  * POST /api/auth/convert-guest
  * Turns a guest (trial) account into a normal free account, keeping the
  * same user id and so all its data and AI connections. The guest is
- * identified either by a signed link from the save_account MCP tool
+ * identified either by a signed link from the get_signup_link MCP tool
  * (`token`) or by the guest session in this browser.
  */
 export async function POST(request: NextRequest) {

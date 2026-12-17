@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Konto sichern", robots: { index: fal
 
 /**
  * "Keep your test data": a guest from an AI chat opens the signed link
- * from the save_account tool and turns the trial into a normal account.
+ * from the get_signup_link tool and turns the trial into a normal account.
  */
 export default async function SaveGuestAccountPage({
     searchParams,

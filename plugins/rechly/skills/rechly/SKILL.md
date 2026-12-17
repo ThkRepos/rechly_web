@@ -29,10 +29,10 @@ Test account (guest trial):
   date unless they keep it.
 - Guests cannot mark invoices as sent; nothing from a test account goes
   to real customers. When a limit or this rule stops a call, or the user
-  wants to keep their data, call `save_account` and give them the link.
+  wants to keep their data, call `get_signup_link` and give them the link.
   They choose name, email and password there; all data and this
   connection stay. Never ask for a password in the chat, and don't push
-  it: a normal Rechly account has no limits.
+  it.
 
 Typical workflows:
 
@@ -64,16 +64,18 @@ Typical workflows:
   30 days unless the user says otherwise). When the client accepts,
   `convert_offer_to_invoice` turns it into a draft invoice.
 - **Cancel or correct a sent invoice (Storno):** sent and paid invoices
-  are locked. `create_credit_note` creates a draft credit note that
-  reverses it (or `type: correction` for a corrected copy). For a
-  partial credit note (Teilgutschrift) pass `lines` with the line
-  numbers from `get_invoice` and, if needed, a smaller quantity. Say what you
+  are locked and stay unchanged. `create_credit_note` creates a draft
+  credit note that reverses it. For a partial credit note
+  (Teilgutschrift) pass `lines` with the line numbers from `get_invoice`
+  and, if needed, a smaller quantity. `create_correction_invoice` creates
+  a draft corrected copy (Rechnungskorrektur) to adjust. Say what you
   will create first; drafts are changed with `update_invoice_draft`.
 - **Payment reminder (Mahnung):** for an overdue sent invoice,
   `create_payment_reminder` records the next level (Zahlungserinnerung,
   1. Mahnung, 2. Mahnung); ask before adding a fee. The letter is
   available as a PDF in Rechly; nothing is sent from the chat.
 - **Client details changed:** `update_client` with only the changed fields.
+  It overwrites the old values, so show the user old and new values first.
 - **Expenses (Ausgaben):** `create_expense` takes the gross amount; ask for
   vendor and date if missing. `list_expenses` shows recorded ones.
 - **End-of-period overview (Umsatz, Umsatzsteuer):** `get_stats` with

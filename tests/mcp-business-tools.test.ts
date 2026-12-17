@@ -89,6 +89,22 @@ describe("MCP business tools", () => {
         assert.match(credit.invoiceNumber, /^GS-\d{4}-\d{4}$/);
         assert.equal(credit.totalGross, -238);
         assert.equal(credit.status, "draft");
+        assert.equal(credit.type, "credit_note");
+        const original = ok(await callTool("get_invoice", { invoice_id: draft.id }));
+        assert.equal(original.status, "sent");
+    });
+
+    it("correction invoice is a separate tool that copies a sent invoice as a draft", async () => {
+        const draft = ok(await callTool("create_invoice", { client_id: "user-a-client", items: [item] }));
+        assert.equal((await callTool("create_correction_invoice", { invoice_id: draft.id })).isError, true);
+        ok(await callTool("set_invoice_status", { invoice_id: draft.id, status: "sent", confirm: true }));
+        const correction = ok(await callTool("create_correction_invoice", { invoice_id: draft.invoiceNumber }));
+        assert.match(correction.invoiceNumber, /^KR-/);
+        assert.equal(correction.type, "correction");
+        assert.equal(correction.status, "draft");
+        assert.equal(correction.totalGross, 238);
+        const original = ok(await callTool("get_invoice", { invoice_id: draft.id }));
+        assert.equal(original.status, "sent");
     });
 
     it("payment reminders step up to level 3 for sent invoices only", async () => {

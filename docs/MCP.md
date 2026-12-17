@@ -63,7 +63,7 @@ The connect page offers Google sign-in, registration and
 tools see it as `is_guest` (from `users.get`, never assumed when the
 lookup fails). Guests are limited to 5 invoices, 10 quotes, 10 clients, 10 products
 and 20 expenses (`src/lib/mcp/guest.ts`) and cannot mark invoices as sent.
-The `save_account` tool returns a signed link (30 minutes) to
+The `get_signup_link` tool returns a signed link (30 minutes) to
 `/konto-sichern`, where the guest sets name, email and password; the
 user id stays, so all data and the AI connection stay. Guests that
 connected an AI app are deleted 7 days after their first connection
@@ -88,10 +88,11 @@ server; never the long-lived customer share link).
 
 Write tools (scope `write`): `create_client`, `update_client`, `create_product`,
 `create_offer` (draft quote, number AN-YYYYMM-NNN), `convert_offer_to_invoice`
-(draft invoice, once per offer), `create_credit_note` (draft GS-/KR- document
+(draft invoice, once per offer), `create_credit_note` (draft GS- credit note
 for a sent or paid invoice; `lines` for a partial credit note, never more than
-the invoice total in all), `create_payment_reminder` (next dunning level for
-a sent invoice; not for guests), `save_account` (guests only),
+the invoice total in all), `create_correction_invoice` (draft KR- copy of a
+sent or paid invoice), `create_payment_reminder` (next dunning level for
+a sent invoice; not for guests), `get_signup_link` (guests only, read-only),
 `create_invoice` (always a draft; the sequential number is allocated exactly
 as in the web UI), `create_expense`, and `set_invoice_status`
 (draft→sent/paid/cancelled, sent→paid/cancelled; paid/cancelled are final).

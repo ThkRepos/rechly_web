@@ -135,7 +135,6 @@ describe("MCP agent feedback: search, not found, partial credit, dates", () => {
 
         assert.match(err(await callTool("create_credit_note", { invoice_id: numbers[0], lines: [{ line: 3 }] })), /Position 3/);
         assert.match(err(await callTool("create_credit_note", { invoice_id: numbers[0], lines: [{ line: 1, quantity: 3 }] })), /höchstens 2/);
-        assert.match(err(await callTool("create_credit_note", { invoice_id: numbers[0], type: "correction", lines: [{ line: 1 }] })), /nur bei Gutschriften/);
         // 119 € already credited of 297.50 €: a full credit note would exceed it.
         assert.match(err(await callTool("create_credit_note", { invoice_id: numbers[0] })), /mehr gutschreiben/);
         const rest = ok(await callTool("create_credit_note", { invoice_id: numbers[0], lines: [{ line: 1, quantity: 1 }, { line: 2 }] }));

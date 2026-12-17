@@ -68,7 +68,7 @@ describe("MCP guest trial", () => {
         assert.equal(refused.isError, true);
         const text = refused.content[0]?.text ?? "";
         assert.match(text, /höchstens 5 Rechnungen/);
-        assert.match(text, /save_account/);
+        assert.match(text, /get_signup_link/);
         assert.doesNotMatch(text, /upgrade|pro\b|preis/i);
     });
 
@@ -133,24 +133,24 @@ describe("guest retention", () => {
     });
 });
 
-describe("save_account tool", () => {
+describe("get_signup_link tool", () => {
     before(async () => {
         process.env.MCP_FILE_SIGNING_SECRET ??= "test-signing-secret";
     });
 
     it("gives guests a signed link for their own user id", async () => {
-        const result = await callTool("save_account", {}, "guest-a", true);
+        const result = await callTool("get_signup_link", {}, "guest-a", true);
         assert.ok(!result.isError, JSON.stringify(result.content));
         const body = json(result);
-        assert.match(body.save_account_url, /^https:\/\/rechly\.test\/konto-sichern\?t=/);
+        assert.match(body.signup_url, /^https:\/\/rechly\.test\/konto-sichern\?t=/);
         const { verifyAccountLink } = await import("../src/lib/mcp/accountLinks");
-        const token = decodeURIComponent(body.save_account_url.split("t=")[1]);
+        const token = decodeURIComponent(body.signup_url.split("t=")[1]);
         assert.deepEqual(verifyAccountLink(process.env.MCP_FILE_SIGNING_SECRET!, token), { userId: "guest-a" });
     });
 
     it("tells normal accounts there is nothing to save", async () => {
-        const body = json(await callTool("save_account", {}, "user-full", false));
+        const body = json(await callTool("get_signup_link", {}, "user-full", false));
         assert.equal(body.is_guest, false);
-        assert.equal(body.save_account_url, undefined);
+        assert.equal(body.signup_url, undefined);
     });
 });
