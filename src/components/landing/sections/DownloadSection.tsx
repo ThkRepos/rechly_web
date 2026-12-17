@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import {
     Monitor,
-    Command,
+    Laptop,
     Download,
     Code2,
-    ShieldCheck,
-    CloudOff,
-    FileCheck,
+    ChevronDown,
     Info,
+    ExternalLink,
 } from "lucide-react";
+import s from "./downloadSection.module.css";
 
 const DOWNLOAD_URLS = {
     windows:
@@ -25,6 +26,7 @@ const DOWNLOAD_URLS = {
 
 type DetectedOS = "windows" | "mac" | "other" | "unknown";
 type MacArch = "arm64" | "x86";
+type PlatformId = "windows" | "macArm" | "macIntel";
 
 type PlatformNavigator = Navigator & {
     userAgentData?: {
@@ -33,6 +35,40 @@ type PlatformNavigator = Navigator & {
         getHighEntropyValues?: (hints: string[]) => Promise<{ architecture?: string }>;
     };
 };
+
+const PLATFORMS: {
+    id: PlatformId;
+    name: string;
+    detail: string;
+    file: string;
+    href: string;
+    icon: typeof Monitor;
+}[] = [
+    {
+        id: "windows",
+        name: "Windows",
+        detail: "Windows 10 & 11 · 64-Bit",
+        file: "Rechly-Desktop-Setup-win-x64.exe",
+        href: DOWNLOAD_URLS.windows,
+        icon: Monitor,
+    },
+    {
+        id: "macArm",
+        name: "Mac mit Apple Silicon",
+        detail: "M1, M2, M3, M4 · macOS 13+",
+        file: "Rechly-Desktop-mac-arm64.dmg",
+        href: DOWNLOAD_URLS.macArm,
+        icon: Laptop,
+    },
+    {
+        id: "macIntel",
+        name: "Mac mit Intel-Prozessor",
+        detail: "Intel-Macs · macOS 13+",
+        file: "Rechly-Desktop-mac-x64.dmg",
+        href: DOWNLOAD_URLS.macIntel,
+        icon: Laptop,
+    },
+];
 
 // The platform is stable for the lifetime of a browser page. The server uses
 // "unknown" so hydration agrees before reading browser-only information.
@@ -68,270 +104,100 @@ export default function DownloadSection() {
         return () => { active = false; };
     }, [detectedOS]);
 
-    const primaryHref =
+    const recommended: PlatformId | null =
         detectedOS === "windows"
-            ? DOWNLOAD_URLS.windows
+            ? "windows"
             : detectedOS === "mac"
-            ? macArch === "x86"
-                ? DOWNLOAD_URLS.macIntel
-                : DOWNLOAD_URLS.macArm
-            : null;
-
-    const primaryButtonLabel =
-        detectedOS === "windows"
-            ? "Für Windows herunterladen"
-            : detectedOS === "mac"
-            ? "Für Mac herunterladen"
-            : null;
-
-    const primarySubtext =
-        detectedOS === "windows"
-            ? "Windows 10 / 11 (64-Bit) · Setup-win-x64.exe"
-            : detectedOS === "mac"
-            ? macArch === "x86"
-                ? "macOS Intel · Rechly-Desktop-mac-x64.dmg"
-                : "macOS Apple Silicon (M1 und neuer) · Rechly-Desktop-mac-arm64.dmg"
+            ? macArch === "x86" ? "macIntel" : "macArm"
             : null;
 
     return (
-        <section
-            id="download"
-            style={{
-                scrollMarginTop: 80,
-                padding: "88px 24px 96px",
-                background:
-                    "#ffffff",
-                borderTop: "1px solid #e3e9f1",
-                borderBottom: "1px solid #e3e9f1",
-            }}
-            aria-label="Rechly Desktop herunterladen"
-        >
-            <div style={{ maxWidth: 840, margin: "0 auto", textAlign: "center" }}>
-                {/* Eyebrow badge */}
-                <div
-                    className="landing-eyebrow"
-                    style={{
-                        background: "none",
-                        color: "#2855d9",
-                        marginBottom: 16,
-                    }}
-                >
-                    LOKAL & OFFLINE NUTZBAR
+        <section id="download" className={s.section} aria-labelledby="download-title">
+            <div className={s.inner}>
+                <div className={s.head}>
+                    <p className={s.kicker}>Download</p>
+                    <h2 id="download-title">Rechly Desktop kostenlos herunterladen</h2>
+                    <p className={s.intro}>
+                        Neueste Version direkt aus den GitHub-Releases des Projekts. Ohne Registrierung und ohne
+                        E-Mail-Adresse.
+                    </p>
                 </div>
 
-                {/* Heading */}
-                <h2
-                    style={{
-                        fontSize: 34,
-                        fontWeight: 700,
-                        color: "#152438",
-                        marginBottom: 16,
-                        lineHeight: 1.2,
-                    }}
-                >
-                    Rechly Desktop – offline nutzbar
-                </h2>
+                {detectedOS === "other" && (
+                    <p className={s.notice} role="note">
+                        <Info size={16} aria-hidden="true" />
+                        <span>
+                            Rechly Desktop läuft auf <strong>Windows</strong> und <strong>macOS</strong>. Auf dem
+                            Smartphone, Tablet oder unter Linux nutzt du die{" "}
+                            <Link prefetch={false} href="/register">Web-Version im Browser</Link>.
+                        </span>
+                    </p>
+                )}
 
-                {/* Short intro */}
-                <p
-                    style={{
-                        maxWidth: 680,
-                        margin: "0 auto 32px",
-                        color: "#526174",
-                        fontSize: 17,
-                        lineHeight: 1.7,
-                    }}
-                >
-                    Alle Daten bleiben lokal auf deinem Rechner. Keine Cloud, kein
-                    Login. E-Rechnung (XRechnung/ZUGFeRD), DATEV-Export und
-                    optionale lokale KI.
-                </p>
-
-                {/* Feature highlight chips */}
-                <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mb-8">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f8fafc] border border-[#e3e9f1] text-xs font-semibold text-[#33475e]">
-                        <ShieldCheck size={14} style={{ color: "#1c6b4a" }} />
-                        Lokal gespeichert
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f8fafc] border border-[#e3e9f1] text-xs font-semibold text-[#33475e]">
-                        <CloudOff size={14} style={{ color: "#2855d9" }} />
-                        Keine Cloud, kein Login nötig
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f8fafc] border border-[#e3e9f1] text-xs font-semibold text-[#33475e]">
-                        <FileCheck size={14} style={{ color: "#2855d9" }} />
-                        E-Rechnung (XRechnung & ZUGFeRD)
-                    </span>
-                </div>
-
-                {/* Primary Button / OS Matching CTA */}
-                <div className="flex flex-col items-center justify-center">
-                    {detectedOS === "windows" || detectedOS === "mac" ? (
-                        <div className="flex flex-col items-center">
-                            <a
-                                href={primaryHref!}
-                                className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-[9px] text-white font-semibold text-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2855d9]"
-                                style={{
-                                    backgroundColor: "#2855d9",
-                                    minHeight: 56,
-                                    textDecoration: "none",
-                                }}
-                                aria-label={primaryButtonLabel!}
+                <ul className={s.grid}>
+                    {PLATFORMS.map(({ id, name, detail, file, href, icon: Icon }) => {
+                        const isRecommended = recommended === id;
+                        const filled = recommended === null || isRecommended;
+                        return (
+                            <li
+                                key={id}
+                                className={[s.card, isRecommended ? s.cardRecommended : ""].join(" ")}
                             >
-                                {detectedOS === "windows" ? (
-                                    <Monitor size={24} />
-                                ) : (
-                                    <Command size={24} />
-                                )}
-                                <span>{primaryButtonLabel}</span>
-                                <Download size={14} className="ml-1" />
-                            </a>
-                            <div className="mt-2 text-xs text-[#526174] font-medium">
-                                {primarySubtext}
-                            </div>
-                        </div>
-                    ) : (
-                        /* Other or unknown OS (Linux, mobile, or JS disabled) */
-                        <div className="w-full max-w-lg mx-auto">
-                            <div className="mb-5 p-3 rounded-[10px] bg-[#f2f6fd] border border-[#e3e9f1] text-xs sm:text-sm text-[#152438] leading-relaxed text-center">
-                                <Info size={14} className="mr-1.5 inline" style={{ color: "#2855d9" }} />
-                                Hinweis: Die Rechly Desktop-App läuft derzeit
-                                nativ auf <strong>Windows</strong> und{" "}
-                                <strong>macOS</strong>.
-                            </div>
-                            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                                {isRecommended && <span className={s.badge}>Passend für dein System</span>}
+                                <span className={s.cardIcon}>
+                                    <Icon size={22} aria-hidden="true" />
+                                </span>
+                                <h3>{name}</h3>
+                                <p className={s.detail}>{detail}</p>
                                 <a
-                                    href={DOWNLOAD_URLS.windows}
-                                    className="inline-flex items-center justify-center whitespace-nowrap gap-2.5 px-6 py-3.5 rounded-[9px] text-white font-semibold text-base"
-                                    style={{
-                                        backgroundColor: "#2855d9",
-                                        textDecoration: "none",
-                                    }}
-                                    aria-label="Rechly Desktop für Windows (64-Bit) herunterladen"
+                                    href={href}
+                                    className={filled ? s.button : s.buttonOutline}
+                                    aria-label={`Rechly Desktop für ${name} herunterladen`}
                                 >
-                                    <Monitor size={20} />
-                                    <span>Für Windows herunterladen</span>
+                                    <Download size={17} aria-hidden="true" />
+                                    Herunterladen
                                 </a>
-                                <a
-                                    href={DOWNLOAD_URLS.macArm}
-                                    className="inline-flex items-center justify-center whitespace-nowrap gap-2.5 px-6 py-3.5 rounded-[9px] text-white font-semibold text-base"
-                                    style={{
-                                        backgroundColor: "#2855d9",
-                                        textDecoration: "none",
-                                    }}
-                                    aria-label="Rechly Desktop für Mac herunterladen"
-                                >
-                                    <Command size={20} />
-                                    <span>Für Mac herunterladen</span>
-                                </a>
-                            </div>
-                        </div>
-                    )}
-                </div>
+                                <p className={s.file}>{file}</p>
+                            </li>
+                        );
+                    })}
+                </ul>
 
-                {/* Below the button: Always show smaller links to all three downloads */}
-                <div className="mt-6 pt-5 border-t border-[#e3e9f1] max-w-2xl mx-auto">
-                    <div className="text-xs text-[#526174] font-medium mb-3 uppercase tracking-wider">
-                        Alle Downloads zur manuellen Auswahl:
-                    </div>
-                    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
-                        <a
-                            href={DOWNLOAD_URLS.windows}
-                            className={`inline-flex items-center gap-1.5 text-[#33475e] hover:text-[#2855d9] transition-colors underline-offset-4 hover:underline ${
-                                detectedOS === "windows" ? "font-semibold" : ""
-                            }`}
-                        >
-                            <Monitor size={14} style={{ color: "#2855d9" }} />
-                            <span>Windows 10/11 (64-Bit)</span>
-                        </a>
-                        <span className="text-[#cbd5e1] hidden sm:inline">·</span>
-                        <a
-                            href={DOWNLOAD_URLS.macArm}
-                            className={`inline-flex items-center gap-1.5 text-[#33475e] hover:text-[#2855d9] transition-colors underline-offset-4 hover:underline ${
-                                detectedOS === "mac" && macArch === "arm64"
-                                    ? "font-semibold"
-                                    : ""
-                            }`}
-                        >
-                            <Command size={14} style={{ color: "#152438" }} />
-                            <span>Mac (Apple Silicon M1+)</span>
-                        </a>
-                        <span className="text-[#cbd5e1] hidden sm:inline">·</span>
-                        <a
-                            href={DOWNLOAD_URLS.macIntel}
-                            className={`inline-flex items-center gap-1.5 text-[#33475e] hover:text-[#2855d9] transition-colors underline-offset-4 hover:underline ${
-                                detectedOS === "mac" && macArch === "x86"
-                                    ? "font-semibold"
-                                    : ""
-                            }`}
-                        >
-                            <Command size={14} style={{ color: "#152438" }} />
-                            <span>Mac mit Intel-Prozessor</span>
-                        </a>
-                        <span className="text-[#cbd5e1] hidden sm:inline">·</span>
-                        <a
-                            href={DOWNLOAD_URLS.releases}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[#526174] hover:text-[#152438] transition-colors"
-                        >
-                            <span>Alle Versionen & Release Notes →</span>
-                        </a>
-                    </div>
-                </div>
-
-                {/* Open Source / GitHub link */}
-                <div className="mt-4 text-center">
-                    <a
-                        href={DOWNLOAD_URLS.sourceCode}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs text-[#526174] hover:text-[#152438] transition-colors underline-offset-2 hover:underline"
-                    >
-                        <Code2 size={14} />
-                        <span>Open Source (AGPL-3.0) · Quellcode auf GitHub</span>
+                <div className={s.links}>
+                    <a href={DOWNLOAD_URLS.releases} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink size={14} aria-hidden="true" />
+                        Alle Versionen & Versionshinweise
+                    </a>
+                    <a href={DOWNLOAD_URLS.sourceCode} target="_blank" rel="noopener noreferrer">
+                        <Code2 size={14} aria-hidden="true" />
+                        Quellcode auf GitHub (AGPL-3.0)
                     </a>
                 </div>
 
-                {/* Installation Hints (Collapsible) */}
-                <div className="mt-8 max-w-xl mx-auto text-left">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-[#8494ab] mb-2.5 text-center">
-                        Installationshinweise
-                    </div>
-                    <div className="space-y-2">
-                        <details className="group bg-white rounded-[10px] border border-[#e3e9f1] p-3.5 text-sm">
-                            <summary className="font-medium text-[#152438] cursor-pointer flex items-center justify-between select-none list-none">
-                                <span className="flex items-center gap-2">
-                                    <Monitor size={14} style={{ color: "#2855d9" }} />
-                                    <span>Hinweis für Windows (SmartScreen)</span>
-                                </span>
-                                <span className="text-xs text-[#8494ab] group-open:rotate-180 transition-transform">
-                                    ▼
-                                </span>
-                            </summary>
-                            <p className="mt-2.5 text-[#526174] text-xs sm:text-sm leading-relaxed pl-6 m-0 border-t border-[#e3e9f1] pt-2">
-                                Falls Windows SmartScreen erscheint: auf „Weitere
-                                Informationen“ und dann „Trotzdem ausführen“
-                                klicken.
-                            </p>
-                        </details>
-                        <details className="group bg-white rounded-[10px] border border-[#e3e9f1] p-3.5 text-sm">
-                            <summary className="font-medium text-[#152438] cursor-pointer flex items-center justify-between select-none list-none">
-                                <span className="flex items-center gap-2">
-                                    <Command size={14} style={{ color: "#152438" }} />
-                                    <span>Hinweis für macOS (DMG & Gatekeeper)</span>
-                                </span>
-                                <span className="text-xs text-[#8494ab] group-open:rotate-180 transition-transform">
-                                    ▼
-                                </span>
-                            </summary>
-                            <p className="mt-2.5 text-[#526174] text-xs sm:text-sm leading-relaxed pl-6 m-0 border-t border-[#e3e9f1] pt-2">
-                                DMG öffnen, Rechly in den Programme-Ordner
-                                ziehen. Falls macOS die App nicht öffnen will:
-                                App einmal starten, dann unter Systemeinstellungen
-                                → Datenschutz & Sicherheit → „Dennoch öffnen“.
-                            </p>
-                        </details>
-                    </div>
+                <div className={s.hints}>
+                    <details className={s.hint}>
+                        <summary>
+                            <Monitor size={16} aria-hidden="true" />
+                            <span>Hinweis für Windows (SmartScreen)</span>
+                            <ChevronDown size={16} aria-hidden="true" className={s.chevron} />
+                        </summary>
+                        <p>
+                            Falls Windows SmartScreen erscheint: auf „Weitere Informationen“ und dann „Trotzdem
+                            ausführen“ klicken.
+                        </p>
+                    </details>
+                    <details className={s.hint}>
+                        <summary>
+                            <Laptop size={16} aria-hidden="true" />
+                            <span>Hinweis für macOS (DMG & Gatekeeper)</span>
+                            <ChevronDown size={16} aria-hidden="true" className={s.chevron} />
+                        </summary>
+                        <p>
+                            DMG öffnen und Rechly in den Programme-Ordner ziehen. Falls macOS die App nicht öffnen
+                            will: App einmal starten, dann unter Systemeinstellungen → Datenschutz & Sicherheit →
+                            „Dennoch öffnen“.
+                        </p>
+                    </details>
                 </div>
             </div>
         </section>

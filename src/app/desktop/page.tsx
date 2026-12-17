@@ -1,16 +1,16 @@
 import React from "react";
 import Link from "next/link";
+import Image, { getImageProps } from "next/image";
 import type { Metadata } from "next";
 import {
-    Monitor,
     Download,
     ShieldCheck,
     HardDrive,
     FileCode2,
     CheckCircle2,
-    XCircle,
+    MinusCircle,
     ArrowRight,
-    Sparkles,
+    Globe,
     Lock,
     Cpu,
     FileSpreadsheet,
@@ -18,6 +18,8 @@ import {
     HelpCircle,
     ChevronRight,
     Layers,
+    Plus,
+    Code2,
 } from "lucide-react";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
@@ -28,6 +30,14 @@ import s from "./desktop.module.css";
 
 const siteUrl = getSiteUrl();
 const path = "/desktop";
+
+// Real screenshots of Rechly Desktop with demo data (Musterfirma GmbH).
+const SHOTS = {
+    overview: { src: "/images/desktop/rechly-desktop-uebersicht.webp", width: 1600, height: 1000 },
+    overviewMobile: { src: "/images/desktop/rechly-desktop-uebersicht-mobil.webp", width: 1200, height: 656 },
+    invoices: { src: "/images/desktop/rechly-desktop-rechnungsliste.webp", width: 1600, height: 966 },
+    pdf: { src: "/images/desktop/rechly-desktop-rechnung-pdf.webp", width: 1170, height: 1065 },
+};
 
 export const metadata: Metadata = createPageMetadata({
     title: "Rechnungsprogramm kostenlos downloaden: Offline Vollversion",
@@ -54,22 +64,22 @@ const DESKTOP_FAQS = [
     {
         question:
             "Ist Rechly Desktop wirklich eine kostenlose Vollversion ohne Zeitlimit?",
-        answer: "Ja. Rechly Desktop steht unter der Open-Source-Lizenz AGPL-3.0 und ist eine uneingeschränkte Vollversion (Freeware / Open Source). Es gibt kein Rechnungs-Limit, kein Kunden-Limit, keine Wasserzeichen, kein verstecktes Monatsabo und kein Ablaufdatum.",
+        answer: "Ja. Rechly Desktop steht unter der Open-Source-Lizenz AGPL-3.0 und ist eine uneingeschränkte Vollversion. Es gibt kein Rechnungs-Limit, kein Kunden-Limit, keine Wasserzeichen und kein Abo. Die Version, die du installierst, hat kein Ablaufdatum.",
     },
     {
         question:
             "Funktioniert Rechly Desktop offline, ohne Internet und ohne Cloud-Login?",
-        answer: "Ja. Rechly Desktop speichert sämtliche Rechnungen, Angebote, Kundendaten, Artikel und Einstellungen lokal in einer schnellen SQLite-Datenbank direkt auf deiner Festplatte. Du brauchst weder ein Benutzerkonto noch eine Internetverbindung. Nur optionale Funktionen wie die Update-Prüfung oder eine Cloud-KI nutzen das Internet.",
+        answer: "Ja. Rechly Desktop speichert Rechnungen, Angebote, Kundendaten, Artikel und Einstellungen lokal in einer SQLite-Datenbank auf deinem Computer. Du brauchst weder ein Benutzerkonto noch eine Internetverbindung. Nur optionale Funktionen wie die Update-Prüfung oder eine Cloud-KI, die du selbst einschaltest, nutzen das Internet.",
     },
     {
         question:
             "Unterstützt die Desktop-App die E-Rechnungspflicht (XRechnung 3.0 & ZUGFeRD)?",
-        answer: "Ja. Rechly Desktop ist ein vollwertiges lokales ZUGFeRD- und XRechnung-Tool. Du kannst EN-16931-konforme XRechnungen (3.0 XML inkl. Leitweg-ID und Verkäufer-E-Mail BT-34) sowie hybride ZUGFeRD-PDFs direkt lokal erzeugen und eingehende E-Rechnungen öffnen.",
+        answer: "Ja. Du erzeugst XRechnungen (3.0 XML nach EN 16931, inkl. Leitweg-ID und Verkäufer-E-Mail BT-34) sowie hybride ZUGFeRD-PDFs direkt lokal. Eingehende E-Rechnungen im XRechnung- oder ZUGFeRD-Format kannst du importieren.",
     },
     {
         question:
             "Auf welchen Betriebssystemen läuft Rechly Desktop?",
-        answer: "Es stehen native Installationspakete für Windows 10 und Windows 11 (64-Bit .exe Installer) sowie für macOS ab Version 13 Ventura bereit – sowohl nativ für Apple Silicon (M1, M2, M3, M4 als arm64 .dmg) als auch für Intel-Macs (x64 .dmg).",
+        answer: "Es gibt Installationspakete für Windows 10 und Windows 11 (64-Bit, .exe) sowie für macOS ab Version 13 Ventura: nativ für Apple Silicon (M1 bis M4, arm64 .dmg) und für Intel-Macs (x64 .dmg). Für Linux und Smartphones gibt es die Web-Version im Browser.",
     },
     {
         question:
@@ -79,21 +89,153 @@ const DESKTOP_FAQS = [
     {
         question:
             "Wie sichere ich meine Daten (Backup) bei der lokalen Installation?",
-        answer: "Da alle Daten lokal auf deinem PC oder Mac liegen, kannst du jederzeit mit einem Klick in den Einstellungen ein vollständiges Datenbank-Backup exportieren oder den lokalen Datenordner über Time Machine, Windows-Sicherung oder ein eigenes NAS sichern.",
+        answer: "Da alle Daten lokal auf deinem PC oder Mac liegen, bist du selbst für die Sicherung verantwortlich. In den Einstellungen exportierst du jederzeit ein verschlüsseltes Backup. Zusätzlich kannst du den Datenordner über Time Machine, die Windows-Sicherung oder ein eigenes NAS sichern.",
     },
     {
         question:
             "Warum zeigt Windows SmartScreen oder macOS Gatekeeper beim ersten Start einen Hinweis?",
-        answer: "Da Rechly ein unabhängiges, kostenloses Open-Source-Projekt ohne kommerzielles Abo-Modell ist, wird der Installer direkt über GitHub Releases ausgeliefert. Unter Windows klickst du bei SmartScreen auf ‚Weitere Informationen‘ → ‚Trotzdem ausführen‘. Unter macOS startest du die App einmal und erlaubst sie dann unter Systemeinstellungen → Datenschutz & Sicherheit → ‚Dennoch öffnen‘.",
+        answer: "Die Installer kommen direkt aus den GitHub-Releases des Projekts und sind nicht mit einem kostenpflichtigen Herausgeberzertifikat signiert bzw. nicht von Apple notarisiert. Deshalb warnt das System beim ersten Start. Unter Windows klickst du bei SmartScreen auf ‚Weitere Informationen‘ → ‚Trotzdem ausführen‘. Unter macOS startest du die App einmal und erlaubst sie dann unter Systemeinstellungen → Datenschutz & Sicherheit → ‚Dennoch öffnen‘.",
     },
     {
         question:
             "Kann ich sowohl Angebote als auch Mahnungen und DATEV-Exporte lokal erstellen?",
-        answer: "Ja. Neben Rechnungen und Gutschriften bietet Rechly Desktop ein komplettes Angebotswesen (1-Klick-Umwandlung von Angebot zu Rechnung), eine Übersicht überfälliger Rechnungen, eine Ausgabenverwaltung sowie den CSV-/DATEV-Export für deine Steuerberatung.",
+        answer: "Angebote, Rechnungen, Gutschriften und den DATEV-/CSV-Export für deine Steuerberatung erstellst du lokal. Aus einem Angebot wird mit einem Klick eine Rechnung. Überfällige Rechnungen siehst du in einer eigenen Übersicht; Mahnungen mit Mahnstufen gibt es derzeit in der Web-Version.",
+    },
+];
+
+const FEATURES = [
+    {
+        icon: HardDrive,
+        title: "Offline & lokale SQLite-Datenbank",
+        text: "Deine Finanz- und Kundendaten bleiben auf deinem Computer, solange du keine optionale Cloud-KI nutzt. Kein Login und kein Cloud-Zwang, auch im Funkloch oder auf der Baustelle.",
+    },
+    {
+        icon: FileCode2,
+        title: "Lokales ZUGFeRD- & XRechnung-Tool (EN 16931)",
+        text: "Für die B2B-E-Rechnungspflicht ohne Zusatzkosten: XRechnung-3.0-XML (inkl. Leitweg-ID & BT-34) und hybride ZUGFeRD-2.3-PDF/A-3-Dokumente erstellen, eingehende E-Rechnungen importieren.",
+    },
+    {
+        icon: Layers,
+        title: "Angebote, Rechnungen, Abschläge & Gutschriften",
+        text: "Angebote und Kostenvoranschläge schreiben und mit einem Klick in eine Rechnung umwandeln. Mit Gutschriften, Stornos und einer Übersicht überfälliger Rechnungen.",
+    },
+    {
+        icon: QrCode,
+        title: "GiroCode, Regelbesteuerung & § 19 UStG",
+        text: "Auf Wunsch mit scannbarem SEPA-GiroCode auf der PDF-Rechnung. Regelbesteuerung (19 % / 7 %) und Kleinunternehmerregelung (§ 19 UStG) sind eingebaut.",
+    },
+    {
+        icon: FileSpreadsheet,
+        title: "Ausgaben & DATEV-Export",
+        text: "Eingangsrechnungen und Betriebsausgaben erfassen und Buchungsdaten als DATEV- oder CSV-Datei für deine Steuerberatung exportieren.",
+    },
+    {
+        icon: Cpu,
+        title: "Optionale KI: lokal mit Ollama oder eigener Schlüssel",
+        text: "Rechnung aus einem kurzen Text erstellen: mit einem lokalen Sprachmodell über Ollama auf deiner eigenen Hardware oder mit deinem eigenen API-Schlüssel. Ganz ohne KI funktioniert alles genauso.",
+    },
+];
+
+type Cell = string | { yes: string } | { no: string };
+
+const COMPARISON: { label: string; rechly: Cell; cloud: Cell; office: Cell }[] = [
+    {
+        label: "Offline-Nutzung ohne Internet",
+        rechly: { yes: "Lokal & offline nutzbar" },
+        cloud: { no: "Meist nur mit Internetverbindung" },
+        office: "Ja, aber ohne Datenbank",
+    },
+    {
+        label: "E-Rechnung (XRechnung 3.0 & ZUGFeRD)",
+        rechly: { yes: "Integriert (Export & Import)" },
+        cloud: "Je nach Anbieter und Tarif",
+        office: { no: "Kein E-Rechnungsformat" },
+    },
+    {
+        label: "Rechnungs- & Kundenlimit",
+        rechly: { yes: "Unbegrenzt" },
+        cloud: "Je nach Tarif begrenzt",
+        office: "Manuelle Einzeldateien",
+    },
+    {
+        label: "Fortlaufende Nummern & Kundenstamm",
+        rechly: { yes: "Automatisch fortlaufend" },
+        cloud: "Ja",
+        office: { no: "Manuell, Fehler möglich" },
+    },
+    {
+        label: "Quellcode & Datenformat",
+        rechly: { yes: "Open Source (AGPL-3.0), offene SQLite-DB" },
+        cloud: "Proprietär, Konditionen legt der Anbieter fest",
+        office: "Lokale Dateien ohne Auswertung",
+    },
+];
+
+function renderCell(cell: Cell) {
+    if (typeof cell === "string") return cell;
+    if ("yes" in cell) {
+        return (
+            <span className={s.yes}>
+                <CheckCircle2 size={16} aria-hidden="true" />
+                {cell.yes}
+            </span>
+        );
+    }
+    return (
+        <span className={s.no}>
+            <MinusCircle size={16} aria-hidden="true" />
+            {cell.no}
+        </span>
+    );
+}
+
+const CLUSTER_LINKS = [
+    {
+        href: "/tools/rechnungsgenerator",
+        title: "Online-Rechnungsgenerator",
+        text: "Direkt im Browser PDF-Rechnungen & XRechnungen ohne Download erstellen.",
+    },
+    {
+        href: "/tools/angebotsgenerator",
+        title: "Kostenloser Angebotsgenerator",
+        text: "Angebote & Kostenvoranschläge nach DIN 5008 online schreiben & als PDF speichern.",
+    },
+    {
+        href: "/tools/e-rechnung-viewer",
+        title: "XRechnung & ZUGFeRD Viewer",
+        text: "XML- und ZUGFeRD-Rechnungen kostenlos im Browser öffnen, prüfen & lesbar anzeigen.",
+    },
+    {
+        href: "/vorlagen",
+        title: "18 Rechnungsvorlagen",
+        text: "Muster für Handwerker, Gebäudereinigung, Kleinunternehmer, Bau (§ 13b) & Privat.",
+    },
+    {
+        href: "/kostenlose-rechnungssoftware",
+        title: "Ratgeber: Kostenlose Rechnungssoftware",
+        text: "Worauf du bei kostenloser Rechnungssoftware in Deutschland achten solltest.",
+    },
+    {
+        href: "/open-source",
+        title: "Open-Source-Architektur & Self-Hosting",
+        text: "Quellcode, Docker-Setup und technische Hintergründe zu Rechly.",
     },
 ];
 
 export default function DesktopSeoPage() {
+    // Art direction: phones get a crop of the main area, readable at 360 px.
+    const heroAlt = "Rechly Desktop: Übersicht mit bezahlten, offenen und überfälligen Rechnungen sowie Ausgaben";
+    const { props: heroDesktop } = getImageProps({
+        ...SHOTS.overview,
+        alt: heroAlt,
+        priority: true,
+        sizes: "(max-width: 1128px) calc(100vw - 48px), 1080px",
+    });
+    const { props: heroMobile } = getImageProps({
+        ...SHOTS.overviewMobile,
+        alt: heroAlt,
+        sizes: "calc(100vw - 32px)",
+    });
     const jsonLd = {
         "@context": "https://schema.org",
         "@graph": [
@@ -109,12 +251,17 @@ export default function DesktopSeoPage() {
                 downloadUrl:
                     "https://github.com/myaxyo/rechly_desktop/releases/latest/download/Rechly-Desktop-Setup-win-x64.exe",
                 installUrl: `${siteUrl}${path}#download`,
+                screenshot: [
+                    `${siteUrl}${SHOTS.overview.src}`,
+                    `${siteUrl}${SHOTS.invoices.src}`,
+                    `${siteUrl}${SHOTS.pdf.src}`,
+                ],
                 license: "https://www.gnu.org/licenses/agpl-3.0.html",
                 isAccessibleForFree: true,
                 featureList: [
                     "Offline-Betrieb mit lokaler Datenbank ohne Cloud-Zwang",
                     "Uneingeschränkte Vollversion ohne Abo und ohne Rechnungslimit",
-                    "E-Rechnung Generator & Viewer (XRechnung 3.0 XML & ZUGFeRD 2.3 PDF/A-3)",
+                    "E-Rechnung erstellen & importieren (XRechnung 3.0 XML & ZUGFeRD 2.3 PDF/A-3)",
                     "Angebote, Rechnungen, Abschlagsrechnungen und Gutschriften",
                     "GiroCode (EPC-QR-Code) für SEPA-Überweisungen per Banking-App",
                     "Regelbesteuerung (19 %/7 %) und Kleinunternehmerregelung (§ 19 UStG)",
@@ -151,7 +298,7 @@ export default function DesktopSeoPage() {
                         "@type": "HowToStep",
                         position: 3,
                         name: "Firmendaten eintragen und erste PDF- oder E-Rechnung erstellen",
-                        text: "Hinterlege einmalig deine Adresse, Steuernummer/USt-IdNr., IBAN und dein Logo. Danach erstellst du sofort unbegrenzt viele Angebote, DIN-5008-Rechnungen, XRechnungen und ZUGFeRD-Dokumente.",
+                        text: "Hinterlege einmalig deine Adresse, Steuernummer/USt-IdNr., IBAN und dein Logo. Danach erstellst du unbegrenzt viele Angebote, DIN-5008-Rechnungen, XRechnungen und ZUGFeRD-Dokumente.",
                     },
                 ],
             },
@@ -194,427 +341,405 @@ export default function DesktopSeoPage() {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
             />
+            <a href="#inhalt" className={s.skip}>
+                Zum Inhalt
+            </a>
             <Navbar />
 
-            {/* Hero Header */}
-            <section className={s.hero}>
-                <div className={s.container}>
-                    {/* Breadcrumb */}
-                    <nav aria-label="Breadcrumb" className={s.crumbs}>
-                        <Link href="/">Startseite</Link>
-                        <ChevronRight size={14} aria-hidden="true" />
-                        <span className={s.crumbsCurrent} aria-current="page">
-                            Rechly Desktop – Kostenlose Vollversion
-                        </span>
-                    </nav>
-
-                    <p className={s.kicker}>Offline-Vollversion · Kein Abo</p>
-
-                    <h1>
-                        Rechnungsprogramm kostenlos herunterladen: Echte Offline-Vollversion für Windows & Mac
-                    </h1>
-
-                    <p className={s.heroText}>
-                        Mit <strong>Rechly Desktop</strong> installierst du ein vollwertiges{" "}
-                        <strong>Open-Source-Rechnungsprogramm</strong> direkt auf deinem PC oder Mac. Kundendaten, Angebote und Rechnungen liegen lokal auf deiner Festplatte – ohne Registrierung, ohne Abo und ohne Rechnungslimit.
-                    </p>
-
-                    <div className={s.heroMeta}>
-                        <span>
-                            <Monitor size={15} aria-hidden="true" />
-                            Offline-Vollversion · Kein Abo
-                        </span>
-                        <span>Windows 10/11 & macOS (M1–M4 / Intel)</span>
-                        <span>XRechnung 3.0 & ZUGFeRD 2.3 integriert</span>
-                    </div>
-
-                    <div className={s.actions}>
-                        <a href="#download" className={s.button}>
-                            <Download size={17} aria-hidden="true" />
-                            Direkt zum kostenlosen Download (Win & Mac)
-                        </a>
-                        <Link href="/tools/rechnungsgenerator" className={s.buttonSecondary}>
-                            <Sparkles size={17} aria-hidden="true" />
-                            Oder direkt im Browser testen (ohne Installation)
-                        </Link>
-                    </div>
-
-                    {/* Key metrics bar */}
-                    <div className={s.facts}>
-                        <div>
-                            <p className={s.factLabel}>Lizenz & Preis</p>
-                            <p className={s.factValue}>Kostenlose Vollversion</p>
-                            <p className={s.factSub}>Open Source (AGPL-3.0)</p>
-                        </div>
-                        <div>
-                            <p className={s.factLabel}>Datenhaltung</p>
-                            <p className={s.factValue}>Lokal (SQLite)</p>
-                            <p className={s.factSub}>Kein Account, keine Cloud</p>
-                        </div>
-                        <div>
-                            <p className={s.factLabel}>E-Rechnung 2025–2028</p>
-                            <p className={s.factValue}>XRechnung & ZUGFeRD</p>
-                            <p className={s.factSub}>Nach der Norm EN 16931</p>
-                        </div>
-                        <div>
-                            <p className={s.factLabel}>Systeme</p>
-                            <p className={s.factValue}>Windows & macOS</p>
-                            <p className={s.factSub}>.exe Setup & .dmg Installer</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Interactive OS-Aware Download Section */}
-            <DownloadSection />
-
-            {/* Main SEO Content */}
-            <main className={[s.container, s.main].join(" ")}>
-                {/* 8 Core Features Grid */}
-                <section className={s.section}>
-                    <div className={s.sectionHead}>
-                        <span className={s.kicker}>
-                            Funktionsumfang der Desktop-Vollversion
-                        </span>
-                        <h2>
-                            Warum Selbstständige, Handwerker & KMU auf Rechly Desktop wechseln
-                        </h2>
-                        <p className={s.lead}>
-                            Viele „kostenlose“ Rechnungsprogramme sind zeitlich begrenzte Testphasen oder begrenzen die Zahl der Rechnungen. Rechly Desktop enthält alle Funktionen ohne Testphase und ohne Limit auf deinem eigenen Rechner:
-                        </p>
-                    </div>
-
-                    <div className={s.featureGrid}>
-                        <div className={s.card}>
-                            <span className={s.cardIcon}>
-                                <HardDrive size={22} aria-hidden="true" />
+            <main id="inhalt" tabIndex={-1}>
+                {/* Hero */}
+                <section className={s.hero} aria-labelledby="desktop-title">
+                    <div className={s.container}>
+                        <nav aria-label="Breadcrumb" className={s.crumbs}>
+                            <Link href="/">Startseite</Link>
+                            <ChevronRight size={14} aria-hidden="true" />
+                            <span className={s.crumbsCurrent} aria-current="page">
+                                Rechly Desktop
                             </span>
-                            <h3>1. Offline & lokale SQLite-Datenbank</h3>
-                            <p>
-                                Deine Finanz- und Kundendaten bleiben auf deinem Computer, solange du keine optionale Cloud-KI nutzt. Kein Login und kein Cloud-Zwang – auch im Funkloch oder auf der Baustelle nutzbar.
+                        </nav>
+
+                        <div className={s.heroCopy}>
+                            <p className={s.kicker}>
+                                <span className={s.statusDot} aria-hidden="true" />
+                                Für Windows & macOS · Open Source
                             </p>
-                        </div>
 
-                        <div className={s.card}>
-                            <span className={s.cardIcon}>
-                                <FileCode2 size={22} aria-hidden="true" />
-                            </span>
-                            <h3>2. Lokales ZUGFeRD- & XRechnung-Tool (EN 16931)</h3>
-                            <p>
-                                Für die B2B-E-Rechnungspflicht ohne Zusatzkosten: Erstelle XRechnung-3.0-XML-Dateien (inkl. Leitweg-ID & BT-34) sowie hybride ZUGFeRD-2.3-PDF/A-3-Dokumente und öffne eingehende E-Rechnungen.
+                            <h1 id="desktop-title">
+                                Rechnungsprogramm kostenlos herunterladen:{" "}
+                                <span>Echte Offline-Vollversion für Windows & Mac</span>
+                            </h1>
+
+                            <p className={s.heroText}>
+                                Mit <strong>Rechly Desktop</strong> installierst du ein vollwertiges{" "}
+                                <strong>Open-Source-Rechnungsprogramm</strong> direkt auf deinem PC oder Mac.
+                                Kundendaten, Angebote und Rechnungen liegen lokal auf deiner Festplatte: ohne
+                                Registrierung, ohne Abo und ohne Rechnungslimit.
                             </p>
-                        </div>
 
-                        <div className={s.card}>
-                            <span className={s.cardIcon}>
-                                <Layers size={22} aria-hidden="true" />
-                            </span>
-                            <h3>3. Angebote, Rechnungen, Abschläge & Gutschriften</h3>
-                            <p>
-                                Schreibe Angebote und Kostenvoranschläge und wandle sie mit einem Klick in eine fertige Rechnung um. Inklusive Stornorechnungen und einer Übersicht überfälliger Rechnungen; Mahnungen erstellst du in der Web-Version.
-                            </p>
-                        </div>
-
-                        <div className={s.card}>
-                            <span className={s.cardIcon}>
-                                <QrCode size={22} aria-hidden="true" />
-                            </span>
-                            <h3>4. GiroCode (EPC-QR), Regelbesteuerung & § 19 UStG</h3>
-                            <p>
-                                Jede PDF-Rechnung enthält auf Wunsch einen scannbaren SEPA-GiroCode für die Überweisung per Banking-App. Unterstützt Regelbesteuerung (19 %/7 %) und Kleinunternehmer (§ 19 UStG); Rechnungen nach § 13b UStG und § 35a EStG erstellst du in der Web-Version.
-                            </p>
-                        </div>
-
-                        <div className={s.card}>
-                            <span className={s.cardIcon}>
-                                <FileSpreadsheet size={22} aria-hidden="true" />
-                            </span>
-                            <h3>5. Ausgaben & DATEV-Export</h3>
-                            <p>
-                                Erfasse Eingangsrechnungen und Betriebsausgaben und exportiere Buchungsdaten als DATEV- oder CSV-Datei für deine Steuerberatung.
-                            </p>
-                        </div>
-
-                        <div className={s.card}>
-                            <span className={s.cardIcon}>
-                                <Cpu size={22} aria-hidden="true" />
-                            </span>
-                            <h3>6. Optionale lokale KI (Ollama & Bring-Your-Own-Key)</h3>
-                            <p>
-                                Nutze auf Wunsch lokale Sprachmodelle über Ollama (auf deiner eigenen Hardware) oder deinen eigenen API-Schlüssel für die Schnelleingabe: Rechnung aus einem kurzen Text erstellen.
-                            </p>
-                        </div>
-                    </div>
-                </section>
-
-                {/* Comparison Table: Rechly Desktop vs Cloud SaaS vs Word/Excel */}
-                <section className={s.section}>
-                    <div className={s.sectionHead}>
-                        <span className={s.kicker}>
-                            Direkter Systemvergleich
-                        </span>
-                        <h2>
-                            Rechly Desktop vs. Cloud-Abo-Software vs. Word & Excel
-                        </h2>
-                        <p className={s.lead}>
-                            Wie sich ein lokales Open-Source-Rechnungsprogramm von Cloud-Abos und Word-Vorlagen unterscheidet:
-                        </p>
-                    </div>
-
-                    <div className={s.tableWrap}>
-                        <table className={s.table}>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Kriterium</th>
-                                    <th scope="col" className={s.rechlyCol}>
-                                        Rechly Desktop (Vollversion)
-                                    </th>
-                                    <th scope="col">
-                                        Klassische Cloud-Abos (SaaS)
-                                    </th>
-                                    <th scope="col">
-                                        Word / Excel Vorlagen
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <th scope="row">Offline-Nutzung ohne Internet</th>
-                                    <td className={s.rechlyCol}>
-                                        <span className={s.yes}>
-                                            <CheckCircle2 size={16} aria-hidden="true" />
-                                            Lokal & offline nutzbar
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <span className={s.no}>
-                                            <XCircle size={16} aria-hidden="true" />
-                                            Meist nur mit Internetverbindung
-                                        </span>
-                                    </td>
-                                    <td>Ja (aber ohne Datenbank)</td>
-                                </tr>
-                                <tr>
-                                    <th scope="row">E-Rechnung (XRechnung 3.0 & ZUGFeRD)</th>
-                                    <td className={s.rechlyCol}>
-                                        <span className={s.yes}>
-                                            <CheckCircle2 size={16} aria-hidden="true" />
-                                            Voll integriert (Generator & Viewer)
-                                        </span>
-                                    </td>
-                                    <td>Oft erst ab mittlerem Abo-Tarif</td>
-                                    <td>
-                                        <span className={s.no}>
-                                            <XCircle size={16} aria-hidden="true" />
-                                            Nicht EN-16931-konform
-                                        </span>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th scope="row">Rechnungs- & Kundenlimit</th>
-                                    <td className={s.rechlyCol}>Unbegrenzt</td>
-                                    <td>Im Basistarif oft stark limitiert</td>
-                                    <td>Manuelle Einzeldateien</td>
-                                </tr>
-                                <tr>
-                                    <th scope="row">Automatische Fortlauf-Nummern & Kundenstamm</th>
-                                    <td className={s.rechlyCol}>
-                                        <span className={s.yes}>
-                                            <CheckCircle2 size={16} aria-hidden="true" />
-                                            Automatisch fortlaufend
-                                        </span>
-                                    </td>
-                                    <td>Ja</td>
-                                    <td>Hohes Risiko für Tipp- & Duplikatfehler</td>
-                                </tr>
-                                <tr>
-                                    <th scope="row">Quellcode-Transparenz & Vendor-Lock-in</th>
-                                    <td className={s.rechlyCol}>Open Source (AGPL-3.0) · Offene SQLite-DB</td>
-                                    <td>Proprietär, Preise legt der Anbieter fest</td>
-                                    <td>Lokale Dateien ohne Auswertung</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                {/* Step-by-Step Installation & Setup Guide */}
-                <section className={s.section}>
-                    <div className={s.stepsCard}>
-                        <div className={s.sectionHead}>
-                            <span className={s.kicker}>
-                                Schnellstart-Anleitung
-                            </span>
-                            <h2>
-                                In wenigen Minuten installiert: So startest du mit Rechly Desktop
-                            </h2>
-                        </div>
-
-                        <div className={s.stepsGrid}>
-                            <div className={s.step}>
-                                <span className={s.stepNum}>1</span>
-                                <h3>Installer für Windows oder Mac laden</h3>
-                                <p>
-                                    Lade oben die{" "}
-                                    <code>Rechly-Desktop-Setup-win-x64.exe</code>{" "}
-                                    für Windows 10/11 oder die{" "}
-                                    <code>.dmg</code>{" "}
-                                    für macOS direkt aus den offiziellen GitHub-Releases herunter.
-                                </p>
+                            <div className={s.actions}>
+                                <a href="#download" className={s.button}>
+                                    <Download size={18} aria-hidden="true" />
+                                    Kostenlos herunterladen
+                                </a>
+                                <Link prefetch={false} href="/register" className={s.buttonSecondary}>
+                                    <Globe size={17} aria-hidden="true" />
+                                    Lieber im Browser? Web-Version
+                                </Link>
                             </div>
 
-                            <div className={s.step}>
-                                <span className={s.stepNum}>2</span>
-                                <h3>Ohne Registrierung lokal starten</h3>
-                                <p>
-                                    Beim ersten Start legt Rechly automatisch deine lokale Datenbank an. Du brauchst kein Cloud-Konto und hinterlegst keine Zahlungsdaten.
-                                </p>
-                            </div>
-
-                            <div className={s.step}>
-                                <span className={s.stepNum}>3</span>
-                                <h3>Briefkopf anpassen & loslegen</h3>
-                                <p>
-                                    Trage deine Firmendaten, Steuernummer/USt-IdNr., Bankverbindung und dein Firmenlogo ein. Danach erstellst du Angebote, DIN-5008-Rechnungen und XRechnungen.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                {/* Technical Specs & System Requirements */}
-                <section className={s.section}>
-                    <div className={s.splitGrid}>
-                        <div className={s.panel}>
-                            <h2 className={s.panelTitle}>
-                                <ShieldCheck size={20} aria-hidden="true" />
-                                Technische Daten & Systemvoraussetzungen
-                            </h2>
-                            <dl className={s.specList}>
-                                <div className={s.specRow}>
-                                    <dt>Windows-Version:</dt>
-                                    <dd>Windows 10 & Windows 11 (64-Bit x64)</dd>
-                                </div>
-                                <div className={s.specRow}>
-                                    <dt>macOS-Version:</dt>
-                                    <dd>macOS 13+ (Apple Silicon & Intel)</dd>
-                                </div>
-                                <div className={s.specRow}>
-                                    <dt>Lokale Datenbank:</dt>
-                                    <dd>SQLite (lokales Dateisystem, 1-Klick-Backup)</dd>
-                                </div>
-                                <div className={s.specRow}>
-                                    <dt>Unterstützte Formate:</dt>
-                                    <dd>PDF (DIN 5008), XRechnung 3.0 XML, ZUGFeRD 2.3, CSV/DATEV</dd>
-                                </div>
-                                <div className={s.specRow}>
-                                    <dt>Lizenzmodell:</dt>
-                                    <dd>Kostenlose Vollversion · Open Source (AGPL-3.0)</dd>
-                                </div>
-                            </dl>
-                        </div>
-
-                        <div className={s.panel}>
-                            <h2 className={s.panelTitle}>
-                                <Lock size={20} aria-hidden="true" />
-                                Für wen eignet sich das Offline-Fakturierungsprogramm?
-                            </h2>
-                            <ul className={s.checkList}>
+                            <ul className={s.heroMeta} aria-label="Auf einen Blick">
                                 <li>
-                                    <CheckCircle2 size={16} aria-hidden="true" />
-                                    <span>
-                                        <strong>Kleinunternehmer (§ 19 UStG) & Nebengewerbe:</strong> Keine monatlichen Fixkosten für Rechnungssoftware, automatischer §-19-Pflichthinweis.
-                                    </span>
+                                    <CheckCircle2 size={15} aria-hidden="true" />
+                                    Windows 10/11 & macOS 13+
                                 </li>
                                 <li>
-                                    <CheckCircle2 size={16} aria-hidden="true" />
-                                    <span>
-                                        <strong>Handwerker, Bau & Dienstleister:</strong> Angebote, Abschlagsrechnungen und Kostenvoranschläge; § 13b- und § 35a-Rechnungen in der Web-Version.
-                                    </span>
+                                    <CheckCircle2 size={15} aria-hidden="true" />
+                                    Keine Registrierung
                                 </li>
                                 <li>
-                                    <CheckCircle2 size={16} aria-hidden="true" />
-                                    <span>
-                                        <strong>Freiberufler, IT-Consultants & Agenturen:</strong> Schnelle Projektabrechnung, Stundensätze, B2B-/B2G-XRechnung mit Leitweg-ID.
-                                    </span>
-                                </li>
-                                <li>
-                                    <CheckCircle2 size={16} aria-hidden="true" />
-                                    <span>
-                                        <strong>Datenschutzbewusste Teams:</strong> Lokale Speicherung ohne Weitergabe von Kundendaten an externe Cloud-Server.
-                                    </span>
+                                    <CheckCircle2 size={15} aria-hidden="true" />
+                                    XRechnung 3.0 & ZUGFeRD 2.3
                                 </li>
                             </ul>
                         </div>
+
+                        <figure className={s.heroShot}>
+                            <div className={s.window}>
+                                <div className={s.windowBar} aria-hidden="true">
+                                    <span />
+                                    <span />
+                                    <span />
+                                    <p>Rechly Desktop</p>
+                                </div>
+                                <picture>
+                                    <source media="(max-width: 600px)" srcSet={heroMobile.srcSet} sizes={heroMobile.sizes} />
+                                    <img
+                                        {...heroDesktop}
+                                        alt={heroAlt}
+                                        className={s.windowImage}
+                                    />
+                                </picture>
+                            </div>
+                            <figcaption>Echte Ansicht von Rechly Desktop mit Beispieldaten</figcaption>
+                        </figure>
+
+                        <dl className={s.facts}>
+                            <div>
+                                <dt>Lizenz</dt>
+                                <dd>Kostenlose Vollversion</dd>
+                                <dd className={s.factSub}>Open Source (AGPL-3.0)</dd>
+                            </div>
+                            <div>
+                                <dt>Datenhaltung</dt>
+                                <dd>Lokal (SQLite)</dd>
+                                <dd className={s.factSub}>Kein Konto nötig</dd>
+                            </div>
+                            <div>
+                                <dt>E-Rechnung</dt>
+                                <dd>XRechnung & ZUGFeRD</dd>
+                                <dd className={s.factSub}>Nach der Norm EN 16931</dd>
+                            </div>
+                            <div>
+                                <dt>Systeme</dt>
+                                <dd>Windows & macOS</dd>
+                                <dd className={s.factSub}>.exe Setup & .dmg Installer</dd>
+                            </div>
+                        </dl>
                     </div>
                 </section>
 
-                {/* FAQs */}
-                <section className={s.section}>
-                    <div className={s.sectionHead}>
-                        <span className={s.kicker}>
-                            <HelpCircle size={14} aria-hidden="true" /> Häufige Fragen
-                        </span>
-                        <h2>
-                            Häufige Fragen zum kostenlosen Rechnungsprogramm (Desktop-Vollversion)
-                        </h2>
-                    </div>
-                    <div className={s.faqGrid}>
-                        {DESKTOP_FAQS.map((faq) => (
-                            <article key={faq.question}>
-                                <h3>{faq.question}</h3>
-                                <p>{faq.answer}</p>
-                            </article>
-                        ))}
-                    </div>
-                </section>
+                {/* OS-aware download */}
+                <DownloadSection />
 
-                {/* Internal Cluster Links */}
-                <section className={[s.section, s.cluster].join(" ")}>
-                    <h2>Weitere kostenlose Rechly-Werkzeuge & Ratgeber</h2>
-                    <div className={s.clusterGrid}>
-                        <Link href="/tools/rechnungsgenerator" className={s.clusterLink}>
-                            <p className={s.clusterLinkTitle}>
-                                Online-Rechnungsgenerator
-                                <ArrowRight size={16} aria-hidden="true" />
+                <div className={[s.container, s.main].join(" ")}>
+                    {/* Features */}
+                    <section className={s.section} aria-labelledby="funktionen">
+                        <div className={s.sectionHead}>
+                            <p className={s.kicker}>Funktionsumfang der Desktop-Vollversion</p>
+                            <h2 id="funktionen">
+                                Warum Selbstständige, Handwerker & KMU auf Rechly Desktop wechseln
+                            </h2>
+                            <p className={s.lead}>
+                                Viele „kostenlose“ Rechnungsprogramme sind zeitlich begrenzte Testphasen oder
+                                begrenzen die Zahl der Rechnungen. Rechly Desktop enthält alle Funktionen ohne
+                                Testphase und ohne Limit auf deinem eigenen Rechner:
                             </p>
-                            <p>Direkt im Browser PDF-Rechnungen & XRechnungen ohne Download erstellen.</p>
-                        </Link>
-                        <Link href="/tools/angebotsgenerator" className={s.clusterLink}>
-                            <p className={s.clusterLinkTitle}>
-                                Kostenloser Angebotsgenerator
-                                <ArrowRight size={16} aria-hidden="true" />
+                        </div>
+
+                        <div className={s.featureGrid}>
+                            {FEATURES.map(({ icon: Icon, title, text }) => (
+                                <article key={title} className={s.card}>
+                                    <span className={s.cardIcon}>
+                                        <Icon size={20} aria-hidden="true" />
+                                    </span>
+                                    <h3>{title}</h3>
+                                    <p>{text}</p>
+                                </article>
+                            ))}
+                        </div>
+                    </section>
+
+                    {/* Screenshots */}
+                    <section className={s.section} aria-labelledby="ansichten">
+                        <div className={s.sectionHead}>
+                            <p className={s.kicker}>So sieht Rechly Desktop aus</p>
+                            <h2 id="ansichten">Rechnungen verwalten und als PDF, ZUGFeRD oder XRechnung ausgeben</h2>
+                        </div>
+                        <div className={s.gallery}>
+                            <figure className={s.galleryItem}>
+                                <div className={s.galleryFrame}>
+                                    <Image
+                                        {...SHOTS.invoices}
+                                        alt="Rechnungsliste in Rechly Desktop mit Status Entwurf, Offen, Überfällig und Bezahlt sowie Export als PDF, ZUGFeRD und XRechnung"
+                                        sizes="(max-width: 900px) calc(100vw - 32px), 640px"
+                                        className={s.galleryImage}
+                                    />
+                                </div>
+                                <figcaption>
+                                    <strong>Rechnungsliste</strong>
+                                    Status auf einen Blick, Export als PDF, ZUGFeRD oder XRechnung mit einem Klick.
+                                </figcaption>
+                            </figure>
+                            <figure className={s.galleryItem}>
+                                <div className={[s.galleryFrame, s.galleryPaper].join(" ")}>
+                                    <Image
+                                        {...SHOTS.pdf}
+                                        alt="PDF-Vorschau einer Rechnung nach DIN 5008 in Rechly Desktop"
+                                        sizes="(max-width: 900px) calc(100vw - 32px), 420px"
+                                        className={s.galleryImage}
+                                    />
+                                </div>
+                                <figcaption>
+                                    <strong>PDF-Vorschau</strong>
+                                    Layout nach DIN 5008, wahlweise als Vorlage Modern oder Minimal.
+                                </figcaption>
+                            </figure>
+                        </div>
+                    </section>
+
+                    {/* Comparison */}
+                    <section className={s.section} aria-labelledby="vergleich">
+                        <div className={s.sectionHead}>
+                            <p className={s.kicker}>Direkter Systemvergleich</p>
+                            <h2 id="vergleich">Rechly Desktop vs. Cloud-Abo-Software vs. Word & Excel</h2>
+                            <p className={s.lead}>
+                                Wie sich ein lokales Open-Source-Rechnungsprogramm von Cloud-Abos und Word-Vorlagen
+                                unterscheidet:
                             </p>
-                            <p>Angebote & Kostenvoranschläge nach DIN 5008 online schreiben & als PDF speichern.</p>
-                        </Link>
-                        <Link href="/tools/e-rechnung-viewer" className={s.clusterLink}>
-                            <p className={s.clusterLinkTitle}>
-                                XRechnung & ZUGFeRD Viewer
-                                <ArrowRight size={16} aria-hidden="true" />
+                        </div>
+
+                        <div className={s.tableWrap}>
+                            <table className={s.table}>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Kriterium</th>
+                                        <th scope="col" className={s.rechlyCol}>
+                                            Rechly Desktop
+                                        </th>
+                                        <th scope="col">Cloud-Abos (SaaS)</th>
+                                        <th scope="col">Word- / Excel-Vorlagen</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {COMPARISON.map((row) => (
+                                        <tr key={row.label}>
+                                            <th scope="row">{row.label}</th>
+                                            <td className={s.rechlyCol} data-label="Rechly Desktop">
+                                                {renderCell(row.rechly)}
+                                            </td>
+                                            <td data-label="Cloud-Abos">{renderCell(row.cloud)}</td>
+                                            <td data-label="Word / Excel">{renderCell(row.office)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    {/* Steps */}
+                    <section className={s.section} aria-labelledby="schnellstart">
+                        <div className={s.stepsCard}>
+                            <div className={s.sectionHead}>
+                                <p className={s.kicker}>Schnellstart-Anleitung</p>
+                                <h2 id="schnellstart">
+                                    In wenigen Minuten installiert: So startest du mit Rechly Desktop
+                                </h2>
+                            </div>
+
+                            <ol className={s.stepsGrid}>
+                                <li className={s.step}>
+                                    <span className={s.stepNum} aria-hidden="true">1</span>
+                                    <h3>Installer für Windows oder Mac laden</h3>
+                                    <p>
+                                        Lade oben die <code>.exe</code> für Windows 10/11 oder die{" "}
+                                        <code>.dmg</code> für macOS direkt aus den offiziellen GitHub-Releases
+                                        herunter.
+                                    </p>
+                                </li>
+                                <li className={s.step}>
+                                    <span className={s.stepNum} aria-hidden="true">2</span>
+                                    <h3>Ohne Registrierung lokal starten</h3>
+                                    <p>
+                                        Beim ersten Start legt Rechly automatisch deine lokale Datenbank an. Du
+                                        brauchst kein Cloud-Konto und hinterlegst keine Zahlungsdaten.
+                                    </p>
+                                </li>
+                                <li className={s.step}>
+                                    <span className={s.stepNum} aria-hidden="true">3</span>
+                                    <h3>Briefkopf anpassen & loslegen</h3>
+                                    <p>
+                                        Trage Firmendaten, Steuernummer/USt-IdNr., Bankverbindung und Logo ein.
+                                        Danach erstellst du Angebote, DIN-5008-Rechnungen und XRechnungen.
+                                    </p>
+                                </li>
+                            </ol>
+                        </div>
+                    </section>
+
+                    {/* Specs & audience */}
+                    <section className={s.section} aria-label="Systemvoraussetzungen und Zielgruppen">
+                        <div className={s.splitGrid}>
+                            <div className={s.panel}>
+                                <h2 className={s.panelTitle}>
+                                    <ShieldCheck size={20} aria-hidden="true" />
+                                    Technische Daten & Systemvoraussetzungen
+                                </h2>
+                                <dl className={s.specList}>
+                                    <div className={s.specRow}>
+                                        <dt>Windows</dt>
+                                        <dd>Windows 10 & 11 (64-Bit, x64)</dd>
+                                    </div>
+                                    <div className={s.specRow}>
+                                        <dt>macOS</dt>
+                                        <dd>macOS 13+ (Apple Silicon & Intel)</dd>
+                                    </div>
+                                    <div className={s.specRow}>
+                                        <dt>Datenbank</dt>
+                                        <dd>SQLite, lokal auf deinem Rechner</dd>
+                                    </div>
+                                    <div className={s.specRow}>
+                                        <dt>Backup</dt>
+                                        <dd>Verschlüsselte Sicherungsdatei</dd>
+                                    </div>
+                                    <div className={s.specRow}>
+                                        <dt>Formate</dt>
+                                        <dd>PDF (DIN 5008), XRechnung 3.0, ZUGFeRD 2.3, CSV/DATEV</dd>
+                                    </div>
+                                    <div className={s.specRow}>
+                                        <dt>Lizenz</dt>
+                                        <dd>Kostenlose Vollversion, Open Source (AGPL-3.0)</dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            <div className={s.panel}>
+                                <h2 className={s.panelTitle}>
+                                    <Lock size={20} aria-hidden="true" />
+                                    Für wen eignet sich das Offline-Fakturierungsprogramm?
+                                </h2>
+                                <ul className={s.checkList}>
+                                    <li>
+                                        <CheckCircle2 size={16} aria-hidden="true" />
+                                        <span>
+                                            <strong>Kleinunternehmer (§ 19 UStG) & Nebengewerbe:</strong> Keine
+                                            monatlichen Fixkosten für Rechnungssoftware, automatischer
+                                            §-19-Pflichthinweis.
+                                        </span>
+                                    </li>
+                                    <li>
+                                        <CheckCircle2 size={16} aria-hidden="true" />
+                                        <span>
+                                            <strong>Handwerker, Bau & Dienstleister:</strong> Angebote,
+                                            Abschlagsrechnungen und Kostenvoranschläge; § 13b- und § 35a-Rechnungen
+                                            in der Web-Version.
+                                        </span>
+                                    </li>
+                                    <li>
+                                        <CheckCircle2 size={16} aria-hidden="true" />
+                                        <span>
+                                            <strong>Freiberufler, IT-Consultants & Agenturen:</strong> Zeiten
+                                            erfassen und abrechnen, Stundensätze, B2B-/B2G-XRechnung mit Leitweg-ID.
+                                        </span>
+                                    </li>
+                                    <li>
+                                        <CheckCircle2 size={16} aria-hidden="true" />
+                                        <span>
+                                            <strong>Datenschutzbewusste Teams:</strong> Kundendaten liegen lokal;
+                                            eine Cloud-KI wird nur genutzt, wenn du sie selbst einschaltest.
+                                        </span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* FAQ */}
+                    <section className={s.section} aria-labelledby="faq">
+                        <div className={s.sectionHead}>
+                            <p className={s.kicker}>
+                                <HelpCircle size={14} aria-hidden="true" /> Häufige Fragen
                             </p>
-                            <p>XML- und ZUGFeRD-Rechnungen kostenlos im Browser öffnen, prüfen & lesbar anzeigen.</p>
-                        </Link>
-                        <Link href="/vorlagen" className={s.clusterLink}>
-                            <p className={s.clusterLinkTitle}>
-                                18 Rechnungsvorlagen
-                                <ArrowRight size={16} aria-hidden="true" />
-                            </p>
-                            <p>Muster für Handwerker, Gebäudereinigung, Kleinunternehmer, Bau (§ 13b) & Privat.</p>
-                        </Link>
-                        <Link href="/kostenlose-rechnungssoftware" className={s.clusterLink}>
-                            <p className={s.clusterLinkTitle}>
-                                Ratgeber: Kostenlose Rechnungssoftware
-                                <ArrowRight size={16} aria-hidden="true" />
-                            </p>
-                            <p>Worauf du bei kostenloser Rechnungssoftware in Deutschland achten solltest.</p>
-                        </Link>
-                        <Link href="/open-source" className={s.clusterLink}>
-                            <p className={s.clusterLinkTitle}>
-                                Open-Source-Architektur & Self-Hosting
-                                <ArrowRight size={16} aria-hidden="true" />
-                            </p>
-                            <p>Quellcode, Docker-Setup und technische Hintergründe zu Rechly.</p>
-                        </Link>
+                            <h2 id="faq">Häufige Fragen zum kostenlosen Rechnungsprogramm (Desktop-Vollversion)</h2>
+                        </div>
+                        <div className={s.faqList}>
+                            {DESKTOP_FAQS.map((faq, index) => (
+                                <details key={faq.question} className={s.faqItem} open={index === 0}>
+                                    <summary>
+                                        <h3>{faq.question}</h3>
+                                        <Plus size={18} aria-hidden="true" className={s.faqIcon} />
+                                    </summary>
+                                    <p>{faq.answer}</p>
+                                </details>
+                            ))}
+                        </div>
+                    </section>
+
+                    {/* Internal links */}
+                    <section className={s.section} aria-labelledby="weitere">
+                        <div className={s.sectionHead}>
+                            <h2 id="weitere">Weitere kostenlose Rechly-Werkzeuge & Ratgeber</h2>
+                        </div>
+                        <div className={s.clusterGrid}>
+                            {CLUSTER_LINKS.map((link) => (
+                                <Link key={link.href} href={link.href} className={s.clusterLink}>
+                                    <span className={s.clusterLinkTitle}>
+                                        {link.title}
+                                        <ArrowRight size={16} aria-hidden="true" />
+                                    </span>
+                                    <span className={s.clusterLinkText}>{link.text}</span>
+                                </Link>
+                            ))}
+                        </div>
+                    </section>
+                </div>
+
+                {/* Closing CTA */}
+                <section className={s.cta} aria-labelledby="cta-title">
+                    <div className={s.container}>
+                        <div className={s.ctaInner}>
+                            <div>
+                                <h2 id="cta-title">Bereit für deine erste Rechnung?</h2>
+                                <p>
+                                    Rechly Desktop herunterladen, Firmendaten eintragen, loslegen. Kostenlos und Open
+                                    Source.
+                                </p>
+                            </div>
+                            <div className={s.ctaActions}>
+                                <a href="#download" className={s.buttonLight}>
+                                    <Download size={18} aria-hidden="true" />
+                                    Zum Download
+                                </a>
+                                <a
+                                    href="https://github.com/myaxyo/rechly_desktop"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={s.buttonGhost}
+                                >
+                                    <Code2 size={17} aria-hidden="true" />
+                                    Quellcode auf GitHub
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </section>
             </main>
