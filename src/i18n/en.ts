@@ -536,6 +536,8 @@ export const en = {
         "settings.accentColorHint": "Used for the title, divider and grand total. Very light colours are blocked so the printout stays readable.",
         "settings.accentCustom": "Custom colour",
         "settings.accentTooLight": "This colour is too light on white paper. Please pick a darker one.",
+        "settings.rechlyCredit": "Rechly note on PDFs",
+        "settings.rechlyCreditHint": "Prints a small grey line “Created with Rechly · rechly.de” at the bottom of invoices and offers. PDF only, never in the e-invoice data (XML).",
         "settings.invoiceTexts": "Invoices",
         "settings.offerTexts": "Offers",
         "settings.introText": "Intro text (above the items)",

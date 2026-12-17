@@ -78,6 +78,7 @@ const emptyCompany: CompanyValues = {
     invoice_closing_text: "",
     offer_intro_text: "",
     offer_closing_text: "",
+    show_rechly_credit: true,
 };
 
 function Field({

@@ -9,7 +9,7 @@ import path from "node:path";
 import type { InvoiceWithDetails, OfferWithDetails, UserCompany } from "@/types";
 import { isPdfSafeLogo } from "@/lib/companyLogo";
 import { formatServicePeriod, hasItemServicePeriod } from "@/lib/invoiceForm";
-import { resolveAccentColor, resolveDocumentTexts } from "@/lib/documentStyle";
+import { rechlyCreditText, resolveAccentColor, resolveDocumentTexts } from "@/lib/documentStyle";
 import { parseEInvoiceData } from "./identifiers";
 import { calculateLineItemTotals, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
 import {
@@ -53,6 +53,10 @@ const PAGE_MARGIN_X = 50;
 const PAGE_TOP_Y = 45;
 const CONTENT_BOTTOM_Y = 738;
 const FOOTER_TOP_Y = 758;
+/** Baseline area of the small Rechly credit, below the three footer columns. */
+const CREDIT_Y = 815;
+/** Lighter than every footer text, so the credit stays the quietest thing on the page. */
+const CREDIT_COLOR = "#999999";
 
 /** Set when the letterhead renders an offer instead of an invoice. */
 interface OfferRenderOptions {
@@ -181,6 +185,8 @@ async function renderLetterheadPdf(
             offer ? "offer" : invoice.correction_type ? "correction" : "invoice",
         );
 
+        const creditText = rechlyCreditText(company, "de");
+
         const drawFooter = () => {
             doc.fillColor(C.borderMedium)
                 .rect(PAGE_MARGIN_X, FOOTER_TOP_Y, pageWidth, 1)
@@ -233,6 +239,23 @@ async function renderLetterheadPdf(
             }
             if (taxLines) {
                 doc.text(taxLines, col3X, bodyY, { width: colWidth, height: 42 });
+            }
+
+            // Small "made with Rechly" credit below the footer columns. PDF
+            // only: the embedded XML never mentions it. Can be switched off
+            // in the document settings.
+            if (creditText) {
+                // Below the bottom margin, so lift it while drawing; otherwise
+                // pdfkit would start a new page for this line.
+                const bottomMargin = doc.page.margins.bottom;
+                doc.page.margins.bottom = 0;
+                doc.font("Invoice-Regular").fontSize(6).fillColor(CREDIT_COLOR);
+                doc.text(creditText, PAGE_MARGIN_X, CREDIT_Y, {
+                    width: pageWidth,
+                    align: "center",
+                    lineBreak: false,
+                });
+                doc.page.margins.bottom = bottomMargin;
             }
         };
 

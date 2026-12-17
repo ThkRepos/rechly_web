@@ -42,6 +42,8 @@ export interface UserCompany {
     offer_closing_text?: string;
     /** Default payment term in days (due date of new invoices). */
     payment_days?: number;
+    /** Small "Erstellt mit Rechly · rechly.de" line on PDFs; on unless false. */
+    show_rechly_credit?: boolean;
     created_at: number;
     updated_at: number;
 }

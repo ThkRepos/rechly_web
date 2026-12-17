@@ -126,6 +126,29 @@ export function isStandardPaymentTerms(text: unknown): boolean {
     );
 }
 
+/**
+ * The small "made with Rechly" line at the bottom of invoice and offer PDFs.
+ * PDF only: it never goes into the XRechnung/ZUGFeRD XML.
+ */
+export const RECHLY_CREDIT_TEXT = {
+    de: "Erstellt mit Rechly · rechly.de",
+    en: "Created with Rechly · rechly.de",
+} as const;
+
+/** The credit line is on unless the company switched it off. */
+export function showRechlyCredit(company?: { show_rechly_credit?: boolean | null } | null): boolean {
+    return company?.show_rechly_credit !== false;
+}
+
+/** Credit line text for a PDF, or null when the company switched it off. */
+export function rechlyCreditText(
+    company: { show_rechly_credit?: boolean | null } | null | undefined,
+    language: string = "de",
+): string | null {
+    if (!showRechlyCredit(company)) return null;
+    return language === "en" ? RECHLY_CREDIT_TEXT.en : RECHLY_CREDIT_TEXT.de;
+}
+
 /** Reads the document options from an Appwrite company document (camelCase attributes). */
 export function documentSettingsFromDoc(doc: Record<string, unknown> | null | undefined) {
     const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
@@ -136,5 +159,7 @@ export function documentSettingsFromDoc(doc: Record<string, unknown> | null | un
         offer_intro_text: text(doc?.offerIntroText),
         offer_closing_text: text(doc?.offerClosingText),
         payment_days: normalizePaymentDays(doc?.paymentDays) ?? undefined,
+        // Stored inverted, so a missing attribute (older servers, existing users) means "show".
+        show_rechly_credit: doc?.hideRechlyCredit !== true,
     };
 }

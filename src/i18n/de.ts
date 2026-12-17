@@ -543,6 +543,8 @@ export const de = {
         "settings.accentColorHint": "Für Titel, Trennlinie und Gesamtbetrag. Sehr helle Farben sind gesperrt, damit der Ausdruck lesbar bleibt.",
         "settings.accentCustom": "Eigene Farbe",
         "settings.accentTooLight": "Diese Farbe ist auf weißem Papier zu hell. Bitte eine dunklere Farbe wählen.",
+        "settings.rechlyCredit": "Rechly-Hinweis im PDF",
+        "settings.rechlyCreditHint": "Druckt unten eine kleine graue Zeile „Erstellt mit Rechly · rechly.de“ auf Rechnungen und Angebote. Nur im PDF, nicht in den E-Rechnungsdaten (XML).",
         "settings.invoiceTexts": "Rechnungen",
         "settings.offerTexts": "Angebote",
         "settings.introText": "Einleitungstext (über den Positionen)",

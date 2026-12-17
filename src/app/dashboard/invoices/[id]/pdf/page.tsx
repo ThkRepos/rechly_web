@@ -31,7 +31,7 @@ import { getCompanyInfo } from "@/lib/companyService";
 import { displayUnitPrice, documentLineTotal, formatCurrency, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
 import { formatDateGerman } from "@/lib/dateUtils";
 import { formatServicePeriod, hasItemServicePeriod } from "@/lib/invoiceForm";
-import { resolveAccentColor, resolveDocumentTexts } from "@/lib/documentStyle";
+import { rechlyCreditText, resolveAccentColor, resolveDocumentTexts } from "@/lib/documentStyle";
 import { isPdfSafeLogo } from "@/lib/companyLogo";
 import { downloadInvoiceWithFeedback } from "@/components/dashboard/eInvoiceDownloadModal";
 import type { EInvoiceFormat } from "@/lib/eRechnung/downloadClient";
@@ -232,6 +232,15 @@ const styles = StyleSheet.create({
         fontSize: 8,
         lineHeight: 1.3,
     },
+    creditLine: {
+        position: "absolute",
+        bottom: 16,
+        left: 40,
+        right: 40,
+        fontSize: 6,
+        color: "#999999",
+        textAlign: "center",
+    },
     notes: {
         marginTop: 30,
         padding: 10,
@@ -285,6 +294,7 @@ const InvoicePDF = ({
     );
     const accent = resolveAccentColor(company);
     const documentTexts = resolveDocumentTexts(company, invoice.correction_type ? "correction" : "invoice");
+    const creditText = rechlyCreditText(company, language);
     // The invoice's own terms win over the company default (same as the e-invoice PDF).
     const paymentTermsText = invoice.payment_terms?.trim() || company?.payment_terms_default || "";
 
@@ -614,6 +624,9 @@ const InvoicePDF = ({
                         </View>
                     </View>
                 </View>
+
+                {/* Small "made with Rechly" credit; can be switched off in the settings */}
+                {creditText ? <Text style={styles.creditLine}>{creditText}</Text> : null}
             </Page>
         </Document>
     );

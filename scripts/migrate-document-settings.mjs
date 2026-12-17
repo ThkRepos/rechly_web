@@ -1,6 +1,7 @@
 // Operator-only additive migration. Never expose schema changes as a public API.
 // Adds the optional document options to user_company: accent colour, default
-// intro/closing texts for invoices and offers, and the payment term in days.
+// intro/closing texts for invoices and offers, the payment term in days, and
+// hideRechlyCredit (true = no "Erstellt mit Rechly" line on PDFs; missing = shown).
 // The texts use size 20000 so Appwrite stores them as TEXT (not counted in the
 // row size). Safe to re-run.
 import { Client, Databases } from "node-appwrite";
@@ -21,6 +22,7 @@ const attributes = [
         minSize: 2000,
     })),
     { key: "paymentDays", type: "integer", create: () => db.createIntegerAttribute(database, collection, "paymentDays", false, 0, 365) },
+    { key: "hideRechlyCredit", type: "boolean", create: () => db.createBooleanAttribute(database, collection, "hideRechlyCredit", false) },
 ];
 
 for (const attribute of attributes) {

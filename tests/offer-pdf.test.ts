@@ -160,6 +160,53 @@ describe("offer PDF renderer (B1)", () => {
     });
 });
 
+describe("Rechly credit line on invoice and offer PDFs", () => {
+    const invoice: InvoiceWithDetails = {
+        id: "inv-2",
+        client_id: "cli-1",
+        invoice_number: "RE-2026-0002",
+        issue_date: "2026-12-01",
+        due_date: "2026-12-15",
+        subtotal: 1100,
+        total_vat: 209,
+        total_gross: 1309,
+        status: "sent",
+        created_at: 0,
+        updated_at: 0,
+        client: offer.client,
+        items: offer.items.map((item) => ({ ...item, invoice_id: "inv-2", unit_of_measure: "C62" })),
+    };
+    const credit = "Erstellt mit Rechly · rechly.de";
+
+    it("prints the credit on invoices and offers by default, on one page", async () => {
+        const { generateOfferPDF, generateZUGFeRDPDF } = await import("../src/lib/eRechnung/zugferd");
+        for (const fn of [() => generateZUGFeRDPDF(invoice, company), () => generateOfferPDF(offer, company)]) {
+            const { buffer, text } = await render(fn);
+            assert.ok(text.includes(credit), "credit line missing");
+            // The line sits below the bottom margin; it must not push out a second page.
+            assert.equal(buffer.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length, 1);
+        }
+    });
+
+    it("leaves the credit out when switched off", async () => {
+        const { generateOfferPDF, generateZUGFeRDPDF } = await import("../src/lib/eRechnung/zugferd");
+        const off = { ...company, show_rechly_credit: false };
+        for (const fn of [() => generateZUGFeRDPDF(invoice, off), () => generateOfferPDF(offer, off)]) {
+            const { text } = await render(fn);
+            assert.ok(!text.includes("Rechly"), "credit line still printed");
+        }
+    });
+
+    it("never puts the credit into the e-invoice XML", async () => {
+        const { generateZUGFeRDPDF } = await import("../src/lib/eRechnung/zugferd");
+        const { extractXmlFromPdf } = await import("../src/lib/eInvoiceParser");
+        const { buffer } = await render(() => generateZUGFeRDPDF(invoice, company));
+        const xml = extractXmlFromPdf(buffer);
+        assert.ok(xml && xml.includes("RE-2026-0002"));
+        assert.ok(!/Erstellt mit Rechly|rechly\.de/.test(xml!));
+    });
+});
+
 type Row = Record<string, unknown> & { $id: string };
 
 function fakeDatabases(rows: Record<string, Row[]>) {

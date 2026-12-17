@@ -1376,6 +1376,12 @@ export async function POST(request: NextRequest) {
                 "attr:user_company.paymentDays",
             ),
         );
+        results.push(
+            await safeCreate(
+                () => databases.createBooleanAttribute(DATABASE_ID, "user_company", "hideRechlyCredit", false),
+                "attr:user_company.hideRechlyCredit",
+            ),
+        );
 
         // ── Invoice-level service period on invoices ─────────────────────────
         for (const key of ["deliveryDateStart", "deliveryDateEnd"]) {

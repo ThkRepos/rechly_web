@@ -123,6 +123,12 @@ export function companyWrite(body: unknown, userId: string, existing?: CompanyDo
     if (smallBusinessAfter && flatRateAfter) {
         throw new CompanySettingsError("Kleinunternehmer (§ 19 UStG) und Durchschnittssatzbesteuerung (§ 24 UStG) schließen sich gegenseitig aus. Bitte nur eine Regelung aktivieren.", 400, "is_flat_rate_farming");
     }
+    if (input.show_rechly_credit !== undefined) {
+        if (typeof input.show_rechly_credit !== "boolean") throw new CompanySettingsError("Rechly-Hinweis: Ungültige Auswahl.", 400, "show_rechly_credit");
+        // Stored inverted and only once switched off, so the default needs no new attribute.
+        const hidden = !input.show_rechly_credit;
+        if (hidden || existing?.hideRechlyCredit === true) data.hideRechlyCredit = hidden;
+    }
     const identifiers = eInvoiceWrite(input.e_invoice);
     if (identifiers.eInvoiceData !== undefined && (identifiers.eInvoiceData !== "{}" || Object.keys(readEInvoiceData(existing?.eInvoiceData)).length > 0)) {
         data.eInvoiceData = identifiers.eInvoiceData;
@@ -138,6 +144,7 @@ export function companyRead(doc: CompanyDocument) {
         is_flat_rate_farming: doc.isFlatRateFarming ?? false,
         next_invoice_number: doc.nextInvoiceNumber ?? undefined,
         payment_days: normalizePaymentDays(doc.paymentDays) ?? undefined,
+        show_rechly_credit: doc.hideRechlyCredit !== true,
         created_at: new Date(doc.$createdAt).getTime(),
         updated_at: new Date(doc.$updatedAt).getTime(),
     };
@@ -179,7 +186,8 @@ export function companyFailure(error: unknown) {
     const message = typeof backend?.message === "string" ? backend.message : "";
     const definition = fields.find(([, db]) => message.includes(`"${db}"`) || message.includes(`'${db}'`));
     if (backend?.code === 400 && /Unknown attribute/i.test(message)) {
-        return new CompanySettingsError("Die Firmeneinstellungen sind auf dem Server noch nicht vollständig eingerichtet. Bitte den Support kontaktieren; Ihre Eingaben wurden nicht gespeichert.", 503, definition?.[0] ?? numberingField(message) ?? (message.includes('"eInvoiceData"') ? "e_invoice" : undefined));
+        const field = definition?.[0] ?? numberingField(message) ?? (message.includes('"eInvoiceData"') ? "e_invoice" : message.includes("hideRechlyCredit") ? "show_rechly_credit" : undefined);
+        return new CompanySettingsError("Die Firmeneinstellungen sind auf dem Server noch nicht vollständig eingerichtet. Bitte den Support kontaktieren; Ihre Eingaben wurden nicht gespeichert.", 503, field);
     }
     if (backend?.code === 400 && definition && /Invalid document structure|Invalid.*attribute|Attribute.*invalid/i.test(message)) {
         return new CompanySettingsError(`${definition[3]}: Der Server akzeptiert diesen Wert nicht. Bitte Format und Länge prüfen.`, 400, definition[0]);

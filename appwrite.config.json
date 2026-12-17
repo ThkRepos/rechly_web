@@ -383,6 +383,13 @@
                     "default": null,
                     "min": 0,
                     "max": 365
+                },
+                {
+                    "key": "hideRechlyCredit",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": null
                 }
             ],
             "indexes": []

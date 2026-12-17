@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { Check } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
@@ -11,11 +12,13 @@ import {
     DEFAULT_ACCENT_COLOR,
     DOCUMENT_TEXT_MAX,
     PAYMENT_DAYS_MAX,
+    RECHLY_CREDIT_TEXT,
     companyPaymentDays,
     isReadableAccent,
     isStandardPaymentTerms,
     normalizeHexColor,
     normalizePaymentDays,
+    showRechlyCredit,
     standardPaymentTerms,
 } from "@/lib/documentStyle";
 import type { UserCompany } from "@/types";
@@ -29,6 +32,7 @@ type Values = Pick<
     | "offer_closing_text"
     | "payment_days"
     | "payment_terms_default"
+    | "show_rechly_credit"
 >;
 
 type Translate = (key: string) => string;
@@ -111,6 +115,7 @@ export function DocumentOptionsSection({
     const isPreset = ACCENT_PRESETS.some((preset) => preset.hex === selected);
     const tooLight = !isReadableAccent(selected);
     const preview = tooLight ? DEFAULT_ACCENT_COLOR : selected;
+    const creditOn = showRechlyCredit(values);
 
     const textField = (key: "invoice_intro_text" | "invoice_closing_text" | "offer_intro_text" | "offer_closing_text", label: string, placeholder: string) => {
         const value = values[key] ?? "";
@@ -200,6 +205,18 @@ export function DocumentOptionsSection({
                         {textField("offer_intro_text", t("settings.introText"), t("settings.offerIntroPlaceholder"))}
                         {textField("offer_closing_text", t("settings.closingText"), t("settings.offerClosingPlaceholder"))}
                     </div>
+
+                    <div className="flex items-center justify-between gap-4">
+                        <div className="flex flex-col gap-1">
+                            <Label htmlFor={`${baseId}-credit`}>{t("settings.rechlyCredit")}</Label>
+                            <p className="text-xs text-muted-foreground">{t("settings.rechlyCreditHint")}</p>
+                        </div>
+                        <Switch
+                            id={`${baseId}-credit`}
+                            checked={creditOn}
+                            onCheckedChange={(checked) => set({ show_rechly_credit: checked })}
+                        />
+                    </div>
                 </div>
 
                 {/* Small sketch of an invoice page, so the choice is visible before saving */}
@@ -241,6 +258,11 @@ export function DocumentOptionsSection({
                         </div>
                         {values.invoice_closing_text?.trim() && (
                             <p className="mt-1 line-clamp-3 whitespace-pre-line">{values.invoice_closing_text.trim()}</p>
+                        )}
+                        {creditOn && (
+                            <p className="mt-auto text-center text-[5px] text-neutral-400">
+                                {language === "en" ? RECHLY_CREDIT_TEXT.en : RECHLY_CREDIT_TEXT.de}
+                            </p>
                         )}
                     </div>
                 </div>

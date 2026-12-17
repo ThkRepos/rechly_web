@@ -8,6 +8,7 @@ import {
     documentSettingsFromDoc,
     isReadableAccent,
     isStandardPaymentTerms,
+    rechlyCreditText,
     resolveAccentColor,
     resolveDocumentTexts,
     standardPaymentTerms,
@@ -78,6 +79,36 @@ describe("intro and closing texts", () => {
         assert.equal(settings.invoice_intro_text, "Hallo");
         assert.equal(settings.offer_intro_text, undefined);
         assert.equal(settings.payment_days, 21);
+    });
+});
+
+describe("Rechly credit line on PDFs", () => {
+    it("is on by default and can be switched off", () => {
+        assert.equal(rechlyCreditText(null), "Erstellt mit Rechly · rechly.de");
+        assert.equal(rechlyCreditText({}), "Erstellt mit Rechly · rechly.de");
+        assert.equal(rechlyCreditText({ show_rechly_credit: true }, "en"), "Created with Rechly · rechly.de");
+        assert.equal(rechlyCreditText({ show_rechly_credit: false }), null);
+    });
+
+    it("is read from a company document, missing attribute means shown", () => {
+        assert.equal(documentSettingsFromDoc({}).show_rechly_credit, true);
+        assert.equal(documentSettingsFromDoc({ hideRechlyCredit: null }).show_rechly_credit, true);
+        assert.equal(documentSettingsFromDoc({ hideRechlyCredit: true }).show_rechly_credit, false);
+    });
+
+    it("needs no new attribute until someone switches it off", () => {
+        assert.equal("hideRechlyCredit" in companyWrite({ ...input, show_rechly_credit: true }, "owner"), false);
+        assert.equal("hideRechlyCredit" in companyWrite(input, "owner"), false);
+        assert.equal(companyWrite({ ...input, show_rechly_credit: false }, "owner").hideRechlyCredit, true);
+        // Switching it back on clears the stored flag.
+        const existing = doc({ ...companyWrite(input, "owner"), hideRechlyCredit: true });
+        assert.equal(companyWrite({ ...input, show_rechly_credit: true }, "owner", existing).hideRechlyCredit, false);
+        assert.throws(() => companyWrite({ ...input, show_rechly_credit: "nein" }, "owner"), CompanySettingsError);
+    });
+
+    it("is read back for the settings screen", () => {
+        assert.equal(companyRead(doc(companyWrite(input, "owner"))).show_rechly_credit, true);
+        assert.equal(companyRead(doc({ ...companyWrite(input, "owner"), hideRechlyCredit: true })).show_rechly_credit, false);
     });
 });
 

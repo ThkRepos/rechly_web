@@ -699,5 +699,6 @@ function documentOptionsForImport(company: Record<string, unknown>): Record<stri
     }
     const days = normalizePaymentDays(company.payment_days);
     if (days !== null) data.paymentDays = days;
+    if (company.show_rechly_credit === false) data.hideRechlyCredit = true;
     return data;
 }
