@@ -13,6 +13,7 @@ export default function HelpPage() {
             <div className={s.actions}>
                 <Link className={s.button} href="/hilfe/erste-schritte">In 5 Minuten loslegen <span aria-hidden="true">→</span></Link>
                 <Link className={s.secondary} href="/hilfe/fehlerbehebung">Ein Problem lösen</Link>
+                <Link className={s.secondary} href="/tutorials">Video-Tutorials ansehen</Link>
             </div>
         </header>
         <GuideSearch guides={HELP_GUIDES} />

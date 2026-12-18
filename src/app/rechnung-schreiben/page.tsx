@@ -25,6 +25,7 @@ export default function RechnungSchreibenPage() {
     return (
         <KeywordLandingPage
             path={path}
+            tutorial={{ slug: "rechnung-schreiben", heading: "Im Video: eine Rechnung in vier Schritten" }}
             eyebrow="RECHNUNG SCHREIBEN"
             title="Rechnung schreiben: kostenlos, korrekt und in 5 Minuten"
             intro="Eine Rechnung zu schreiben ist keine Kunst – aber eine mit Regeln. Wer die Pflichtangaben nach §14 UStG kennt und ein sauberes Werkzeug nutzt, erstellt in wenigen Minuten Rechnungen, die vor dem Finanzamt und den eigenen Kunden bestehen."

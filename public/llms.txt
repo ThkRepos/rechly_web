@@ -82,3 +82,17 @@ Rechly ist unter AGPL-3.0 veröffentlicht und strikt auf das deutsche Steuer- un
 - [Freiberufler vs. Gewerbe (§ 18 EStG)](https://rechly.de/lexikon/freiberufler-vs-gewerbe)
 - [XRechnung vs. ZUGFeRD (EN 16931)](https://rechly.de/lexikon/xrechnung-vs-zugferd)
 - [Zusammenfassende Meldung (ZM · § 18a UStG)](https://rechly.de/lexikon/zusammenfassende-meldung)
+
+## Video-Tutorials (/tutorials)
+
+- [Alle Video-Tutorials](https://rechly.de/tutorials): 10 kurze Video-Anleitungen auf Deutsch mit Kapiteln und Transkript
+- [Rechnung schreiben mit Rechly: Schritt für Schritt (Tutorial)](https://rechly.de/tutorials/rechnung-schreiben): Eine Rechnung in vier Schritten: Kunde wählen, Positionen anlegen, Details prüfen und das PDF mit QR-Code erstellen. Am Ende wird die Rechnung als versendet und bezahlt markiert.
+- [E-Rechnung erstellen: ZUGFeRD und XRechnung mit Rechly (Tutorial)](https://rechly.de/tutorials/e-rechnung-erstellen): Was ZUGFeRD und XRechnung unterscheidet, wie die Leitweg-ID einer Behörde hinterlegt wird, was die Compliance-Checkliste zeigt und wie die XRechnung exportiert und geprüft wird.
+- [Angebot schreiben und in Rechnung umwandeln: Rechly Tutorial](https://rechly.de/tutorials/angebot-in-rechnung-umwandeln): Ein Angebot schreiben, als PDF verschicken, als angenommen markieren und mit einem Klick in einen Rechnungsentwurf umwandeln, ohne etwas neu einzutippen.
+- [Rechly einrichten: Firmendaten, Bankverbindung und Rechnungsdesign](https://rechly.de/tutorials/rechly-einrichten): Logo und Firmendaten, Umsatzsteuer-ID oder Steuernummer, Kleinunternehmerregelung, IBAN für den QR-Code, Zahlungsziel, Rechnungsdesign und das Format der Rechnungsnummer.
+- [Kunden und Produkte anlegen: schneller Rechnungen schreiben mit Rechly](https://rechly.de/tutorials/kunden-und-produkte): Kunden mit Adresse, E-Mail und Leitweg-ID anlegen, bestehende Listen als CSV importieren und Produkte mit Preis, Steuersatz und Einheit speichern.
+- [Ausgaben erfassen und E-Rechnungen importieren mit Rechly](https://rechly.de/tutorials/ausgaben-und-e-rechnungen): Ausgaben von Hand mit Betrag, Steuersatz und Kategorie erfassen und die E-Rechnung eines Lieferanten importieren, bei der Rechly die Felder selbst ausfüllt.
+- [Serienrechnungen in Rechly: wiederkehrende Rechnungen als Vorlage](https://rechly.de/tutorials/serienrechnungen): Eine Vorlage für wiederkehrende Rechnungen anlegen, Intervall und nächste Ausführung festlegen und den nächsten Rechnungsentwurf mit fortlaufender Nummer erzeugen.
+- [Zahlungserinnerung, Mahnung und Storno in Rechly](https://rechly.de/tutorials/zahlungserinnerung-und-storno): Für überfällige Rechnungen eine Zahlungserinnerung mit Mahngebühr und Girocode erstellen und eine fehlerhafte Rechnung mit Gutschrift oder Korrekturrechnung berichtigen.
+- [Steuern mit Rechly: UStVA-Werte, EÜR und Steuerberater-Paket](https://rechly.de/tutorials/steuern-und-steuerberater): Die Werte für die Umsatzsteuer-Voranmeldung pro Quartal, eine vereinfachte EÜR und das Steuerberater-Paket mit DATEV-Buchungsstapel. Eine direkte Übermittlung an ELSTER gibt es nicht.
+- [Bankabgleich in Rechly: Zahlungen automatisch zuordnen](https://rechly.de/tutorials/bankabgleich): Einen Kontoauszug als CSV importieren, Zahlungen per Auto-Abgleich den offenen Rechnungen zuordnen, Skonto-Zahlungen von Hand zuordnen und erfasste Ausgaben ausblenden.

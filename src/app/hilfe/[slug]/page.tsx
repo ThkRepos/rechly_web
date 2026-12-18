@@ -5,6 +5,7 @@ import { HELP_GUIDES, HELP_REVIEWED, getHelpGuide } from "@/lib/help/guides";
 import { createPageMetadata } from "@/lib/seo";
 import { getSiteUrl } from "@/lib/env";
 import GuideSections from "../GuideSections";
+import HelpGuideVideos from "@/components/tutorials/HelpGuideVideos";
 import s from "../help.module.css";
 export const dynamicParams = false;
 export function generateStaticParams() { return HELP_GUIDES.map(guide => ({ slug: guide.slug })); }
@@ -29,6 +30,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
         <div className={s.articleGrid}>
             <details className={s.toc} open><summary>Auf dieser Seite</summary><nav aria-label="Artikelinhalt"><ol>{guide.sections.map(section => <li key={section.id}><a href={`#${section.id}`}>{section.title}</a></li>)}</ol></nav></details>
             <article className={s.article} aria-label={guide.title}>
+                <HelpGuideVideos slug={guide.slug} />
                 <GuideSections guide={guide} />
                 <section className={`${s.support} ${s.noPrint}`}><h2>Weiterlesen</h2><div className={s.related}>{guide.related.map(slug => <Link key={slug} href={`/hilfe/${slug}`}>{getHelpGuide(slug)?.title} →</Link>)}</div><p><Link href="/hilfe">Alle Anleitungen</Link> · <Link href="/hilfe/handbuch">Handbuch als PDF speichern</Link></p></section>
             </article>

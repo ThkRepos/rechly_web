@@ -2,6 +2,7 @@ import Link from "next/link";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import { getSiteUrl } from "@/lib/env";
+import LandingTutorial from "@/components/tutorials/LandingTutorial";
 
 type KeywordSection = {
     title: string;
@@ -44,6 +45,8 @@ interface KeywordLandingPageProps {
     howTo?: KeywordHowTo;
     /** Comparison pages: date and source of statements about other products */
     competitorNote?: string;
+    /** Optional video tutorial (slug from src/lib/tutorials.ts) shown after the hero */
+    tutorial?: { slug: string; heading: string };
 }
 
 const siteUrl = getSiteUrl();
@@ -60,6 +63,7 @@ export default function KeywordLandingPage({
     clusterLinks,
     howTo,
     competitorNote,
+    tutorial,
 }: KeywordLandingPageProps) {
     const structuredData = {
         "@context": "https://schema.org",
@@ -262,6 +266,8 @@ export default function KeywordLandingPage({
                         </div>
                     </div>
                 </section>
+
+                {tutorial ? <LandingTutorial slug={tutorial.slug} heading={tutorial.heading} /> : null}
 
                 {howTo ? (
                     <section style={{ padding: "0 clamp(16px, 4vw, 24px) 40px" }}>

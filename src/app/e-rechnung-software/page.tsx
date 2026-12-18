@@ -24,6 +24,7 @@ export default function ERechnungSoftwarePage() {
     return (
         <KeywordLandingPage
             path={path}
+            tutorial={{ slug: "e-rechnung-erstellen", heading: "Im Video: ZUGFeRD und XRechnung erstellen" }}
             eyebrow="E-RECHNUNG SOFTWARE"
             title="E-Rechnung Software kostenlos: XRechnung & ZUGFeRD nach EN 16931"
             intro="Seit 2025 müssen Unternehmen in Deutschland E-Rechnungen empfangen können; die Pflicht zum Ausstellen folgt 2027/2028. Mit Rechly erstellst, prüfst und exportierst du elektronische Rechnungen im XML-Format (XRechnung 3.0) und als hybrides PDF (ZUGFeRD 2.3) – kostenlos und Open Source."

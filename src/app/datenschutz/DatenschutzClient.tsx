@@ -71,6 +71,7 @@ const content: Record<"de" | "en", { title: string; sections: Section[]; analyti
                     "Verbindung mit KI-Assistenten (MCP), z. B. ChatGPT oder Claude: Wenn du einen Assistenten verbindest, kann er im Rahmen der erteilten Berechtigung deine Rechly-Daten lesen und, falls erlaubt, Entwürfe anlegen. Schreibaktionen und PDF-Abrufe werden protokolliert (Werkzeug, Zeitpunkt, Erfolg). Du kannst die Verbindung jederzeit trennen.",
                     "Prüfung der USt-IdNr.: Die eingegebene Nummer wird zur Prüfung an das MIAS/VIES-System der EU-Kommission übermittelt.",
                     "Freigabelinks für Rechnungen: Wer den Link kennt, kann die Rechnung ansehen. Du kannst Links jederzeit deaktivieren.",
+                    "Video-Tutorials von YouTube: Auf einigen Seiten (z. B. unter /tutorials) zeigen wir Videos unseres YouTube-Kanals. Bis du auf Abspielen klickst, wird nur ein Vorschaubild von unserem eigenen Server geladen und keine Verbindung zu YouTube aufgebaut. Erst nach dem Klick lädt dein Browser den Player im erweiterten Datenschutzmodus von youtube-nocookie.com. Dabei erhält die Google Ireland Limited (Gordon House, Barrow Street, Dublin 4, Irland) u. a. deine IP-Adresse und Informationen über deinen Browser; Google kann Daten auch in die USA übermitteln und beim Abspielen Daten auf deinem Gerät speichern. Rechtsgrundlage ist deine Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Es gilt die Datenschutzerklärung von Google: https://policies.google.com/privacy",
                 ],
             },
             {
@@ -152,6 +153,7 @@ const content: Record<"de" | "en", { title: string; sections: Section[]; analyti
                     "Connecting AI assistants (MCP), e.g. ChatGPT or Claude: if you connect an assistant, it can read your Rechly data within the permission you grant and, if allowed, create drafts. Write actions and PDF downloads are logged (tool, time, success). You can disconnect at any time.",
                     "VAT ID check: the number you enter is sent to the European Commission's MIAS/VIES system for verification.",
                     "Invoice share links: anyone with the link can view the invoice. You can disable links at any time.",
+                    "Video tutorials from YouTube: some pages (e.g. /tutorials) show videos from our YouTube channel. Until you click play, only a preview image is loaded from our own server and no connection to YouTube is made. Only after the click does your browser load the player in YouTube's privacy-enhanced mode (youtube-nocookie.com). Google Ireland Limited (Gordon House, Barrow Street, Dublin 4, Ireland) then receives, among other things, your IP address and information about your browser; Google may also transfer data to the USA and store data on your device during playback. The legal basis is your consent by clicking (Art. 6(1)(a) GDPR, § 25(1) TDDDG). Google's privacy policy applies: https://policies.google.com/privacy",
                 ],
             },
             {
