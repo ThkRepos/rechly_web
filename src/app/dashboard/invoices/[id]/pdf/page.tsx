@@ -6,7 +6,7 @@ import {
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
-import { ArrowLeft, Download, FileDown, FileText, Globe, Loader2, Printer } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, FileDown, FileText, Globe, Loader2, Palette, Printer } from "lucide-react";
 import { toast } from "sonner";
 import MissingCompanyHint from "@/components/dashboard/MissingCompanyHint";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -21,6 +21,7 @@ import {
     StyleSheet,
     PDFViewer,
     PDFDownloadLink,
+    BlobProvider,
     Image,
     pdf,
 } from "@react-pdf/renderer";
@@ -652,6 +653,15 @@ export default function InvoicePDFPage() {
     const [company, setCompany] = useState<UserCompany | null>(null);
     const [girocodeUrl, setGirocodeUrl] = useState<string | null>(null);
     const [printing, setPrinting] = useState(false);
+    // Show the PDF inside the page only where the browser can (not on phones or without a PDF viewer).
+    const [inlinePdf, setInlinePdf] = useState(true);
+    useEffect(() => {
+        const narrow = window.matchMedia("(max-width: 767px)");
+        const update = () => setInlinePdf(!narrow.matches && navigator.pdfViewerEnabled !== false);
+        update();
+        narrow.addEventListener("change", update);
+        return () => narrow.removeEventListener("change", update);
+    }, []);
     const [downloadingFormat, setDownloadingFormat] =
         useState<EInvoiceFormat | null>(null);
     const printFrameRef = useRef<HTMLIFrameElement>(null);
@@ -841,6 +851,10 @@ export default function InvoicePDFPage() {
                             {t("invoicePdf.back")}
                         </Button>
                         <span className="font-medium">PDF: {invoice.invoice_number}</span>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => router.push("/dashboard/settings?tab=design")}>
+                            <Palette />
+                            {t("invoicePdf.customize")}
+                        </Button>
                     </div>
 
                     {/* On phones: language on its own row, then the four actions as an even 2 × 2 grid */}
@@ -909,18 +923,57 @@ export default function InvoicePDFPage() {
                 </CardContent>
             </Card>
 
-            {/* PDF Viewer */}
-            <div style={{ height: "calc(100vh - 200px)", minHeight: 600 }}>
-                <PDFViewer width="100%" height="100%" showToolbar={false}>
-                    <InvoicePDF
-                        invoice={invoice}
-                        company={company}
-                        t={t}
-                        girocodeUrl={girocodeUrl}
-                        language={pdfLanguage}
-                    />
-                </PDFViewer>
-            </div>
+            {/* PDF Viewer. Phone browsers show an embedded PDF blank or as one still page, so they get a button instead. */}
+            {inlinePdf ? (
+                <div style={{ height: "calc(100vh - 200px)", minHeight: 600 }}>
+                    <PDFViewer width="100%" height="100%" showToolbar={false}>
+                        <InvoicePDF
+                            invoice={invoice}
+                            company={company}
+                            t={t}
+                            girocodeUrl={girocodeUrl}
+                            language={pdfLanguage}
+                        />
+                    </PDFViewer>
+                </div>
+            ) : (
+                <Card className="no-print" data-testid="pdf-phone-fallback">
+                    <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
+                        <FileText className="size-10 text-muted-foreground" aria-hidden="true" />
+                        <p className="font-medium">{t("invoicePdf.phoneTitle")}</p>
+                        <p className="max-w-sm text-sm text-muted-foreground">{t("invoicePdf.phoneHint")}</p>
+                        <BlobProvider
+                            document={
+                                <InvoicePDF
+                                    invoice={invoice}
+                                    company={company}
+                                    t={t}
+                                    girocodeUrl={girocodeUrl}
+                                    language={pdfLanguage}
+                                />
+                            }
+                        >
+                            {({ url, loading: blobLoading, error }) =>
+                                url && !blobLoading ? (
+                                    <Button asChild size="lg" className="mt-2">
+                                        <a href={url} target="_blank" rel="noopener">
+                                            <ExternalLink />
+                                            {t("invoicePdf.openPdf")}
+                                        </a>
+                                    </Button>
+                                ) : error ? (
+                                    <p className="text-sm text-destructive">{t("invoicePdf.loadError")}</p>
+                                ) : (
+                                    <Button type="button" size="lg" className="mt-2" disabled>
+                                        <Loader2 className="animate-spin" />
+                                        {t("invoicePdf.loading")}
+                                    </Button>
+                                )
+                            }
+                        </BlobProvider>
+                    </CardContent>
+                </Card>
+            )}
 
             {/* Hidden frame that prints the true PDF document */}
             <iframe

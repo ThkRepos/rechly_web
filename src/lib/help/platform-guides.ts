@@ -89,7 +89,8 @@ export const PLATFORM_GUIDES: HelpGuide[] = [
                 table: {
                     headers: ["Reiter", "Dort stellst du ein", "Wofür es verwendet wird"],
                     rows: [
-                        ["Unternehmen", "Stammdaten, Logo, Kontakt, Steuern, Bank, Zahlungsbedingungen und Rechnungsnummern", "Ausgabe und Prüfung deiner Dokumente"],
+                        ["Unternehmen", "Stammdaten, Kontakt, Steuern und Bank", "Ausgabe und Prüfung deiner Dokumente"],
+                        ["Rechnungsdesign", "Logo, Akzentfarbe, Einleitungs- und Schlusstexte, Zahlungsziel, Zahlungsbedingungen, Rechnungsnummern und Rechly-Hinweis, mit Live-Vorschau", "Aussehen und Standardtexte deiner Rechnungen und Angebote"],
                         ["Online-Buchung & Termine", "Buchungsseite und Terminregeln, sofern das Modul aktiv ist", "Öffentliche Terminbuchung"],
                         ["Konto", "E-Mail-Status, Abmeldung und Kontolöschung", "Zugang zu deinem Benutzerkonto"],
                     ],
@@ -105,7 +106,7 @@ export const PLATFORM_GUIDES: HelpGuide[] = [
                 steps: [
                     "Trage Firmenname und Rechtsform exakt so ein, wie sie auf deinen Dokumenten erscheinen sollen. Prüfe Straße, PLZ, Ort und Land gegen deine Geschäftsunterlagen.",
                     "Ergänze geschäftliche E-Mail-Adresse, Telefon und Website. Auf Rechnungen und E-Rechnungen können fehlende Kontaktdaten die Erzeugung oder Prüfung verhindern.",
-                    "Lade ein gut lesbares Logo hoch, kontrolliere es auf hellem Hintergrund und entferne es wieder, wenn es verzerrt oder zu klein wirkt. Das Logo ersetzt keine Pflichtangaben im Text.",
+                    "Lade unter Rechnungsdesign ein gut lesbares Logo hoch, kontrolliere es in der Vorschau und entferne es wieder, wenn es verzerrt oder zu klein wirkt. Das Logo ersetzt keine Pflichtangaben im Text.",
                     "Ergänze Handelsregisternummer, Registergericht und Geschäftsführung nur, wenn diese Angaben für dein Unternehmen zutreffen.",
                     "Speichere und erzeuge anschließend eine Test-PDF. Prüfe Absenderblock, Abstände, Umlaute und Trennungen vor dem ersten echten Versand.",
                 ],
@@ -115,7 +116,7 @@ export const PLATFORM_GUIDES: HelpGuide[] = [
                 title: "3. Steuerangaben, Bankverbindung und Zahlungsbedingungen",
                 paragraphs: [
                     "Umsatzsteuer-ID, Steuernummer und Bankverbindung gehören zu den sensibelsten Stammdaten deines Unternehmens. Übertrage sie Zeichen für Zeichen aus verlässlichen Unterlagen. Die Bankverbindung erscheint auf Dokumenten und fließt in Zahlungsinformationen beziehungsweise GiroCode ein; schon eine falsche Ziffer kann Zahlungen verzögern.",
-                    "Die vorgegebene Zahlungsbedingung wird für neue Dokumente verwendet. Formuliere sie eindeutig, zum Beispiel Zahlungsziel, Skonto-Hinweise und den gewünschten Verwendungszweck. Bestehende Rechnungen werden durch eine spätere Änderung nicht sinnvoll rückwirkend neu geschrieben; prüfe jeden Entwurf vor der Ausgabe.",
+                    "Die vorgegebene Zahlungsbedingung (Einstellungen → Rechnungsdesign) wird für neue Dokumente verwendet. Formuliere sie eindeutig, zum Beispiel Zahlungsziel, Skonto-Hinweise und den gewünschten Verwendungszweck. Bestehende Rechnungen werden durch eine spätere Änderung nicht sinnvoll rückwirkend neu geschrieben; prüfe jeden Entwurf vor der Ausgabe.",
                 ],
                 bullets: [
                     "Kleinunternehmer nach § 19 UStG nur aktivieren, wenn diese Regelung tatsächlich auf dein Unternehmen zutrifft.",
@@ -128,7 +129,7 @@ export const PLATFORM_GUIDES: HelpGuide[] = [
                 id: "nummernkreis",
                 title: "4. Rechnungsnummern sicher fortführen",
                 steps: [
-                    "Prüfe Präfix, Muster und die nächste freie Nummer. Rechly kann aus bereits vorhandenen Nummern einen Vorschlag ableiten; kontrolliere diesen immer gegen deine letzte tatsächlich ausgegebene Rechnung.",
+                    "Prüfe unter Einstellungen → Rechnungsdesign Präfix, Muster und die nächste freie Nummer. Rechly kann aus bereits vorhandenen Nummern einen Vorschlag ableiten; kontrolliere diesen immer gegen deine letzte tatsächlich ausgegebene Rechnung.",
                     "Halte ein verständliches Muster ein, etwa RE-2026-0001. Ändere Präfix oder Startwert nicht so, dass eine vergebene Nummer erneut entsteht.",
                     "Lege eine Testrechnung als Entwurf an und kontrolliere die Vorschau der Nummer. Lösche oder storniere Testdaten nicht ungeprüft, wenn bereits echte Nummern vergeben wurden.",
                     "Nach einem Umzug oder Import vergleichst du die höchste importierte Nummer mit der nächsten Nummer in Rechly. Eine Lücke ist weniger riskant als eine doppelte Nummer.",

@@ -2,10 +2,10 @@
 import HelpLink from "@/components/dashboard/HelpLink";
 import { EInvoiceFieldsControlled } from "@/components/dashboard/EInvoiceFields";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-    Building2, CalendarDays, Loader2, Save, Trash2, Upload, User,
+    Building2, CalendarDays, Loader2, Palette, Save, Trash2, User,
 } from "lucide-react";
 import { toast } from "sonner";
 import OnlineBookingSettingsTab from "@/components/termine/OnlineBookingSettingsTab";
@@ -31,7 +31,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
     Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -42,7 +41,8 @@ import {
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import DecimalInput from "@/components/DecimalInput";
-import { DocumentOptionsSection, PaymentDaysField } from "@/components/dashboard/DocumentOptions";
+import { DocumentDesignSettings, DocumentPreviewSheet, PreviewButton } from "@/components/dashboard/DocumentOptions";
+import type { PreviewKind } from "@/components/dashboard/DocumentPreview";
 import { DOCUMENT_TEXT_MAX, isReadableAccent } from "@/lib/documentStyle";
 import { localIsoDate } from "@/lib/localDate";
 
@@ -80,6 +80,34 @@ const emptyCompany: CompanyValues = {
     offer_closing_text: "",
     show_rechly_credit: true,
 };
+
+const SETTINGS_TABS = ["company", "design", "booking", "account"];
+
+/** Fields that live on the "Rechnungsdesign" tab; errors there switch to that tab. */
+const DESIGN_FIELDS = new Set<keyof CompanyValues>([
+    "accent_color",
+    "invoice_intro_text",
+    "invoice_closing_text",
+    "offer_intro_text",
+    "offer_closing_text",
+    "payment_days",
+    "payment_terms_default",
+    "invoice_number_prefix",
+    "invoice_number_pattern",
+    "next_invoice_number",
+]);
+
+/** Order in which errors are reported: the first one gets the focus. */
+const ERROR_ORDER: (keyof CompanyValues)[] = [
+    "name", "address_line1", "postal_code", "city", "email", "bank_iban",
+    "accent_color", "invoice_intro_text", "invoice_closing_text", "offer_intro_text", "offer_closing_text",
+    "payment_days", "payment_terms_default",
+];
+
+/** What counts as "changed": the saved form values plus the logo. */
+function snapshot(values: CompanyValues, logo: string | null): string {
+    return JSON.stringify([values, logo || ""]);
+}
 
 function Field({
     label, children, error, hint, htmlFor, required,
@@ -214,6 +242,37 @@ export default function SettingsPage() {
     const [values, setValues] = useState<CompanyValues>(emptyCompany);
     const [errors, setErrors] = useState<Partial<Record<keyof CompanyValues, string>>>({});
     const set = (patch: Partial<CompanyValues>) => setValues((v) => ({ ...v, ...patch }));
+    const [previewKind, setPreviewKind] = useState<PreviewKind>("invoice");
+    const [previewOpen, setPreviewOpen] = useState(false);
+    // Snapshot of what was loaded or last saved, to tell the user about unsaved changes.
+    const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
+    const dirty = savedSnapshot !== null && snapshot(values, logoPreview) !== savedSnapshot;
+    const pendingFocus = useRef<keyof CompanyValues | null>(null);
+
+    useEffect(() => {
+        if (!dirty) return;
+        const warn = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = "";
+        };
+        window.addEventListener("beforeunload", warn);
+        return () => window.removeEventListener("beforeunload", warn);
+    }, [dirty]);
+
+    // After a failed save, bring the first invalid field into view once its tab is shown.
+    useEffect(() => {
+        const field = pendingFocus.current;
+        if (!field) return;
+        const frame = window.requestAnimationFrame(() => {
+            const target = document.querySelector<HTMLElement>(`[data-field="${field}"]`)
+                ?? document.querySelector<HTMLElement>('[aria-invalid="true"]');
+            if (!target) return;
+            pendingFocus.current = null;
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            target.focus({ preventScroll: true });
+        });
+        return () => window.cancelAnimationFrame(frame);
+    }, [errors, activeTab, previewKind]);
 
     useEffect(() => {
         const tabParam = new URLSearchParams(window.location.search).get("tab");
@@ -222,7 +281,7 @@ export default function SettingsPage() {
             router.replace(moved);
             return;
         }
-        if (tabParam && ["company", "booking", "account"].includes(tabParam)) {
+        if (tabParam && SETTINGS_TABS.includes(tabParam)) {
             setActiveTab(tabParam);
         }
         void loadCompanyInfo();
@@ -234,10 +293,11 @@ export default function SettingsPage() {
             setLoading(true);
             setCompanyLoadError(null);
             const data = await getCompanyInfo({ throwOnError: true });
-            if (data) {
-                setValues({ ...emptyCompany, ...data });
-                setLogoPreview(data.logo_base64 || null);
-            }
+            const loaded = data ? { ...emptyCompany, ...data } : emptyCompany;
+            const loadedLogo = data?.logo_base64 || null;
+            setValues(loaded);
+            setLogoPreview(loadedLogo);
+            setSavedSnapshot(snapshot(loaded, loadedLogo));
         } catch (error) {
             setCompanyLoadError(error instanceof ApiError && error.status === 401
                 ? (language === "de" ? "Ihre Sitzung ist abgelaufen. Bitte erneut anmelden." : "Your session has expired. Please sign in again.")
@@ -248,8 +308,8 @@ export default function SettingsPage() {
     };
 
 
-    const handleSave = async (event: React.FormEvent) => {
-        event.preventDefault();
+    const handleSave = async (event?: React.FormEvent) => {
+        event?.preventDefault();
         if (loading || companyLoadError) return;
         const nextErrors: Partial<Record<keyof CompanyValues, string>> = {};
         if (!values.name.trim()) nextErrors.name = t("settings.required");
@@ -265,7 +325,20 @@ export default function SettingsPage() {
             if ((values[key] ?? "").length > DOCUMENT_TEXT_MAX) nextErrors[key] = t("settings.textTooLong");
         }
         setErrors(nextErrors);
-        if (Object.keys(nextErrors).length > 0) return;
+        const firstError = ERROR_ORDER.find((key) => nextErrors[key]);
+        if (firstError) {
+            pendingFocus.current = firstError;
+            if (DESIGN_FIELDS.has(firstError)) {
+                setActiveTab("design");
+                if (firstError.startsWith("offer_")) setPreviewKind("offer");
+                else if (firstError.startsWith("invoice_")) setPreviewKind("invoice");
+            } else {
+                setActiveTab("company");
+            }
+            const count = Object.keys(nextErrors).length;
+            toast.error(count === 1 ? t("settings.fixOneError") : t("settings.fixErrors").replace("{count}", String(count)));
+            return;
+        }
 
         setSaving(true);
         setCompanySaveError(null);
@@ -274,7 +347,9 @@ export default function SettingsPage() {
                 ...values,
                 logo_base64: logoPreview || "",
             });
-            setValues({ ...emptyCompany, ...saved });
+            const next = { ...emptyCompany, ...saved };
+            setValues(next);
+            setSavedSnapshot(snapshot(next, logoPreview));
             toast.success(t("settings.saved"));
         } catch (error) {
             setCompanySaveError(error instanceof ApiError
@@ -350,6 +425,7 @@ export default function SettingsPage() {
             <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <TabsList className="h-auto! max-w-full flex-wrap justify-start *:flex-none">
                     <TabsTrigger value="company"><Building2 />{t("settings.company")}</TabsTrigger>
+                    <TabsTrigger value="design"><Palette />{t("settings.designTab")}</TabsTrigger>
                     {isTermineEnabled() && (
                         <TabsTrigger value="booking">
                             <CalendarDays />
@@ -379,41 +455,6 @@ export default function SettingsPage() {
 
                     <form onSubmit={handleSave} className={formDisabled ? "pointer-events-none flex max-w-3xl flex-col gap-4 opacity-60" : "flex max-w-3xl flex-col gap-4"} noValidate>
                         <Section title={t("settings.company")}>
-                            <div className="flex flex-wrap items-center gap-4">
-                                {logoPreview ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={logoPreview} alt="Logo" className="size-20 rounded-lg object-contain" />
-                                ) : (
-                                    <div className="dashboard-logo-placeholder flex size-20 items-center justify-center rounded-lg">
-                                        <Building2 className="size-8 text-muted-foreground" />
-                                    </div>
-                                )}
-                                <div className="flex flex-col items-start gap-2">
-                                    <label className="inline-flex cursor-pointer">
-                                        <input
-                                            type="file"
-                                            accept="image/*"
-                                            className="hidden"
-                                            onChange={(e) => {
-                                                const file = e.target.files?.[0];
-                                                if (file) handleLogoUpload(file);
-                                                e.target.value = "";
-                                            }}
-                                        />
-                                        <span className="inline-flex h-9 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-accent">
-                                            <Upload className="size-4" />
-                                            {t("settings.uploadLogo")}
-                                        </span>
-                                    </label>
-                                    {logoPreview && (
-                                        <Button type="button" variant="destructive" size="sm" onClick={handleRemoveLogo}>
-                                            <Trash2 />
-                                            {t("settings.removeLogo")}
-                                        </Button>
-                                    )}
-                                </div>
-                            </div>
-
                             <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
                                 <Field label={t("settings.companyName")} htmlFor="co-name" required error={errors.name}>
                                     <Input id="co-name" placeholder={t("settings.companyName")} value={values.name}
@@ -509,6 +550,23 @@ export default function SettingsPage() {
                                     onChange={(e) => set({ managing_directors: e.target.value })} />
                             </Field>
 
+                            <div className="flex items-center justify-between gap-4">
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="co-small">{t("settings.smallBusiness")}</Label>
+                                    <p className="text-xs text-muted-foreground">{t("settings.smallBusinessHint")}</p>
+                                </div>
+                                <Switch id="co-small" checked={!!values.is_small_business}
+                                    onCheckedChange={(checked) => set(checked ? { is_small_business: true, is_flat_rate_farming: false } : { is_small_business: false })} />
+                            </div>
+
+                            <div className="flex items-center justify-between gap-4">
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="co-flat">{t("settings.flatRateFarming")}</Label>
+                                    <p className="text-xs text-muted-foreground">{t("settings.flatRateFarmingHint")}</p>
+                                </div>
+                                <Switch id="co-flat" checked={!!values.is_flat_rate_farming}
+                                    onCheckedChange={(checked) => set(checked ? { is_flat_rate_farming: true, is_small_business: false } : { is_flat_rate_farming: false })} />
+                            </div>
                             {/* The collapsible brings its own bottom margin, which the card padding already covers. */}
                             <div className="-mb-6">
                                 <EInvoiceFieldsControlled seller value={values.e_invoice} onChange={(e_invoice) => set({ e_invoice })} />
@@ -533,51 +591,41 @@ export default function SettingsPage() {
                             </div>
                         </Section>
 
-                        <Section title={t("settings.invoiceSettings")}>
-                            <PaymentDaysField t={t} values={values} set={set} error={errors.payment_days} />
-                            <Field label={t("settings.paymentTerms")} htmlFor="co-terms" required error={errors.payment_terms_default}>
-                                <Textarea id="co-terms" placeholder={t("settings.paymentTermsPlaceholder")} rows={2}
-                                    value={values.payment_terms_default ?? ""}
-                                    onChange={(e) => set({ payment_terms_default: e.target.value })}
-                                    aria-invalid={!!errors.payment_terms_default} />
-                            </Field>
+                    </form>
+                </TabsContent>
 
-                            <div className="flex items-center justify-between gap-4">
-                                <div className="flex flex-col gap-1">
-                                    <Label htmlFor="co-small">{t("settings.smallBusiness")}</Label>
-                                    <p className="text-xs text-muted-foreground">{t("settings.smallBusinessHint")}</p>
-                                </div>
-                                <Switch id="co-small" checked={!!values.is_small_business}
-                                    onCheckedChange={(checked) => set(checked ? { is_small_business: true, is_flat_rate_farming: false } : { is_small_business: false })} />
-                            </div>
-
-                            <div className="flex items-center justify-between gap-4">
-                                <div className="flex flex-col gap-1">
-                                    <Label htmlFor="co-flat">{t("settings.flatRateFarming")}</Label>
-                                    <p className="text-xs text-muted-foreground">{t("settings.flatRateFarmingHint")}</p>
-                                </div>
-                                <Switch id="co-flat" checked={!!values.is_flat_rate_farming}
-                                    onCheckedChange={(checked) => set(checked ? { is_flat_rate_farming: true, is_small_business: false } : { is_flat_rate_farming: false })} />
-                            </div>
-                        </Section>
-
-                        <Section title={t("settings.documentTitle")}>
-                            <DocumentOptionsSection t={t} language={language} values={values} set={set} errors={errors} />
-                        </Section>
-
-                        <Section title={t("settings.numberingTitle")}>
-                            <NumberingSection t={t} values={values} set={set} />
-                        </Section>
-
-                        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-background/95 px-1 py-3 backdrop-blur">
-                            <Button type="submit" size="lg" disabled={saving || formDisabled}>
-                                {saving ? <Loader2 className="animate-spin" /> : <Save />}
-                                {t("settings.save")}
-                            </Button>
-                            <p className="text-xs text-muted-foreground">
-                                <span aria-hidden="true" className="text-destructive">*</span> {t("settings.requiredLegend")}
-                            </p>
-                        </div>
+                <TabsContent value="design" className="flex flex-col gap-4">
+                    {companyLoadError && (
+                        <Alert variant="destructive">
+                            <AlertTitle>{companyLoadError}</AlertTitle>
+                            <AlertDescription>
+                                <Button type="button" size="sm" className="mt-2" disabled={loading} onClick={() => void loadCompanyInfo()}>
+                                    {loading && <Loader2 className="animate-spin" />}
+                                    {language === "de" ? "Erneut laden" : "Retry"}
+                                </Button>
+                            </AlertDescription>
+                        </Alert>
+                    )}
+                    {companySaveError && (
+                        <Alert variant="destructive">
+                            <AlertTitle>{companySaveError}</AlertTitle>
+                        </Alert>
+                    )}
+                    <form onSubmit={handleSave} className={formDisabled ? "pointer-events-none opacity-60" : undefined} noValidate>
+                        <DocumentDesignSettings
+                            t={t}
+                            language={language}
+                            values={values}
+                            set={set}
+                            errors={errors}
+                            logo={logoPreview}
+                            onLogoUpload={handleLogoUpload}
+                            onLogoRemove={handleRemoveLogo}
+                            numbering={<NumberingSection t={t} values={values} set={set} />}
+                            kind={previewKind}
+                            onKindChange={setPreviewKind}
+                            onExpandPreview={() => setPreviewOpen(true)}
+                        />
                     </form>
                 </TabsContent>
 
@@ -648,6 +696,39 @@ export default function SettingsPage() {
                 </TabsContent>
 
             </Tabs>
+
+            {(activeTab === "company" || activeTab === "design") && (
+                <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border bg-background/95 px-1 py-3 backdrop-blur">
+                    <Button type="button" size="lg" disabled={saving || formDisabled} onClick={() => void handleSave()}>
+                        {saving ? <Loader2 className="animate-spin" /> : <Save />}
+                        {t("settings.save")}
+                    </Button>
+                    {activeTab === "design" && <PreviewButton t={t} onClick={() => setPreviewOpen(true)} />}
+                    <p className="text-xs text-muted-foreground" aria-live="polite">
+                        {dirty ? (
+                            <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                                <span aria-hidden="true" className="size-2 rounded-full bg-amber-500" />
+                                {t("settings.unsavedChanges")}
+                            </span>
+                        ) : (
+                            <>
+                                <span aria-hidden="true" className="text-destructive">*</span> {t("settings.requiredLegend")}
+                            </>
+                        )}
+                    </p>
+                </div>
+            )}
+
+            <DocumentPreviewSheet
+                open={previewOpen && activeTab === "design"}
+                onOpenChange={setPreviewOpen}
+                t={t}
+                language={language}
+                values={values}
+                logo={logoPreview}
+                kind={previewKind}
+                onKindChange={setPreviewKind}
+            />
 
             <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
                 <AlertDialogContent>
