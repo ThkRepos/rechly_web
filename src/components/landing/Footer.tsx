@@ -40,7 +40,7 @@ export default function Footer() {
             heading: l("Ratgeber & Vorlagen", "Guides & templates"),
             links: [
                 { href: "/kleinunternehmer-rechnung", label: l("Kleinunternehmer-Rechnung (§\u00a019\u00a0UStG)", "Small-business invoice (§\u00a019\u00a0UStG)") },
-                { href: "/rechnungssoftware-fuer-freelancer", label: l("Rechnungssoftware für Freelancer", "Invoicing software for freelancers") },
+                { href: "/rechnungssoftware-fuer-freelancer", label: l("Rechnungssoftware für Freelancer & Freiberufler", "Invoicing software for freelancers") },
                 { href: "/rechnung-fuer-kleinunternehmer-erstellen", label: l("Rechnung für Kleinunternehmer erstellen", "Create a small-business invoice") },
                 { href: "/kostenlose-rechnungssoftware", label: l("Kostenlose Rechnungssoftware (Vollversion)", "Free invoicing software (full version)") },
             ],

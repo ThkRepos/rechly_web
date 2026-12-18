@@ -106,9 +106,9 @@ export default function HomeLanding() {
                             {l("Dein Büro. Open Source.", "Your workspace. Open source.")}
                         </p>
                         <h1 id="home-title">
-                            {l("Kostenlose Rechnungssoftware.", "Free invoicing software.")}
+                            {l("Rechnungssoftware für Selbstständige.", "Invoicing software for the self-employed.")}
                             <br />
-                            <span>{l("Ohne Abo. Open\u00a0Source.", "No subscription. Open\u00a0source.")}</span>
+                            <span>{l("Kostenlos & Open\u00a0Source.", "Free & open\u00a0source.")}</span>
                         </h1>
                         <p className={s.heroText}>
                             {l(

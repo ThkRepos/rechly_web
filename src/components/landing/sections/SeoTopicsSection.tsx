@@ -12,9 +12,9 @@ const content = {
         cards: [
             {
                 href: "/rechnungssoftware-fuer-freelancer",
-                title: "Rechnungssoftware für Freelancer",
+                title: "Rechnungssoftware für Freelancer & Freiberufler",
                 description:
-                    "Fokus auf schnelle Angebot- und Rechnungsprozesse, Kundenverwaltung und offene Zahlungen.",
+                    "Pflichtangaben, Kleinunternehmer, E-Rechnung und Stundenabrechnung für freie Berufe und Projektarbeit.",
             },
             {
                 href: "/kleinunternehmer-rechnung",

@@ -23,7 +23,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }> = [
         {
             url: "",
-            lastModified: "2026-11-08",
+            lastModified: "2026-12-18",
             changeFrequency: "weekly",
             priority: 1.0,
         },
@@ -59,7 +59,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         },
         {
             url: "/rechnungssoftware-fuer-freelancer",
-            lastModified: "2026-11-06",
+            lastModified: "2026-12-18",
             changeFrequency: "monthly",
             priority: 0.9,
         },

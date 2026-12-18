@@ -5,9 +5,9 @@ import { homeFaqsDe } from "@/lib/home-faq";
 import { createPageMetadata } from "@/lib/seo";
 
 const siteUrl = getSiteUrl();
-const title = "Kostenlose Rechnungssoftware: Offline, Open Source | Rechly";
+const title = "Rechnungssoftware für Selbstständige: kostenlos, Open Source";
 const description =
-    "Kostenlose Vollversion ohne Abo: Rechnungen, Angebote, XRechnung/ZUGFeRD, DATEV-Export und Offline-Desktop-App (Open Source) für Freelancer & KMU.";
+    "Rechnungssoftware für Selbstständige, Freiberufler & kleine Firmen: Rechnungen, Angebote, XRechnung/ZUGFeRD, DATEV-Export und Desktop-App. Open Source.";
 
 export const metadata = createPageMetadata({ title, description, path: "/" });
 
