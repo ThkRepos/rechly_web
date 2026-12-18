@@ -379,3 +379,30 @@ li.is-done .dashboard-step-state {
  color: var(--dash-text);
 }
 
+
+/*
+ * Dashboard text size (Einstellungen → Konto → Anzeige, and the appearance
+ * menu in the header; issue #31). Screen only: printed documents and PDFs
+ * are never affected. Tailwind v4 text utilities read --text-* variables,
+ * so redefining them for the page content scales list, table and form text
+ * (line heights are ratios and follow) while spacing and widths stay put.
+ * The document preview uses its own pt sizes and is unaffected.
+ */
+@media screen {
+ .dashboard-appearance[data-text-size="large"] main {
+  --text-xs: 0.8125rem;
+  --text-sm: 1rem;
+  --text-base: 1.125rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.625rem;
+ }
+ .dashboard-appearance[data-text-size="xlarge"] main {
+  --text-xs: 0.9375rem;
+  --text-sm: 1.125rem;
+  --text-base: 1.25rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.75rem;
+ }
+}

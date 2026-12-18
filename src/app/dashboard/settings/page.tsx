@@ -43,6 +43,7 @@ import {
 import DecimalInput from "@/components/DecimalInput";
 import { DocumentDesignSettings, DocumentPreviewSheet, PreviewButton } from "@/components/dashboard/DocumentOptions";
 import type { PreviewKind } from "@/components/dashboard/DocumentPreview";
+import { TextSizeSetting } from "@/components/dashboard/DashboardAppearance";
 import { DOCUMENT_TEXT_MAX, isReadableAccent } from "@/lib/documentStyle";
 import { localIsoDate } from "@/lib/localDate";
 
@@ -638,6 +639,15 @@ export default function SettingsPage() {
 
 
                 <TabsContent value="account" className="flex flex-col gap-4">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{t("settings.displayTitle")}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <TextSizeSetting />
+                        </CardContent>
+                    </Card>
+
                     <Card>
                         <CardHeader>
                             <CardTitle>{t("settings.accountInfo")}</CardTitle>
