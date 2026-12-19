@@ -1,0 +1,117 @@
+name: Image
+
+# Builds the production image on GitHub and pushes it to GitHub Container
+# Registry, so the server that runs rechly.de only pulls and starts it.
+# Building on the server itself used up its memory and took every site on
+# it down. After the push, Coolify is told to deploy the new image.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/image.yml
+  workflow_dispatch:
+
+# A newer push replaces a build that is still running, so two merges in a
+# row lead to one deploy.
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  build:
+    name: Build and push image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      # A pull request only checks that the image builds, so it may fall back
+      # to placeholders. An image that gets pushed needs the real values.
+      - name: Check build settings
+        if: github.event_name != 'pull_request'
+        env:
+          ENDPOINT: ${{ vars.NEXT_PUBLIC_APPWRITE_ENDPOINT }}
+          PROJECT: ${{ vars.NEXT_PUBLIC_APPWRITE_PROJECT_ID }}
+        run: |
+          if [ -z "$ENDPOINT" ] || [ -z "$PROJECT" ]; then
+            echo "::error::Set the Actions variables NEXT_PUBLIC_APPWRITE_ENDPOINT and NEXT_PUBLIC_APPWRITE_PROJECT_ID."
+            exit 1
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha,format=long
+          labels: |
+            org.opencontainers.image.licenses=AGPL-3.0-only
+
+      # NEXT_PUBLIC_* values are inlined at build time, so they come from the
+      # repository's Actions variables (Settings → Secrets and variables →
+      # Actions → Variables). They are public by nature; never put a secret
+      # in a NEXT_PUBLIC_* variable. Everything else stays in Coolify and is
+      # read at runtime.
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL }}
+            NEXT_PUBLIC_APPWRITE_ENDPOINT=${{ vars.NEXT_PUBLIC_APPWRITE_ENDPOINT || (github.event_name == 'pull_request' && 'https://appwrite.example.com/v1' || '') }}
+            NEXT_PUBLIC_APPWRITE_PROJECT_ID=${{ vars.NEXT_PUBLIC_APPWRITE_PROJECT_ID || (github.event_name == 'pull_request' && 'placeholder' || '') }}
+            NEXT_PUBLIC_REPOSITORY_URL=${{ vars.NEXT_PUBLIC_REPOSITORY_URL }}
+            NEXT_PUBLIC_CONTACT_EMAIL=${{ vars.NEXT_PUBLIC_CONTACT_EMAIL }}
+            NEXT_PUBLIC_LINKEDIN_URL=${{ vars.NEXT_PUBLIC_LINKEDIN_URL }}
+            NEXT_PUBLIC_TWITTER_HANDLE=${{ vars.NEXT_PUBLIC_TWITTER_HANDLE }}
+            NEXT_PUBLIC_GOOGLE_ANALYTICS_ID=${{ vars.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID }}
+            NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=${{ vars.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }}
+            NEXT_PUBLIC_RECHLY_WORKSPACE_ENABLED=${{ vars.NEXT_PUBLIC_RECHLY_WORKSPACE_ENABLED }}
+            NEXT_PUBLIC_RECHLY_TERMINE_ENABLED=${{ vars.NEXT_PUBLIC_RECHLY_TERMINE_ENABLED }}
+            NEXT_PUBLIC_RECHLY_MCP_ENABLED=${{ vars.NEXT_PUBLIC_RECHLY_MCP_ENABLED }}
+            NEXT_PUBLIC_RECHLY_INBOX_ENABLED=${{ vars.NEXT_PUBLIC_RECHLY_INBOX_ENABLED }}
+            NEXT_PUBLIC_RECHLY_ADVISOR_ENABLED=${{ vars.NEXT_PUBLIC_RECHLY_ADVISOR_ENABLED }}
+
+      # Set the secret COOLIFY_DEPLOY_WEBHOOK (the app's deploy webhook URL in
+      # Coolify) and COOLIFY_TOKEN (a Coolify API token with deploy rights).
+      # Without them the image is pushed and nothing is deployed.
+      - name: Tell Coolify to deploy
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          WEBHOOK: ${{ secrets.COOLIFY_DEPLOY_WEBHOOK }}
+          TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          if [ -z "$WEBHOOK" ] || [ -z "$TOKEN" ]; then
+            echo "COOLIFY_DEPLOY_WEBHOOK or COOLIFY_TOKEN not set, skipping deploy."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $TOKEN" "$WEBHOOK"

@@ -1,0 +1,14 @@
+# Keep the build context small and free of local secrets.
+.git
+node_modules
+.next
+.env*
+!.env.example
+.desktop-data
+.electron-cache
+.cache
+.rechly
+dist
+build
+coverage
+deck
