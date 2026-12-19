@@ -4,6 +4,7 @@ import {
     DEFAULT_NUMBER_PATTERN,
     DEFAULT_NUMBER_PREFIX,
     formatInvoiceNumber,
+    readSequence,
     suggestNextSequence,
     validateNumberPattern,
 } from "../src/lib/invoiceNumbering";
@@ -93,17 +94,49 @@ describe("formatInvoiceNumber", () => {
     });
 });
 
+describe("readSequence", () => {
+    const format = { pattern: DEFAULT_NUMBER_PATTERN, prefix: DEFAULT_NUMBER_PREFIX };
+
+    it("reads the running number of the owner's format only", () => {
+        assert.equal(readSequence("RE-2026-0042", format), 42);
+        assert.equal(readSequence(" RE-2026-12345 ", format), 12345);
+        for (const other of ["GS-2026-0042", "RE-202612-347", "RE-2026-0042-A", "R-42", ""]) {
+            assert.equal(readSequence(other, format), null, other);
+        }
+    });
+
+    it("can be limited to the period of a date", () => {
+        assert.equal(readSequence("RE-2025-0042", { ...format, dateISO: "2026-03-05" }), null);
+        assert.equal(readSequence("26/03-7", { pattern: "{YY}/{MM}-{NUM}", prefix: "", dateISO: "2026-03-05" }), 7);
+        assert.equal(readSequence("26/02-7", { pattern: "{YY}/{MM}-{NUM}", prefix: "", dateISO: "2026-03-05" }), null);
+    });
+
+    it("does not guess for a format that repeats the running number", () => {
+        const started = Date.now();
+        assert.equal(readSequence("1".repeat(63) + "x", { pattern: "{NUM}".repeat(12), prefix: "" }), null);
+        assert.equal(readSequence("77", { pattern: "{NUM}{NUM}", prefix: "" }), null);
+        assert.ok(Date.now() - started < 1000);
+    });
+
+    it("treats special characters in prefix and pattern as plain text", () => {
+        assert.equal(readSequence("A.(1)-7/26", { pattern: "{PREFIX}-{NUM}/{YY}", prefix: "A.(1)" }), 7);
+        assert.equal(readSequence("Ax(1)-7/26", { pattern: "{PREFIX}-{NUM}/{YY}", prefix: "A.(1)" }), null);
+    });
+});
+
 describe("suggestNextSequence", () => {
+    const format = { pattern: DEFAULT_NUMBER_PATTERN, prefix: DEFAULT_NUMBER_PREFIX };
+
     it("continues after the highest trailing number", () => {
-        assert.equal(suggestNextSequence(["RE-2025-0041", "RE-2025-0042", "RE-2024-1200"]), 1201);
+        assert.equal(suggestNextSequence(["RE-2025-0041", "RE-2025-0042", "RE-2024-1200"], format), 1201);
     });
 
     it("starts at 1 for empty or numberless history", () => {
-        assert.equal(suggestNextSequence([]), 1);
-        assert.equal(suggestNextSequence(["Rechnung", ""]), 1);
+        assert.equal(suggestNextSequence([], format), 1);
+        assert.equal(suggestNextSequence(["Rechnung", ""], format), 1);
     });
 
     it("ignores non-trailing and unsafe numbers", () => {
-        assert.equal(suggestNextSequence(["2026 fix", "abc"]), 1);
+        assert.equal(suggestNextSequence(["2026 fix", "abc"], format), 1);
     });
 });

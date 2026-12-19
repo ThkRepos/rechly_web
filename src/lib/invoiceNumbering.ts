@@ -101,21 +101,68 @@ export function formatInvoiceNumber(options: NumberFormatOptions): string {
 }
 
 /**
- * Suggest the next sequence number from already-used invoice numbers.
- * Looks for trailing digit runs ("RE-2025-0042" -> 42) and returns max+1.
- * Used once when a business configures numbering for the first time so the
- * counter continues existing history instead of restarting at 1.
+ * Running number of an invoice number written in the given pattern, or null
+ * when it belongs to another series or format. With `dateISO` only numbers of
+ * that period (the year/month shown in the pattern) count. A pattern that
+ * repeats {NUM} is ambiguous to read back and gives null.
  */
-export function suggestNextSequence(existingNumbers: string[]): number {
-    let max = 0;
-    for (const name of existingNumbers) {
-        const match = /(\d+)\s*$/.exec(name.trim());
-        if (match) {
-            const n = Number.parseInt(match[1], 10);
-            if (Number.isSafeInteger(n) && n > max) {
-                max = n;
-            }
+export function readSequence(
+    invoiceNumber: string,
+    options: { pattern: string; prefix: string; dateISO?: string },
+): number | null {
+    if (options.pattern.split("{NUM").length !== 2) return null;
+    const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const [yyyy, mm] = (options.dateISO ?? "").split("-");
+    let source = "";
+    let lastIndex = 0;
+    for (const match of options.pattern.matchAll(new RegExp(TOKEN_SOURCE, "g"))) {
+        source += escape(options.pattern.slice(lastIndex, match.index));
+        lastIndex = match.index + match[0].length;
+        switch (match[1]) {
+            case "PREFIX":
+                source += escape(options.prefix);
+                break;
+            case "YYYY":
+                source += yyyy || "\\d{4}";
+                break;
+            case "YY":
+                source += yyyy ? yyyy.slice(2) : "\\d{2}";
+                break;
+            case "MM":
+                source += mm || "\\d{2}";
+                break;
+            case "NUM":
+                source += "(\\d+)";
+                break;
         }
     }
-    return max + 1;
+    source += escape(options.pattern.slice(lastIndex));
+    const found = new RegExp(`^${source}$`).exec(invoiceNumber.trim());
+    const seq = found ? Number(found[1]) : NaN;
+    return Number.isSafeInteger(seq) ? seq : null;
+}
+
+/**
+ * Numbers of Rechly's other series: credit notes (GS), corrections (KR), time
+ * invoices (ZEIT), and the random RE-YYYYMM-NNN numbers that invoices made
+ * from quotes or recurring templates got before December 2026.
+ */
+const OTHER_SERIES = /^(?:(?:GS|KR|ZEIT)-\d{4}(?:\d{2})?-\d+|RE-\d{6}-\d{3})$/;
+
+/**
+ * Suggest the next sequence number from existing invoice numbers, when a
+ * business configures numbering and wants to continue its history. Numbers in
+ * the owner's format win, whatever their year. Only without any of them, the
+ * history came from another program and its last digits count ("R-1042" -> 1043).
+ */
+export function suggestNextSequence(existingNumbers: string[], format: { pattern: string; prefix: string }): number {
+    const own = existingNumbers.map((number) => readSequence(number, format)).filter((seq) => seq !== null);
+    const history = own.length > 0
+        ? own
+        : existingNumbers
+            .map((number) => number.trim())
+            .filter((number) => !OTHER_SERIES.test(number))
+            .map((number) => Number(/(\d+)$/.exec(number)?.[1] ?? 0))
+            .filter(Number.isSafeInteger);
+    return history.reduce((max, seq) => Math.max(max, seq), 0) + 1;
 }

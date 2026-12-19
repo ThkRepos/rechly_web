@@ -5,6 +5,7 @@ import {
     DEFAULT_NUMBER_PATTERN,
     DEFAULT_NUMBER_PREFIX,
     formatInvoiceNumber,
+    readSequence,
     suggestNextSequence,
     validateNumberPattern,
 } from "@/lib/invoiceNumbering";
@@ -198,8 +199,8 @@ export async function createItemDocuments(
     return created;
 }
 
-/** Resolve effective pattern/prefix from a company doc with safe defaults. */
-export function resolveNumberFormat(company: unknown, dateISO: string, seq: number): string {
+/** Effective pattern, prefix and counter of a company doc, with safe defaults. */
+function resolveNumbering(company: unknown): { pattern: string; prefix: string; next: number } {
     const c = (company ?? {}) as Record<string, unknown>;
     const rawPattern = typeof c.invoiceNumberPattern === "string" ? c.invoiceNumberPattern : undefined;
     const pattern = rawPattern && validateNumberPattern(rawPattern) === null ? rawPattern : DEFAULT_NUMBER_PATTERN;
@@ -207,13 +208,36 @@ export function resolveNumberFormat(company: unknown, dateISO: string, seq: numb
         typeof c.invoiceNumberPrefix === "string" && c.invoiceNumberPrefix.trim()
             ? c.invoiceNumberPrefix.trim().slice(0, 32)
             : DEFAULT_NUMBER_PREFIX;
-    return formatInvoiceNumber({ pattern, prefix, dateISO, seq });
+    const next =
+        typeof c.nextInvoiceNumber === "number" && Number.isInteger(c.nextInvoiceNumber) && c.nextInvoiceNumber > 0
+            ? c.nextInvoiceNumber
+            : 1;
+    return { pattern, prefix, next };
+}
+
+/** Invoice numbers of the user, optionally only those with a given start, and whether each is a correction. */
+async function usedNumbers(
+    databases: Databases,
+    userId: string,
+    start = "",
+): Promise<Array<{ number: string; correction: boolean }>> {
+    const documents = await allDocuments(
+        (queries) => databases.listDocuments(DATABASE_ID, COLLECTIONS.INVOICES, queries),
+        [Query.equal("userId", userId), ...(start ? [Query.startsWith("invoiceNumber", start)] : [])],
+    );
+    return documents.map((doc) => {
+        const { invoiceNumber, correctionType } = doc as unknown as { invoiceNumber?: unknown; correctionType?: unknown };
+        return { number: String(invoiceNumber ?? ""), correction: Boolean(correctionType) };
+    });
 }
 
 /**
- * Allocate the next free invoice number for sequential numbering.
- * Check-then-create with bounded retries; a post-create duplicate check
- * repairs the rare concurrent-allocation race by renumbering this invoice.
+ * Next free invoice number, without reserving it. The single rule for new
+ * invoices, invoices from quotes or recurring templates, and the preview:
+ * the stored counter decides and taken numbers are skipped. A counter still
+ * at 1 (never used, or restarted for a new year) first moves behind the
+ * invoices that already exist in the owner's format for that period, e.g.
+ * imported ones. Other series never count.
  */
 export async function allocateInvoiceNumber(
     databases: Databases,
@@ -221,22 +245,51 @@ export async function allocateInvoiceNumber(
     company: unknown,
     issueDate: string,
 ): Promise<{ number: string; seq: number }> {
-    const c = (company ?? {}) as Record<string, unknown>;
-    let seq =
-        typeof c.nextInvoiceNumber === "number" && Number.isInteger(c.nextInvoiceNumber) && (c.nextInvoiceNumber as number) > 0
-            ? (c.nextInvoiceNumber as number)
-            : 1;
-    for (let attempt = 0; attempt < 50; attempt++) {
-        const candidate = resolveNumberFormat(company, issueDate, seq);
-        const existing = await databases.listDocuments(DATABASE_ID, COLLECTIONS.INVOICES, [
-            Query.equal("userId", userId),
-            Query.equal("invoiceNumber", candidate),
-            Query.limit(1),
-        ]);
-        if (existing.total === 0) return { number: candidate, seq };
-        seq += 1;
+    const { pattern, prefix, next } = resolveNumbering(company);
+    // Only numbers with the same fixed start (e.g. "RE-2026-") can be taken or continued.
+    const start = formatInvoiceNumber({ pattern: pattern.slice(0, pattern.indexOf("{NUM")), prefix, dateISO: issueDate, seq: 0 });
+    const used = await usedNumbers(databases, userId, start);
+    let seq = next;
+    if (seq === 1) {
+        for (const { number, correction } of used) {
+            if (!correction) seq = Math.max(seq, (readSequence(number, { pattern, prefix, dateISO: issueDate }) ?? 0) + 1);
+        }
+    }
+    const taken = new Set(used.map(({ number }) => number));
+    for (let attempt = 0; attempt < 50; seq++) {
+        const candidate = formatInvoiceNumber({ pattern, prefix, dateISO: issueDate, seq });
+        if (taken.has(candidate)) continue;
+        // The database has the last word: it may compare more loosely (upper/lower case).
+        if (!(await numberExists(databases, userId, candidate))) return { number: candidate, seq };
+        attempt += 1;
     }
     throw Object.assign(new Error("Keine freie Rechnungsnummer gefunden. Bitte Prefix oder Startnummer anpassen."), { code: 409 });
+}
+
+/**
+ * Number the next invoice would get today, without reserving it. With
+ * `suggest` the counter is derived from the whole history instead
+ * (Einstellungen → "Aus Verlauf vorschlagen"), never below the stored one.
+ */
+export async function previewInvoiceNumber(
+    databases: Databases,
+    userId: string,
+    options: { suggest?: boolean } = {},
+): Promise<{ number: string; pattern: string; prefix: string; next: number }> {
+    const companyDocs = await databases.listDocuments(DATABASE_ID, COLLECTIONS.COMPANY_INFO, [
+        Query.equal("userId", userId),
+        Query.limit(1),
+    ]);
+    const company = companyDocs.documents[0];
+    const { pattern, prefix, next } = resolveNumbering(company);
+    const today = berlinIsoDate();
+    if (options.suggest) {
+        const history = (await usedNumbers(databases, userId)).filter(({ correction }) => !correction).map(({ number }) => number);
+        const seq = Math.max(next, suggestNextSequence(history, { pattern, prefix }));
+        return { number: formatInvoiceNumber({ pattern, prefix, dateISO: today, seq }), pattern, prefix, next: seq };
+    }
+    const { number, seq } = await allocateInvoiceNumber(databases, userId, company, today);
+    return { number, pattern, prefix, next: seq };
 }
 
 /**
@@ -335,13 +388,9 @@ export async function createInvoiceRecord(
         ]);
         const conflicts = sameNumber.documents.filter((d) => d.$id !== invoiceId);
         if (conflicts.length > 0) {
-            const numbers = conflicts.map((d) => String((d as unknown as { invoiceNumber?: unknown }).invoiceNumber ?? ""));
-            const seq = suggestNextSequence([...numbers, invoiceNumber]);
-            const repaired = resolveNumberFormat(companyDoc, issueDate, seq);
-            if (!(await numberExists(databases, userId, repaired, invoiceId))) {
-                await databases.updateDocument(DATABASE_ID, COLLECTIONS.INVOICES, invoiceId, { invoiceNumber: repaired });
-                invoiceNumber = repaired;
-            }
+            const { number: repaired } = await allocateInvoiceNumber(databases, userId, companyDoc, issueDate);
+            await databases.updateDocument(DATABASE_ID, COLLECTIONS.INVOICES, invoiceId, { invoiceNumber: repaired });
+            invoiceNumber = repaired;
         }
     } catch {
         // Best effort; the number was unique at creation time.
