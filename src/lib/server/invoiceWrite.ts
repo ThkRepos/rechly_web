@@ -16,6 +16,7 @@ import { isAppwriteId } from "@/lib/server/appwriteId";
 import { addIsoDays, berlinIsoDate, paymentDaysFromTerms } from "@/lib/localDate";
 import { companyPaymentDays } from "@/lib/documentStyle";
 import { findOwnDocument, idempotentId, untouchedSinceCreation } from "@/lib/server/idempotency";
+import { invoiceItemUnit } from "@/lib/units";
 
 /**
  * Shared validation and persistence helpers for creating invoices
@@ -158,7 +159,7 @@ export function buildItemDocuments(
             description: item.description,
             ...(item.gtin ? { gtin: item.gtin } : {}),
             quantity: item.quantity,
-            unitOfMeasure: item.unit_of_measure || "Stück",
+            unitOfMeasure: invoiceItemUnit(item.unit_of_measure),
             price: item.price,
             taxRatePercent: item.tax_rate_percent,
             discountPercent: item.discount_percent || 0,

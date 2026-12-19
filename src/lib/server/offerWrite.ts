@@ -9,6 +9,7 @@ import { berlinIsoDate } from "@/lib/localDate";
 import { invoiceIdentifierDefaults } from "@/lib/server/invoiceIdentifiers";
 import { defaultPaymentTerms, InvoiceWriteError, priceModeSchemaError, takeNextInvoiceNumber } from "@/lib/server/invoiceWrite";
 import { findOwnDocument, idempotentId, untouchedSinceCreation } from "@/lib/server/idempotency";
+import { invoiceItemUnit } from "@/lib/units";
 
 /**
  * Offer (Angebot) writes shared by the HTTP routes and the MCP tools, so
@@ -233,7 +234,7 @@ export async function convertOfferToInvoice(
                         productId: item.productId || null,
                         description: item.description,
                         quantity: item.quantity,
-                        unitOfMeasure: item.unitOfMeasure || "Stück",
+                        unitOfMeasure: invoiceItemUnit(item.unitOfMeasure),
                         price: item.price,
                         taxRatePercent: item.taxRatePercent,
                         discountPercent: item.discountPercent || 0,

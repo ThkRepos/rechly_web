@@ -12,6 +12,7 @@ import {
     calculateInvoiceTotals,
     calculateLineItemTotals,
 } from "@/lib/currencyUtils";
+import { invoiceItemUnit } from "@/lib/units";
 
 export async function GET() {
     try {
@@ -203,7 +204,7 @@ export async function POST(request: NextRequest) {
                     productId: item.product_id || null,
                     description: item.description,
                     quantity: item.quantity,
-                    unitOfMeasure: item.unit_of_measure || "Stück",
+                    unitOfMeasure: invoiceItemUnit(item.unit_of_measure),
                     price: item.price,
                     taxRatePercent: item.tax_rate_percent,
                     discountPercent: item.discount_percent || 0,

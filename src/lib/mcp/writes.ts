@@ -9,6 +9,7 @@ import { findInvoiceDoc, invoiceNotFoundMessage } from "./queries";
 import { writeInvoiceStatus } from "@/lib/server/invoiceStatusWrite";
 import { roundCurrency } from "@/lib/currencyUtils";
 import { berlinIsoDate } from "@/lib/localDate";
+import { productUnit } from "@/lib/units";
 
 /**
  * Write-side MCP tool operations. Each mirrors the corresponding HTTP
@@ -152,7 +153,7 @@ export async function createProductRecord(db: Databases, userId: string, input: 
             description: optional(input.description, "description", 1000),
             price: amount(input.price, "price"),
             taxRatePercent: taxRate(input.tax_rate_percent),
-            unitOfMeasure: optional(input.unit_of_measure, "unit_of_measure", 32) || "Stück",
+            unitOfMeasure: productUnit(optional(input.unit_of_measure, "unit_of_measure", 32)),
         },
         ownerPermissions(userId),
     );

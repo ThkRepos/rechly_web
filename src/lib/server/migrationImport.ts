@@ -12,6 +12,7 @@ import type {
     NormalizedMigrationInvoice,
     NormalizedMigrationProduct,
 } from "@/lib/migration/importer";
+import { invoiceItemUnit, productUnit } from "@/lib/units";
 
 const DEFAULT_DATABASE_ID = "rechly-db";
 const DEFAULT_COLLECTIONS = {
@@ -284,7 +285,7 @@ export async function runMigrationImport(
                         taxRatePercent: Number.isFinite(p.tax_rate_percent)
                             ? Number(p.tax_rate_percent)
                             : 19,
-                        unitOfMeasure: p.unit_of_measure || "Stück",
+                        unitOfMeasure: productUnit(p.unit_of_measure),
                     },
                     permissions,
                 );
@@ -430,7 +431,7 @@ export async function runMigrationImport(
                             description:
                                 item.description || `Rechnung ${invNo}`,
                             quantity: Number(item.quantity) || 1,
-                            unitOfMeasure: item.unit_of_measure || "Stück",
+                            unitOfMeasure: invoiceItemUnit(item.unit_of_measure),
                             price: Number(item.price) || 0,
                             taxRatePercent: Number.isFinite(
                                 item.tax_rate_percent,

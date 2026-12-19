@@ -8,6 +8,7 @@ import {
     DATABASE_ID,
     COLLECTIONS,
 } from "@/lib/appwrite-server";
+import { productUnit } from "@/lib/units";
 
 // GET single product
 export async function GET(
@@ -116,7 +117,7 @@ export async function PUT(
                 description: body.description || null,
                 price: body.price,
                 taxRatePercent: body.tax_rate_percent,
-                unitOfMeasure: body.unit_of_measure || "Stück",
+                unitOfMeasure: productUnit(body.unit_of_measure),
             }
         );
 

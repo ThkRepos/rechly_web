@@ -15,6 +15,7 @@ import dayjs from "dayjs";
 import { invoiceIdentifierDefaults } from "@/lib/server/invoiceIdentifiers";
 import { berlinIsoDate } from "@/lib/localDate";
 import { defaultPaymentTerms, takeNextInvoiceNumber } from "@/lib/server/invoiceWrite";
+import { invoiceItemUnit } from "@/lib/units";
 
 function getNextDueDate(currentDate: string, interval: string): string {
     const d = dayjs(currentDate);
@@ -132,7 +133,7 @@ export async function POST(
                     productId: item.productId || null,
                     description: item.description,
                     quantity: item.quantity,
-                    unitOfMeasure: item.unitOfMeasure || "Stück",
+                    unitOfMeasure: invoiceItemUnit(item.unitOfMeasure),
                     price: item.price,
                     taxRatePercent: item.taxRatePercent ?? 19,
                     discountPercent: item.discountPercent ?? 0,
