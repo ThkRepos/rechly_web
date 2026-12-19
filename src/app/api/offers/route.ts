@@ -1,4 +1,5 @@
 import { createOfferRecord, OfferWriteError } from "@/lib/server/offerWrite";
+import { IdempotencyKeyError, readIdempotencyKey } from "@/lib/server/idempotency";
 import { NextRequest, NextResponse } from "next/server";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 import { INVALID_VAT_RATE_MESSAGE, isValidVatRate } from "@/lib/vatDefaults";
@@ -107,6 +108,7 @@ export async function POST(request: NextRequest) {
 
         const { databases } = await createAdminClient();
         const user = await account.get();
+        const idempotencyKey = readIdempotencyKey(request);
         const body = await request.json();
         if (Array.isArray(body.items) && body.items.some((item: { tax_rate_percent?: unknown }) => !isValidVatRate(item?.tax_rate_percent))) {
             return NextResponse.json({ error: INVALID_VAT_RATE_MESSAGE }, { status: 400 });
@@ -118,7 +120,7 @@ export async function POST(request: NextRequest) {
         }
 
         try {
-            const created = await createOfferRecord(databases, user.$id, body);
+            const created = await createOfferRecord(databases, user.$id, body, { idempotencyKey });
             return NextResponse.json({ id: created.id });
         } catch (writeError) {
             if (writeError instanceof OfferWriteError) {
@@ -127,6 +129,7 @@ export async function POST(request: NextRequest) {
             throw writeError;
         }
     } catch (error) {
+        if (error instanceof IdempotencyKeyError) return NextResponse.json({ error: error.message }, { status: 400 });
         console.error("Error creating offer:", error);
         return NextResponse.json(
             { error: "Failed to create offer" },

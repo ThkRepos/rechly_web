@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 import { createSessionClient, createAdminClient } from "@/lib/appwrite-server";
 import { CorrectionError, createCorrectionRecord } from "@/lib/server/invoiceCorrection";
+import { IdempotencyKeyError, readIdempotencyKey } from "@/lib/server/idempotency";
 
 export async function POST(
     request: NextRequest,
@@ -23,6 +24,7 @@ export async function POST(
 
         const { databases } = await createAdminClient();
         const user = await account.get();
+        const idempotencyKey = readIdempotencyKey(request);
         const body = await request.json();
         const type: "credit_note" | "correction" = body.type;
 
@@ -34,7 +36,7 @@ export async function POST(
         }
 
         try {
-            const created = await createCorrectionRecord(databases, user.$id, id, type);
+            const created = await createCorrectionRecord(databases, user.$id, id, type, { idempotencyKey });
             return NextResponse.json({ invoiceId: created.invoiceId });
         } catch (writeError) {
             if (writeError instanceof CorrectionError) {
@@ -43,6 +45,7 @@ export async function POST(
             throw writeError;
         }
     } catch (error) {
+        if (error instanceof IdempotencyKeyError) return NextResponse.json({ error: error.message }, { status: 400 });
         console.error("Error creating correction:", error);
         return NextResponse.json(
             { error: "Failed to create correction" },

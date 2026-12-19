@@ -104,6 +104,8 @@ export interface Invoice {
     share_token?: string;
     /** How unit prices were entered; stored item prices are always net. */
     price_mode?: PriceMode;
+    /** The day the money arrived (YYYY-MM-DD). Only on paid invoices, and only once the day was recorded. */
+    paid_at?: string;
     created_at: number;
     updated_at: number;
 }

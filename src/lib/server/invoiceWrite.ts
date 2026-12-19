@@ -15,6 +15,7 @@ import { allDocuments } from "@/lib/server/pagination";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 import { addIsoDays, berlinIsoDate, paymentDaysFromTerms } from "@/lib/localDate";
 import { companyPaymentDays } from "@/lib/documentStyle";
+import { findOwnDocument, idempotentId, untouchedSinceCreation } from "@/lib/server/idempotency";
 
 /**
  * Shared validation and persistence helpers for creating invoices
@@ -180,13 +181,16 @@ export async function createItemDocuments(
     userId: string,
     documents: Record<string, unknown>[],
     created: string[] = [],
+    /** Fixed id per line (Idempotency-Key): a line that already exists is skipped, so a repeat only adds what is missing. */
+    idOf?: (index: number) => string,
 ): Promise<string[]> {
-    for (const itemData of documents) {
-        const id = ID.unique();
+    for (const [index, itemData] of documents.entries()) {
+        const id = idOf ? idOf(index) : ID.unique();
         try {
             await databases.createDocument(DATABASE_ID, COLLECTIONS.INVOICE_ITEMS, id, itemData, ownerPermissions(userId));
             created.push(id);
         } catch (itemError) {
+            if (idOf && (itemError as { code?: number })?.code === 409) continue;
             const errMsg = (itemError as { message?: string })?.message || "";
             if (!errMsg.includes("Unknown attribute")) throw itemError;
             const { serviceDateStart: _dropStart, serviceDateEnd: _dropEnd, ...legacyItem } = itemData;
@@ -297,13 +301,36 @@ export async function previewInvoiceNumber(
  * POST /api/invoices and the MCP create_invoice tool so numbering,
  * identifier snapshots, and schema fallbacks behave identically.
  * Drafts receive their sequential number at creation (same as the web UI).
+ *
+ * With `idempotencyKey` the invoice id follows from the key. Sending the same
+ * request again returns the invoice of the first attempt, with its number, and
+ * adds lines that are missing because that attempt stopped half way.
  */
 export async function createInvoiceRecord(
     databases: Databases,
     userId: string,
     body: Record<string, unknown>,
-): Promise<{ id: string; invoiceNumber: string }> {
+    options: { idempotencyKey?: string | null } = {},
+): Promise<{ id: string; invoiceNumber: string; repeated?: boolean }> {
     const { identifiers, companyDoc, items } = await resolveInvoiceSource(databases, userId, body);
+    const key = options.idempotencyKey || null;
+    const keyedId = key ? idempotentId(userId, "invoice", key) : null;
+    const itemIdOf = key ? (index: number) => idempotentId(userId, "invoice-item", key, index) : undefined;
+    const repeat = async (existing: { $createdAt?: string; $updatedAt?: string; status?: unknown; invoiceNumber?: unknown }) => {
+        // Only an untouched draft is completed: after an edit on the web the lines are no longer the ones of this request.
+        if ((existing.status || "draft") === "draft" && untouchedSinceCreation(existing)) {
+            await createItemDocuments(
+                databases, userId,
+                buildItemDocuments(keyedId!, items, normalizePriceMode(body.price_mode)),
+                [], itemIdOf,
+            );
+        }
+        return { id: keyedId!, invoiceNumber: String(existing.invoiceNumber ?? ""), repeated: true };
+    };
+    if (keyedId) {
+        const existing = await findOwnDocument(databases, COLLECTIONS.INVOICES, keyedId, userId);
+        if (existing) return repeat(existing);
+    }
     const issueDate: string =
         typeof body.issue_date === "string" && body.issue_date ? body.issue_date : berlinIsoDate();
 
@@ -318,7 +345,7 @@ export async function createInvoiceRecord(
     }
 
     const { fields, deliveryDateStart, deliveryDateEnd, priceMode } = buildInvoiceContent(body, items, identifiers);
-    const invoiceId = ID.unique();
+    const invoiceId = keyedId ?? ID.unique();
     const invoiceData: Record<string, unknown> = {
         userId,
         ...fields,
@@ -355,13 +382,16 @@ export async function createInvoiceRecord(
                 }
             }
         } else if (errCode === 409) {
+            // Two requests with the same key at the same moment: the other one created the invoice.
+            const existing = keyedId ? await findOwnDocument(databases, COLLECTIONS.INVOICES, keyedId, userId) : null;
+            if (existing) return repeat(existing);
             return { id: invoiceId, invoiceNumber };
         } else {
             throw createError;
         }
     }
 
-    await createItemDocuments(databases, userId, buildItemDocuments(invoiceId, items, priceMode));
+    await createItemDocuments(databases, userId, buildItemDocuments(invoiceId, items, priceMode), [], itemIdOf);
 
     if (allocatedSeq > 0) {
         try {

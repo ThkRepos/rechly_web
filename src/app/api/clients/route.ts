@@ -2,6 +2,7 @@ import { writeClientWithMetadata, ClientMetadataUnavailableError } from "@/lib/s
 import { allDocuments } from "@/lib/server/pagination";
 import { eInvoiceWrite, readEInvoiceData, IdentifierValidationError } from "@/lib/eRechnung/identifiers";
 import { NextRequest, NextResponse } from "next/server";
+import { createOnce, idempotentId, IdempotencyKeyError, readIdempotencyKey } from "@/lib/server/idempotency";
 import { Query, Permission, Role } from "node-appwrite";
 import {
     createSessionClient,
@@ -99,6 +100,7 @@ export async function POST(request: NextRequest) {
             );
         }
 
+        const idempotencyKey = readIdempotencyKey(request);
         const body = await request.json();
         if (typeof body?.name !== "string" || !body.name.trim()) {
             return NextResponse.json({ error: "Firmenname / Name: Bitte ausfüllen.", field: "name" }, { status: 400 });
@@ -126,18 +128,20 @@ export async function POST(request: NextRequest) {
             status: body.status || "active",
         };
 
-        const documentId = ID.unique();
-        const doc = await writeClientWithMetadata(databases, documentData, (data) => databases.createDocument(
-            DATABASE_ID,
-            COLLECTIONS.CLIENTS,
-            documentId,
-            data,
-            [
-                Permission.read(Role.user(user.$id)),
-                Permission.update(Role.user(user.$id)),
-                Permission.delete(Role.user(user.$id)),
-            ]
-        ));
+        // With an Idempotency-Key a repeated request returns the customer of the first attempt.
+        const documentId = idempotencyKey ? idempotentId(user.$id, "client", idempotencyKey) : ID.unique();
+        const { doc } = await createOnce(databases, COLLECTIONS.CLIENTS, documentId, user.$id, Boolean(idempotencyKey), () =>
+            writeClientWithMetadata(databases, documentData, (data) => databases.createDocument(
+                DATABASE_ID,
+                COLLECTIONS.CLIENTS,
+                documentId,
+                data,
+                [
+                    Permission.read(Role.user(user.$id)),
+                    Permission.update(Role.user(user.$id)),
+                    Permission.delete(Role.user(user.$id)),
+                ]
+            )));
 
         const client = {
             id: doc.$id,
@@ -163,6 +167,7 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json(client);
     } catch (error) {
+        if (error instanceof IdempotencyKeyError) return NextResponse.json({ error: error.message }, { status: 400 });
         if (error instanceof IdentifierValidationError) return NextResponse.json({ error: error.message }, { status: 400 });
         if (error instanceof ClientMetadataUnavailableError) {
             console.error("Customer metadata schema unavailable: verify clients.eInvoiceData or run scripts/migrate-einvoice.mjs with an operator key.");

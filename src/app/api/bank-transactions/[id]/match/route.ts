@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAppwriteId } from "@/lib/server/appwriteId";
+import { isoDayOrNull } from "@/lib/invoiceStatus";
+import { writeInvoiceStatus } from "@/lib/server/invoiceStatusWrite";
 import {
     createSessionClient,
     createAdminClient,
@@ -76,15 +78,12 @@ export async function POST(
             },
         );
 
-        // Mark invoice as paid
-        await databases.updateDocument(
-            DATABASE_ID,
-            COLLECTIONS.INVOICES,
-            invoiceId,
-            {
-                status: "paid",
-            },
-        );
+        // Mark invoice as paid, on the day the bank booked the money
+        const bookedOn = isoDayOrNull(tx.bookingDate ?? tx.transactionDate);
+        if ((await writeInvoiceStatus(databases, invoice, "paid", bookedOn)) === undefined) {
+            // a booking day the paid date does not accept (in the future): today
+            await writeInvoiceStatus(databases, { $id: invoice.$id }, "paid");
+        }
 
         return NextResponse.json({ ok: true });
     } catch (error) {

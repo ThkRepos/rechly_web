@@ -856,6 +856,15 @@
                     "size": 8,
                     "default": null,
                     "encrypt": false
+                },
+                {
+                    "key": "paidAt",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 10,
+                    "default": null,
+                    "encrypt": false
                 }
             ],
             "indexes": [

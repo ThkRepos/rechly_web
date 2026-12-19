@@ -8,6 +8,7 @@ import {
 import { berlinIsoDate } from "@/lib/localDate";
 import { invoiceIdentifierDefaults } from "@/lib/server/invoiceIdentifiers";
 import { defaultPaymentTerms, InvoiceWriteError, priceModeSchemaError, takeNextInvoiceNumber } from "@/lib/server/invoiceWrite";
+import { findOwnDocument, idempotentId, untouchedSinceCreation } from "@/lib/server/idempotency";
 
 /**
  * Offer (Angebot) writes shared by the HTTP routes and the MCP tools, so
@@ -63,9 +64,19 @@ export async function suggestOfferNumber(databases: Databases, userId: string, i
     throw new OfferWriteError("Keine freie Angebotsnummer gefunden.", 409);
 }
 
-/** Creates a draft offer with its items; returns the new id and totals. */
-export async function createOfferRecord(databases: Databases, userId: string, body: OfferInput) {
-    const offerId = ID.unique();
+/**
+ * Creates a draft offer with its items; returns the new id and totals.
+ * With `idempotencyKey` a repeated request returns the offer of the first
+ * attempt and adds lines that are missing because that attempt stopped half way.
+ */
+export async function createOfferRecord(
+    databases: Databases,
+    userId: string,
+    body: OfferInput,
+    options: { idempotencyKey?: string | null } = {},
+) {
+    const key = options.idempotencyKey || null;
+    const offerId = key ? idempotentId(userId, "offer", key) : ID.unique();
     const priceMode = normalizePriceMode(body.price_mode);
     const totals = calculateInvoiceTotals(
         body.items.map((item) => ({
@@ -77,6 +88,56 @@ export async function createOfferRecord(databases: Databases, userId: string, bo
         priceMode,
     );
     const permissions = ownerPermissions(userId);
+    const result = {
+        id: offerId,
+        offerNumber: body.offer_number,
+        subtotal: totals.netAfterDiscount,
+        totalVat: totals.totalVAT,
+        totalGross: totals.totalGross,
+    };
+    const createItems = async () => {
+        for (const [index, item] of body.items.entries()) {
+            const itemCalc = calculateLineItemTotals(
+                item.quantity,
+                item.price,
+                item.tax_rate_percent,
+                item.discount_percent || 0,
+                priceMode,
+            );
+            try {
+                await databases.createDocument(
+                    DATABASE_ID,
+                    COLLECTIONS.OFFER_ITEMS,
+                    key ? idempotentId(userId, "offer-item", key, index) : ID.unique(),
+                    {
+                        offerId,
+                        productId: item.product_id || null,
+                        description: item.description,
+                        quantity: item.quantity,
+                        unitOfMeasure: item.unit_of_measure || "Stück",
+                        price: item.price,
+                        taxRatePercent: item.tax_rate_percent,
+                        discountPercent: item.discount_percent || 0,
+                        subtotal: itemCalc.subtotal,
+                        taxAmount: itemCalc.taxAmount,
+                        total: itemCalc.total,
+                    },
+                    permissions,
+                );
+            } catch (itemError) {
+                // a line of the first attempt
+                if (!(key && (itemError as { code?: number })?.code === 409)) throw itemError;
+            }
+        }
+    };
+    const repeat = async (existing: { $createdAt?: string; $updatedAt?: string; status?: unknown; offerNumber?: unknown }) => {
+        if ((existing.status || "draft") === "draft" && untouchedSinceCreation(existing)) await createItems();
+        return { ...result, offerNumber: String(existing.offerNumber ?? body.offer_number), repeated: true };
+    };
+    if (key) {
+        const existing = await findOwnDocument(databases, COLLECTIONS.OFFERS, offerId, userId);
+        if (existing) return repeat(existing);
+    }
 
     try {
         await databases.createDocument(
@@ -103,52 +164,28 @@ export async function createOfferRecord(databases: Databases, userId: string, bo
             permissions,
         );
     } catch (createError) {
+        if (key && (createError as { code?: number })?.code === 409) {
+            // Two requests with the same key at the same moment: the other one created the offer.
+            const existing = await findOwnDocument(databases, COLLECTIONS.OFFERS, offerId, userId);
+            if (existing) return repeat(existing);
+        }
         const mapped = priceModeSchemaError(createError, priceMode);
         if (mapped instanceof InvoiceWriteError) throw new OfferWriteError(mapped.message, mapped.status);
         throw createError;
     }
 
-    for (const item of body.items) {
-        const itemCalc = calculateLineItemTotals(
-            item.quantity,
-            item.price,
-            item.tax_rate_percent,
-            item.discount_percent || 0,
-            priceMode,
-        );
-        await databases.createDocument(
-            DATABASE_ID,
-            COLLECTIONS.OFFER_ITEMS,
-            ID.unique(),
-            {
-                offerId,
-                productId: item.product_id || null,
-                description: item.description,
-                quantity: item.quantity,
-                unitOfMeasure: item.unit_of_measure || "Stück",
-                price: item.price,
-                taxRatePercent: item.tax_rate_percent,
-                discountPercent: item.discount_percent || 0,
-                subtotal: itemCalc.subtotal,
-                taxAmount: itemCalc.taxAmount,
-                total: itemCalc.total,
-            },
-            permissions,
-        );
-    }
+    await createItems();
 
-    return {
-        id: offerId,
-        offerNumber: body.offer_number,
-        subtotal: totals.netAfterDiscount,
-        totalVat: totals.totalVAT,
-        totalGross: totals.totalGross,
-    };
+    return result;
 }
 
 /**
  * Turns an offer into a draft invoice with the next invoice number. A
  * converted offer returns its existing invoice instead of a second one.
+ *
+ * The invoice id follows from the offer id. A conversion that stopped half
+ * way (invoice created, offer not marked yet) is therefore finished by the
+ * next attempt instead of producing a second invoice.
  */
 export async function convertOfferToInvoice(
     databases: Databases,
@@ -178,12 +215,53 @@ export async function convertOfferToInvoice(
         [Query.equal("offerId", offerId), Query.limit(200)],
     );
 
-    const invoiceId = ID.unique();
+    const invoiceId = idempotentId(userId, "offer-invoice", offerId);
     const permissions = [
         Permission.read(Role.user(userId)),
         Permission.update(Role.user(userId)),
         Permission.delete(Role.user(userId)),
     ];
+    const copyItems = async () => {
+        for (const [index, item] of itemsRes.documents.entries()) {
+            try {
+                await databases.createDocument(
+                    DATABASE_ID,
+                    COLLECTIONS.INVOICE_ITEMS,
+                    idempotentId(userId, "offer-invoice-item", offerId, index),
+                    {
+                        invoiceId,
+                        productId: item.productId || null,
+                        description: item.description,
+                        quantity: item.quantity,
+                        unitOfMeasure: item.unitOfMeasure || "Stück",
+                        price: item.price,
+                        taxRatePercent: item.taxRatePercent,
+                        discountPercent: item.discountPercent || 0,
+                        subtotal: item.subtotal,
+                        taxAmount: item.taxAmount,
+                        total: item.total,
+                    },
+                    permissions,
+                );
+            } catch (itemError) {
+                // a line of an earlier attempt
+                if ((itemError as { code?: number })?.code !== 409) throw itemError;
+            }
+        }
+    };
+    const markConverted = () =>
+        databases.updateDocument(DATABASE_ID, COLLECTIONS.OFFERS, offerId, {
+            status: "converted",
+            convertedInvoiceId: invoiceId,
+        });
+
+    // An earlier attempt created the invoice and stopped before the offer was marked: finish it.
+    const started = await findOwnDocument(databases, COLLECTIONS.INVOICES, invoiceId, userId);
+    if (started) {
+        if ((started.status || "draft") === "draft" && untouchedSinceCreation(started)) await copyItems();
+        await markConverted();
+        return { invoiceId, invoiceNumber: started.invoiceNumber ? String(started.invoiceNumber) : null, alreadyConverted: true };
+    }
 
     // The invoice takes the next number of the user's invoice sequence, like any new invoice.
     const issueDate = berlinIsoDate();
@@ -237,33 +315,10 @@ export async function convertOfferToInvoice(
     }
 
     // Copy offer items to invoice items
-    for (const item of itemsRes.documents) {
-        await databases.createDocument(
-            DATABASE_ID,
-            COLLECTIONS.INVOICE_ITEMS,
-            ID.unique(),
-            {
-                invoiceId,
-                productId: item.productId || null,
-                description: item.description,
-                quantity: item.quantity,
-                unitOfMeasure: item.unitOfMeasure || "Stück",
-                price: item.price,
-                taxRatePercent: item.taxRatePercent,
-                discountPercent: item.discountPercent || 0,
-                subtotal: item.subtotal,
-                taxAmount: item.taxAmount,
-                total: item.total,
-            },
-            permissions,
-        );
-    }
+    await copyItems();
 
     // Mark offer as converted
-    await databases.updateDocument(DATABASE_ID, COLLECTIONS.OFFERS, offerId, {
-        status: "converted",
-        convertedInvoiceId: invoiceId,
-    });
+    await markConverted();
 
     return { invoiceId, invoiceNumber, alreadyConverted: false };
 }

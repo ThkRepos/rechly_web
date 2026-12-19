@@ -6,6 +6,7 @@ import { eInvoiceWrite } from "@/lib/eRechnung/identifiers";
 import { createInvoiceRecord, InvoiceWriteError, updateDraftInvoiceRecord } from "@/lib/server/invoiceWrite";
 import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
 import { findInvoiceDoc, invoiceNotFoundMessage } from "./queries";
+import { writeInvoiceStatus } from "@/lib/server/invoiceStatusWrite";
 import { roundCurrency } from "@/lib/currencyUtils";
 import { berlinIsoDate } from "@/lib/localDate";
 
@@ -288,9 +289,8 @@ export async function setInvoiceStatus(
         }
     }
     if (!confirm) return { ...preview, applied: false };
-    await db.updateDocument(DATABASE_ID, COLLECTIONS.INVOICES, invoiceId, {
-        status: requested,
-    });
+    // "paid" records today as the paid date; other states clear it.
+    await writeInvoiceStatus(db, doc, requested);
     return { ...preview, applied: true };
 }
 

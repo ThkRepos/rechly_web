@@ -100,6 +100,46 @@ export function canChangeInvoiceStatus(from: Status | undefined, to: Status): bo
     return current === to || INVOICE_STATUS_TRANSITIONS[current].includes(to);
 }
 
+export const INVALID_PAID_DATE_MESSAGE =
+    "Zahlungsdatum: Bitte ein gültiges Datum angeben, das nicht in der Zukunft liegt.";
+
+/** A stored or submitted calendar day as YYYY-MM-DD, or null when it is none. */
+export function isoDayOrNull(value: unknown): string | null {
+    if (typeof value !== "string") return null;
+    const day = value.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || (value.length > 10 && value[10] !== "T")) return null;
+    const parsed = new Date(`${day}T00:00:00Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day ? day : null;
+}
+
+/**
+ * The day the money arrived, kept with a paid invoice (`paid_at`, YYYY-MM-DD).
+ *
+ * - any status but "paid": null, so taking "paid" back removes the day
+ * - a day was sent with the request: that day. `undefined` when it is no
+ *   calendar day or lies after `latest` (the caller answers 400)
+ * - no day was sent: the stored day of an invoice that is already paid,
+ *   otherwise `today`
+ *
+ * `latest` is the last day accepted, normally tomorrow in Berlin, so a
+ * phone in a time zone ahead is not refused.
+ */
+export function resolvePaidDate(o: {
+    status: Status;
+    requested?: unknown;
+    current?: { status?: unknown; paidAt?: unknown };
+    today: string;
+    latest: string;
+}): string | null | undefined {
+    if (o.status !== "paid") return null;
+    if (o.requested !== undefined && o.requested !== null && o.requested !== "") {
+        const day = isoDayOrNull(o.requested);
+        return day && day <= o.latest ? day : undefined;
+    }
+    const stored = o.current?.status === "paid" ? isoDayOrNull(o.current.paidAt) : null;
+    return stored ?? o.today;
+}
+
 /** Only drafts may be deleted; issued invoices stay on record. */
 export function canDeleteInvoice(status: Status | undefined): boolean {
     return !status || status === "draft";

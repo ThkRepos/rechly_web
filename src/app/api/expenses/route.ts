@@ -7,6 +7,7 @@ import {
     COLLECTIONS,
 } from "@/lib/appwrite-server";
 import { isCollectionNotFound } from "@/lib/appwrite-errors";
+import { createOnce, idempotentId, IdempotencyKeyError, readIdempotencyKey } from "@/lib/server/idempotency";
 
 export async function GET() {
     try {
@@ -91,6 +92,7 @@ export async function POST(request: NextRequest) {
 
         const { databases } = await createAdminClient();
         const user = await account.get();
+        const idempotencyKey = readIdempotencyKey(request);
         const body = await request.json();
 
         if (typeof body?.vendor_name !== "string" || !body.vendor_name.trim()) {
@@ -107,14 +109,15 @@ export async function POST(request: NextRequest) {
         const vatAmount = finiteOr(body.vat_amount, Math.round(amountNet * vatRatePercent) / 100);
         const amountGross = finiteOr(body.amount_gross, Math.round((amountNet + vatAmount) * 100) / 100);
 
-        const expenseId = ID.unique();
+        // With an Idempotency-Key a repeated request returns the expense of the first attempt.
+        const expenseId = idempotencyKey ? idempotentId(user.$id, "expense", idempotencyKey) : ID.unique();
         const permissions = [
             Permission.read(Role.user(user.$id)),
             Permission.update(Role.user(user.$id)),
             Permission.delete(Role.user(user.$id)),
         ];
 
-        await databases.createDocument(
+        await createOnce(databases, COLLECTIONS.EXPENSES, expenseId, user.$id, Boolean(idempotencyKey), () => databases.createDocument(
             DATABASE_ID,
             COLLECTIONS.EXPENSES,
             expenseId,
@@ -133,10 +136,11 @@ export async function POST(request: NextRequest) {
                 status: "pending",
             },
             permissions,
-        );
+        ));
 
         return NextResponse.json({ id: expenseId });
     } catch (error) {
+        if (error instanceof IdempotencyKeyError) return NextResponse.json({ error: error.message }, { status: 400 });
         console.error("Error creating expense:", error);
         return NextResponse.json(
             { error: "Failed to create expense" },

@@ -13,7 +13,8 @@ import {
 } from "@/lib/appwrite-server";
 import { isCollectionNotFound } from "@/lib/appwrite-errors";
 import { InvoiceWriteError, updateDraftInvoiceRecord } from "@/lib/server/invoiceWrite";
-import { canChangeInvoiceStatus, canDeleteInvoice } from "@/lib/invoiceStatus";
+import { canChangeInvoiceStatus, canDeleteInvoice, INVALID_PAID_DATE_MESSAGE, isoDayOrNull } from "@/lib/invoiceStatus";
+import { writeInvoiceStatus } from "@/lib/server/invoiceStatusWrite";
 
 // GET single invoice with details
 export async function GET(
@@ -148,6 +149,7 @@ export async function GET(
             corrects_invoice_id: doc.correctsInvoiceId ?? null,
             share_token: doc.shareToken ?? undefined,
             price_mode: normalizePriceMode(doc.priceMode),
+            paid_at: (doc.status === "paid" && isoDayOrNull(doc.paidAt)) || undefined,
             created_at: new Date(doc.$createdAt).getTime(),
             updated_at: new Date(doc.$updatedAt).getTime(),
             client,
@@ -238,11 +240,13 @@ export async function PUT(
                 { status: 409 },
             );
         }
-        await databases.updateDocument(DATABASE_ID, COLLECTIONS.INVOICES, id, {
-            status: body.status,
-        });
+        // "paid" keeps the day the money arrived: `paid_at` from the request, otherwise today.
+        const paidAt = await writeInvoiceStatus(databases, existing, body.status, body.paid_at);
+        if (paidAt === undefined) {
+            return NextResponse.json({ error: INVALID_PAID_DATE_MESSAGE, field: "paid_at" }, { status: 400 });
+        }
 
-        return NextResponse.json({ success: true });
+        return NextResponse.json({ success: true, ...(paidAt ? { paid_at: paidAt } : {}) });
     } catch (error) {
         if (error instanceof InvoiceWriteError) return NextResponse.json({ error: error.message }, { status: error.status });
         if (error instanceof IdentifierValidationError) return NextResponse.json({ error: error.message }, { status: 400 });

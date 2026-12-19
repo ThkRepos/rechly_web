@@ -3,6 +3,7 @@ import { COLLECTIONS, DATABASE_ID } from "@/lib/appwrite-server";
 import { calculateLineItemTotals, normalizePriceMode, roundCurrency } from "@/lib/currencyUtils";
 import { berlinIsoDate } from "@/lib/localDate";
 import { nextPrefixedNumber } from "@/lib/server/invoiceWrite";
+import { findOwnDocument, idempotentId, untouchedSinceCreation } from "@/lib/server/idempotency";
 
 /** Credit note (Gutschrift/Storno, GS-…) or correction (KR-…) of an invoice; shared by route and MCP. */
 export class CorrectionError extends Error {
@@ -22,6 +23,11 @@ export interface CorrectionOptions {
     lines?: Array<{ line: number; quantity?: number }>;
     /** Refuse when this and earlier credit notes would credit more than the invoice total. */
     preventOverCredit?: boolean;
+    /**
+     * `Idempotency-Key` of the request. The same request sent again returns
+     * the document of the first attempt instead of a second credit note.
+     */
+    idempotencyKey?: string | null;
 }
 
 /**
@@ -72,9 +78,34 @@ export async function createCorrectionRecord(
         throw new CorrectionError("Jede Position nur einmal angeben.");
     }
 
+    const key = options.idempotencyKey || null;
+    const newId = key ? idempotentId(userId, `correction:${invoiceId}`, key) : ID.unique();
+    const createItems = async (items: Record<string, unknown>[]) => {
+        for (const [index, item] of items.entries()) {
+            try {
+                await databases.createDocument(
+                    DATABASE_ID,
+                    COLLECTIONS.INVOICE_ITEMS,
+                    key ? idempotentId(userId, `correction-item:${invoiceId}`, key, index) : ID.unique(),
+                    { invoiceId: newId, ...item },
+                    [
+                        Permission.read(Role.user(userId)),
+                        Permission.update(Role.user(userId)),
+                        Permission.delete(Role.user(userId)),
+                    ],
+                );
+            } catch (itemError) {
+                // a line of the first attempt
+                if (!(key && (itemError as { code?: number })?.code === 409)) throw itemError;
+            }
+        }
+    };
+    const earlierAttempt = key ? await findOwnDocument(databases, COLLECTIONS.INVOICES, newId, userId) : null;
+
     const prefix = type === "credit_note" ? "GS" : "KR";
-    const newNumber = await nextPrefixedNumber(databases, userId, prefix, berlinIsoDate());
-    const newId = ID.unique();
+    const newNumber = earlierAttempt
+        ? String(earlierAttempt.invoiceNumber ?? "")
+        : await nextPrefixedNumber(databases, userId, prefix, berlinIsoDate());
 
     const permissions = [
         Permission.read(Role.user(userId)),
@@ -118,6 +149,19 @@ export async function createCorrectionRecord(
     subtotal = roundCurrency(subtotal);
     totalVat = roundCurrency(totalVat);
     totalGross = roundCurrency(totalGross);
+
+    if (earlierAttempt) {
+        // Missing lines are only added while the draft is untouched since creation.
+        if ((earlierAttempt.status || "draft") === "draft" && untouchedSinceCreation(earlierAttempt)) await createItems(clonedItems);
+        return {
+            invoiceId: newId,
+            invoiceNumber: newNumber,
+            subtotal: Number(earlierAttempt.subtotal ?? subtotal),
+            totalVat: Number(earlierAttempt.totalVat ?? totalVat),
+            totalGross: Number(earlierAttempt.totalGross ?? totalGross),
+            partial: selection !== null,
+        };
+    }
 
     if (type === "credit_note" && options.preventOverCredit) {
         const earlier = await databases.listDocuments(DATABASE_ID, COLLECTIONS.INVOICES, [
@@ -164,18 +208,7 @@ export async function createCorrectionRecord(
         permissions,
     );
 
-    for (const item of clonedItems) {
-        await databases.createDocument(
-            DATABASE_ID,
-            COLLECTIONS.INVOICE_ITEMS,
-            ID.unique(),
-            {
-                invoiceId: newId,
-                ...item,
-            },
-            permissions,
-        );
-    }
+    await createItems(clonedItems);
 
     return { invoiceId: newId, invoiceNumber: newNumber, subtotal, totalVat, totalGross, partial: selection !== null };
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createOnce, idempotentId, IdempotencyKeyError, readIdempotencyKey } from "@/lib/server/idempotency";
 import { INVALID_VAT_RATE_MESSAGE, isValidVatRate } from "@/lib/vatDefaults";
 import { Query, Permission, Role } from "node-appwrite";
 import {
@@ -91,31 +92,35 @@ export async function POST(request: NextRequest) {
             );
         }
 
+        const idempotencyKey = readIdempotencyKey(request);
         const body = await request.json();
         if (!isValidVatRate(body.tax_rate_percent)) {
             return NextResponse.json({ error: INVALID_VAT_RATE_MESSAGE }, { status: 400 });
         }
         const { ID } = await import("node-appwrite");
 
-        // Create document with userId and permissions
-        const doc = await databases.createDocument(
-            DATABASE_ID,
-            COLLECTIONS.PRODUCTS,
-            ID.unique(),
-            {
-                userId: user.$id,
-                name: body.name,
-                description: body.description || null,
-                price: body.price,
-                taxRatePercent: body.tax_rate_percent,
-                unitOfMeasure: body.unit_of_measure || "Stück",
-            },
-            [
-                Permission.read(Role.user(user.$id)),
-                Permission.update(Role.user(user.$id)),
-                Permission.delete(Role.user(user.$id)),
-            ]
-        );
+        // Create document with userId and permissions.
+        // With an Idempotency-Key a repeated request returns the product of the first attempt.
+        const documentId = idempotencyKey ? idempotentId(user.$id, "product", idempotencyKey) : ID.unique();
+        const { doc } = await createOnce(databases, COLLECTIONS.PRODUCTS, documentId, user.$id, Boolean(idempotencyKey), () =>
+            databases.createDocument(
+                DATABASE_ID,
+                COLLECTIONS.PRODUCTS,
+                documentId,
+                {
+                    userId: user.$id,
+                    name: body.name,
+                    description: body.description || null,
+                    price: body.price,
+                    taxRatePercent: body.tax_rate_percent,
+                    unitOfMeasure: body.unit_of_measure || "Stück",
+                },
+                [
+                    Permission.read(Role.user(user.$id)),
+                    Permission.update(Role.user(user.$id)),
+                    Permission.delete(Role.user(user.$id)),
+                ]
+            ));
 
         const product = {
             id: doc.$id,
@@ -130,6 +135,7 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json(product);
     } catch (error) {
+        if (error instanceof IdempotencyKeyError) return NextResponse.json({ error: error.message }, { status: 400 });
         console.error("Error creating product:", error);
         return NextResponse.json(
             { error: "Failed to create product" },

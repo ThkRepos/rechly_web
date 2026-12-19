@@ -1,4 +1,5 @@
 import { normalizePriceMode } from "@/lib/currencyUtils";
+import { isoDayOrNull } from "@/lib/invoiceStatus";
 import { IdentifierValidationError } from "@/lib/eRechnung/identifiers";
 import { NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/appwrite-server";
 import { isCollectionNotFound } from "@/lib/appwrite-errors";
 import { createInvoiceRecord, InvoiceWriteError } from "@/lib/server/invoiceWrite";
+import { IdempotencyKeyError, readIdempotencyKey } from "@/lib/server/idempotency";
 
 // GET all invoices with client info
 export async function GET() {
@@ -96,6 +98,7 @@ export async function GET() {
             payment_terms: doc.paymentTerms ?? undefined,
             correction_type: doc.correctionType ?? null,
             price_mode: normalizePriceMode(doc.priceMode),
+            paid_at: (doc.status === "paid" && isoDayOrNull(doc.paidAt)) || undefined,
             corrects_invoice_id: doc.correctsInvoiceId ?? null,
             created_at: new Date(doc.$createdAt).getTime(),
             updated_at: new Date(doc.$updatedAt).getTime(),
@@ -141,10 +144,12 @@ export async function POST(request: NextRequest) {
             );
         }
 
+        const idempotencyKey = readIdempotencyKey(request);
         const body = await request.json();
-        const created = await createInvoiceRecord(databases, user.$id, body);
+        const created = await createInvoiceRecord(databases, user.$id, body, { idempotencyKey });
         return NextResponse.json(created);
     } catch (error) {
+        if (error instanceof IdempotencyKeyError) return NextResponse.json({ error: error.message }, { status: 400 });
         if (error instanceof IdentifierValidationError) return NextResponse.json({ error: error.message }, { status: 400 });
         if (error instanceof InvoiceWriteError) return NextResponse.json({ error: error.message }, { status: error.status });
         console.error("Error creating invoice:", error);

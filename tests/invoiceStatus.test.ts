@@ -4,7 +4,9 @@ import {
     daysOverdue,
     invoiceDisplayStatus,
     isInvoiceOverdue,
+    isoDayOrNull,
     localDateISO,
+    resolvePaidDate,
     summarizeInvoices,
 } from "../src/lib/invoiceStatus";
 
@@ -75,4 +77,44 @@ test("summarizeInvoices counts sent invoices as open and leaves drafts out of th
         paidCount: 1,
         draftCount: 1,
     });
+});
+
+test("isoDayOrNull accepts calendar days, also with a time part, and nothing else", () => {
+    assert.equal(isoDayOrNull("2026-12-14"), "2026-12-14");
+    assert.equal(isoDayOrNull("2026-12-14T00:00:00.000Z"), "2026-12-14");
+    for (const bad of ["2026-02-30", "2026-13-01", "14.12.2026", "2026-12-1", "2026-12-14 und mehr", "", null, undefined, 20261214]) {
+        assert.equal(isoDayOrNull(bad), null, String(bad));
+    }
+});
+
+test("the paid date: the day sent, otherwise the stored day of a paid invoice, otherwise today", () => {
+    const base = { today: "2026-12-15", latest: "2026-12-16" };
+    // marked as paid without a day: today
+    assert.equal(resolvePaidDate({ ...base, status: "paid", current: { status: "sent" } }), "2026-12-15");
+    // with the day the money arrived
+    assert.equal(resolvePaidDate({ ...base, status: "paid", requested: "2026-12-10", current: { status: "sent" } }), "2026-12-10");
+    assert.equal(resolvePaidDate({ ...base, status: "paid", requested: "2026-12-10T08:00:00.000Z" }), "2026-12-10");
+    // already paid and no day sent: the stored day stays
+    assert.equal(resolvePaidDate({ ...base, status: "paid", current: { status: "paid", paidAt: "2026-12-01" } }), "2026-12-01");
+    // already paid, a new day corrects it
+    assert.equal(resolvePaidDate({ ...base, status: "paid", requested: "2026-12-14", current: { status: "paid", paidAt: "2026-12-01" } }), "2026-12-14");
+    // a stale day on an invoice that is not paid is not reused
+    assert.equal(resolvePaidDate({ ...base, status: "paid", current: { status: "sent", paidAt: "2026-11-01" } }), "2026-12-15");
+    // paid before the migration: no stored day, today
+    assert.equal(resolvePaidDate({ ...base, status: "paid", current: { status: "paid" } }), "2026-12-15");
+});
+
+test("the paid date: tomorrow is the last day accepted, other states have none", () => {
+    const base = { today: "2026-12-15", latest: "2026-12-16" };
+    assert.equal(resolvePaidDate({ ...base, status: "paid", requested: "2026-12-16" }), "2026-12-16");
+    assert.equal(resolvePaidDate({ ...base, status: "paid", requested: "2026-12-17" }), undefined);
+    assert.equal(resolvePaidDate({ ...base, status: "paid", requested: "gestern" }), undefined);
+    assert.equal(resolvePaidDate({ ...base, status: "paid", requested: 20261214 }), undefined);
+    // empty means "not sent"
+    assert.equal(resolvePaidDate({ ...base, status: "paid", requested: "" }), "2026-12-15");
+    assert.equal(resolvePaidDate({ ...base, status: "paid", requested: null }), "2026-12-15");
+    // taking "paid" back removes the day, whatever was sent
+    for (const status of ["draft", "sent", "cancelled"] as const) {
+        assert.equal(resolvePaidDate({ ...base, status, requested: "2026-12-10", current: { status: "paid", paidAt: "2026-12-01" } }), null);
+    }
 });
