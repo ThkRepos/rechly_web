@@ -1,10 +1,10 @@
 "use client";
 
-import { CirclePlay, Code2 } from "lucide-react";
+import { CirclePlay, Code2, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { getRepoUrl, YOUTUBE_CHANNEL_URL } from "@/lib/env";
+import { getRepoUrl, OMR_REVIEWS_URL, YOUTUBE_CHANNEL_URL } from "@/lib/env";
 import s from "./footer.module.css";
 
 const repoUrl = getRepoUrl();
@@ -91,6 +91,10 @@ export default function Footer() {
                             </a>
                             <a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className={s.github}>
                                 <CirclePlay aria-hidden="true" /> {l("Videos auf YouTube", "Videos on YouTube (German)")}
+                                <span className={s.srOnly}>{l(" (neuer Tab)", " (new tab)")}</span>
+                            </a>
+                            <a href={OMR_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className={s.github}>
+                                <Star aria-hidden="true" /> {l("Auf OMR Reviews bewerten", "Review on OMR Reviews")}
                                 <span className={s.srOnly}>{l(" (neuer Tab)", " (new tab)")}</span>
                             </a>
                         </div>

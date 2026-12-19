@@ -275,6 +275,8 @@ export const de = {
         "dashboard.feedbackCta": "Feedback? admin@rechly.de",
         "dashboard.feedbackShort": "Feedback",
         "dashboard.feedbackAria": "Feedback per E-Mail an admin@rechly.de",
+        "dashboard.reviewCta": "Auf OMR Reviews bewerten",
+        "dashboard.reviewAria": "Rechly bei OMR Reviews bewerten (öffnet einen neuen Tab)",
         "dashboard.helpLink": "Hilfe & Anleitungen",
         "dashboard.starOnGithub": "Stern auf GitHub",
         "analytics.title": "Auswertungen",

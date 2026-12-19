@@ -16,6 +16,9 @@ export const CLAUDE_CONNECTOR_URL = "https://claude.ai/directory/rechly";
 /** Rechly's YouTube channel with German how-to videos. */
 export const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@rechly_de";
 
+/** Rechly's profile on OMR Reviews, an independent software review platform (German page). */
+export const OMR_REVIEWS_URL = "https://omr.com/de/reviews/product/rechly";
+
 /** The ChatGPT app and the Claude directory connector only reach accounts on rechly.de, not on own installations. */
 export function isHostedRechlyOrigin(origin: string): boolean {
     return /^https:\/\/(www\.)?rechly\.de$/.test(origin);

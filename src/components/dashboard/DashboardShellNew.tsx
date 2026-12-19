@@ -13,7 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { isDesktopRuntime } from "@/lib/runtime";
 import { isAdvisorEnabled, isInboxEnabled, isMcpEnabled, isTermineEnabled, isWorkspaceEnabled } from "@/lib/features";
-import { getRepoUrl } from "@/lib/env";
+import { getRepoUrl, OMR_REVIEWS_URL } from "@/lib/env";
 import { cn } from "@/lib/utils";
 import { AI_PAGE_PATH } from "@/lib/dashboardRoutes";
 import { Button } from "@/components/ui/button";
@@ -315,6 +315,12 @@ export default function DashboardShellNew({ children }: { children: ReactNode })
                 title={isCollapsed ? t("dashboard.feedbackAria") : undefined}
                 aria-label={isCollapsed ? t("dashboard.feedbackAria") : undefined}>
                 <MessageSquare />{!isCollapsed && <span className="truncate">{t("dashboard.feedbackCta")}</span>}
+            </a>
+            <a href={OMR_REVIEWS_URL} target="_blank" rel="noopener noreferrer"
+                className={cn("flex min-h-9 items-center gap-2.5 rounded-lg px-3 text-xs text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4", isCollapsed && "justify-center px-0")}
+                title={t("dashboard.reviewAria")}
+                aria-label={t("dashboard.reviewAria")}>
+                <Star />{!isCollapsed && <span className="truncate">{t("dashboard.reviewCta")}</span>}
             </a>
         </div>
     );

@@ -1,4 +1,4 @@
-import { getSiteUrl, getRepoUrl, YOUTUBE_CHANNEL_URL } from "@/lib/env";
+import { getSiteUrl, getRepoUrl, OMR_REVIEWS_URL, YOUTUBE_CHANNEL_URL } from "@/lib/env";
 
 const siteUrl = getSiteUrl();
 const repoUrl = getRepoUrl();
@@ -40,7 +40,7 @@ export default function GlobalJsonLd() {
                     "SEPA GiroCode & ISO 20022 XML",
                     "Mahnwesen & Verzugszinsen (§ 288 BGB)",
                 ],
-                sameAs: [repoUrl, "https://github.com/myaxyo/rechly_desktop", YOUTUBE_CHANNEL_URL],
+                sameAs: [repoUrl, "https://github.com/myaxyo/rechly_desktop", YOUTUBE_CHANNEL_URL, OMR_REVIEWS_URL],
             },
             {
                 "@type": "WebSite",

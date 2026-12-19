@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useLanguage } from "@/contexts/LanguageContext";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
-import { getContactEmail, getRepoUrl, getSiteUrl } from "@/lib/env";
+import { getContactEmail, getRepoUrl, getSiteUrl, OMR_REVIEWS_URL } from "@/lib/env";
 
 /**
  * Trust page. Every statement here is backed by the repository, the
@@ -145,6 +145,14 @@ const content: Record<"de" | "en", { title: string; intro: string; sections: Sec
                 ],
                 links: [{ label: "Sicherheitsrichtlinie (SECURITY.md)", href: repoFile("SECURITY.md") }],
             },
+            // Evidence: public OMR Reviews profile (listed Dec 2026); OMR Reviews vendor terms § 6-7 (vendors may ask for reviews; paid or own reviews are not allowed).
+            {
+                title: "8. Erfahrungen anderer Nutzer",
+                paragraphs: [
+                    "Rechly ist bei OMR Reviews gelistet, einer unabhängigen Bewertungsplattform für Software. Dort kannst du lesen, wie andere Rechly erleben, und selbst eine ehrliche Bewertung schreiben, ob positiv oder kritisch. Für Bewertungen gibt es von uns keine Gegenleistung.",
+                ],
+                links: [{ label: "Rechly auf OMR Reviews", href: OMR_REVIEWS_URL }],
+            },
         ],
         lastUpdated: "Stand: Dezember 2026",
     },
@@ -225,6 +233,13 @@ const content: Record<"de" | "en", { title: string; intro: string; sections: Sec
                     `If you find a security vulnerability, please write to ${contactEmail} instead of opening a public issue. A description, steps to reproduce and your view of the impact are helpful.`,
                 ],
                 links: [{ label: "Security policy (SECURITY.md)", href: repoFile("SECURITY.md") }],
+            },
+            {
+                title: "8. What other users say",
+                paragraphs: [
+                    "Rechly is listed on OMR Reviews, an independent software review platform. There you can read how others experience Rechly and write an honest review yourself, positive or critical. We offer nothing in return for reviews.",
+                ],
+                links: [{ label: "Rechly on OMR Reviews (German)", href: OMR_REVIEWS_URL }],
             },
         ],
         lastUpdated: "Last updated: December 2026",
