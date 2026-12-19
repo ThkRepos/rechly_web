@@ -9,6 +9,7 @@ import {
     sanitizeStoredAISettings,
 } from "@/lib/server/ai";
 import { isLocalProviderAllowed, LOCAL_AI_HOSTED_MESSAGE } from "@/lib/server/security";
+import { keepSkonto } from "@/lib/skonto";
 import { aiVatRate } from "@/lib/vatDefaults";
 
 type AssistantAction =
@@ -415,10 +416,13 @@ export async function POST(request: NextRequest) {
                                 typeof parsed.due_days === "number"
                                     ? parsed.due_days
                                     : heuristic.due_days,
-                            payment_terms:
+                            payment_terms: keepSkonto(
+                                promptText,
                                 parsed.payment_terms ||
-                                heuristic.payment_terms ||
-                                null,
+                                    heuristic.payment_terms ||
+                                    null,
+                                heuristic.due_days,
+                            ),
                             notes: parsed.notes || heuristic.notes || null,
                             items:
                                 Array.isArray(parsed.items) &&

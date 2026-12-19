@@ -30,6 +30,9 @@ const VALID_PROVIDERS: AIProvider[] = [
 const ENCRYPTION_ALGORITHM = "aes-256-gcm";
 const DEFAULT_DAILY_AI_REQUEST_LIMIT = 100;
 
+/** Fine-tuned for the prompts in this app (Apache 2.0). */
+export const RECHLY_MODEL = "jonprompter/rechly-v6-2b";
+
 /**
  * Suggested models per provider, cheapest first: the first entry is the
  * default after switching providers. Users can still type any model name.
@@ -61,8 +64,7 @@ export const AI_MODEL_PRESETS: Record<AIProvider, string[]> = {
         "anthropic/claude-sonnet-5.5",
     ],
     ollama: [
-        "jonprompter/Rechly-DE-3B",
-        "rechly-de-3b",
+        RECHLY_MODEL,
         "qwen3.5:4b",
         "qwen3.5:9b",
         "gemma4:e4b",

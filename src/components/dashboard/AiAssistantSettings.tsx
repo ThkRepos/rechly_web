@@ -257,18 +257,19 @@ export default function AiAssistantSettings() {
                                 <Card className="dashboard-success-panel">
                                     <CardContent className="flex flex-col gap-1.5">
                                         <p className="font-semibold text-emerald-600">
-                                            ⭐ Empfohlenes Modell: <code>jonprompter/Rechly-DE-3B</code>
+                                            ⭐ Empfohlenes Modell: <code>jonprompter/rechly-v6-2b</code>
                                         </p>
                                         <p className="text-xs text-muted-foreground">
-                                            Speziell trainiert für deutsche Rechnungen, GoBD &amp; §19 UStG.
+                                            Für Rechly trainiert: Rechnungsentwürfe, Texte und Erinnerungen. 2 GB Download.
+                                            Das Modell kann Fehler machen. Bitte jedes Ergebnis prüfen, keine Steuerberatung.
                                             Terminal-Befehl zum Starten:
                                         </p>
-                                        <code className="rounded bg-muted px-1.5 py-0.5 text-xs">ollama run jonprompter/Rechly-DE-3B</code>
+                                        <code className="rounded bg-muted px-1.5 py-0.5 text-xs">ollama run jonprompter/rechly-v6-2b</code>
                                         <div className="mt-1 flex gap-3 text-xs">
-                                            <a href="https://ollama.com/jonprompter/Rechly-DE-3B" target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                                            <a href="https://ollama.com/jonprompter/rechly-v6-2b" target="_blank" rel="noreferrer" className="text-primary hover:underline">
                                                 Ollama Modell-Seite ↗
                                             </a>
-                                            <a href="https://huggingface.co/jonprompter/rechly-de-3b" target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                                            <a href="https://huggingface.co/jonprompter/rechly-v6-2b" target="_blank" rel="noreferrer" className="text-primary hover:underline">
                                                 Hugging Face Repo ↗
                                             </a>
                                         </div>

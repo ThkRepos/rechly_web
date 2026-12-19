@@ -33,7 +33,7 @@ Prefer running everything locally without cloud or account requirements? **[Rech
 - **Offline & Privacy-First**: Works without an internet connection, cloud login or remote server. Optional features such as update checks or a cloud AI provider use the internet.
 - **E-Rechnung**: XRechnung 3.0 & ZUGFeRD 2.3 XML export for German B2B e-invoicing compliance (EN 16931).
 - **DATEV Export**: Standard DATEV EXTF format 700 CSV export for tax consultants (*Steuerberater*).
-- **Optional Local AI**: Natural language text-to-invoice quick fill with local Ollama models (e.g. [`jonprompter/Rechly-DE-3B`](https://ollama.com/jonprompter/Rechly-DE-3B)).
+- **Optional Local AI**: Natural language text-to-invoice quick fill with local Ollama models (e.g. [`jonprompter/rechly-v6-2b`](https://ollama.com/jonprompter/rechly-v6-2b)).
 - **Downloads**:
   - [Windows 10/11 (64-Bit)](https://github.com/myaxyo/rechly_desktop/releases/latest/download/Rechly-Desktop-Setup-win-x64.exe)
   - [macOS Apple Silicon (M1+)](https://github.com/myaxyo/rechly_desktop/releases/latest/download/Rechly-Desktop-mac-arm64.dmg)
