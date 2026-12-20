@@ -82,7 +82,9 @@ deck
 .agents/*
 !.agents/plugins/
 !.agents/plugins/marketplace.json
-.claude/
+.claude/*
+!.claude/agents/
+!.claude/hooks/
 
 # Local AI training blueprint, datasets & models
 docs/TRAIN_LOCAL_AI_MODEL.md
