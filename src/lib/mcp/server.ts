@@ -43,6 +43,7 @@ import {
 import { COLLECTIONS } from "@/lib/appwrite-server";
 import { findOwnDocument, idempotentId, untouchedSinceCreation } from "@/lib/server/idempotency";
 import { isValidIban } from "@/lib/validation";
+import { revokeToken } from "./store";
 import { defaultVatRate, INVALID_VAT_RATE_MESSAGE, isValidVatRate } from "@/lib/vatDefaults";
 import { convertOfferToInvoice, createOfferRecord, OfferWriteError, suggestOfferNumber } from "@/lib/server/offerWrite";
 import { CorrectionError, createCorrectionRecord } from "@/lib/server/invoiceCorrection";
@@ -66,6 +67,8 @@ export interface McpIdentity {
     name: string | null;
     scopes: string[];
     tokenKind: string | null;
+    /** The credential this request came with (mcp_tokens id), for sign_out. */
+    tokenId: string | null;
     clientId: string | null;
     /** Anonymous trial account (only when the route positively knows it). */
     isGuest: boolean;
@@ -83,6 +86,7 @@ function identityFrom(extra: { authInfo?: { scopes?: string[]; extra?: Record<st
         name: typeof raw.name === "string" ? raw.name : null,
         scopes: extra.authInfo?.scopes ?? [],
         tokenKind: typeof raw.tokenKind === "string" ? raw.tokenKind : null,
+        tokenId: typeof raw.tokenId === "string" ? raw.tokenId : null,
         clientId: typeof raw.clientId === "string" ? raw.clientId : null,
         isGuest: raw.isGuest === true,
         guestDeletesAt: typeof raw.guestDeletesAt === "string" ? raw.guestDeletesAt : null,
@@ -193,7 +197,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         description: "Returns the Rechly account this connection is acting for. For a guest trial account (is_guest) it also returns usage against the trial limits and when the trial data is deleted.",
         annotations: READ_ONLY,
     }, async (extra) => {
-        const { isGuest, guestDeletesAt, ...identity } = identityFrom(extra);
+        const { isGuest, guestDeletesAt, tokenId: _tokenId, ...identity } = identityFrom(extra);
         if (!isGuest) return asText({ ...identity, is_guest: false });
         return asText({
             ...identity,
@@ -707,6 +711,42 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
             requireWrite(identity);
             const { version: _applied, ...result } = await deleteInvoiceDraft(databases, identity.userId, preview.invoiceId, true);
             return result;
+        });
+    });
+
+    registerTool("sign_out", {
+        title: "Sign out of Rechly",
+        description: "Signs this app out of Rechly (abmelden, ausloggen, logout, anderes Konto verwenden). Ends only this app's sign-in; no invoices or other data are changed or deleted, and other apps stay signed in (for example ChatGPT when signing out in Claude). Afterwards the next Rechly request asks the user to connect again, where they can choose another account or a trial without an account. Two calls: the first, without confirm, changes nothing and returns which account is signed out plus a confirmation_code; for a trial account (is_guest) it warns that the trial cannot be opened again after signing out. Show it to the user; after their explicit yes call again with confirm=true and that confirmation_code. Only when the user asks to sign out or switch accounts.",
+        inputSchema: { ...CONFIRM_INPUT },
+        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    }, async (args, extra) => {
+        const identity = identityFrom(extra);
+        // Works on read-only connections too: signing out is never blocked by missing write access.
+        return runWrite("sign_out", identity, async () => {
+            if (identity.tokenKind !== "oauth_access" || !identity.tokenId) {
+                return {
+                    signed_out: false,
+                    note: "This connection uses a personal access token, which the app keeps in its own settings. Signing out from the chat would only break it. To end it, remove the token in the app's settings or revoke it in Rechly under Einstellungen → KI-Verbindungen.",
+                };
+            }
+            const account = identity.isGuest ? "Testkonto ohne Anmeldung" : identity.email ?? identity.name ?? "Rechly-Konto";
+            const shown = {
+                account,
+                effect: "Rechly wird in dieser App abgemeldet. Rechnungen, Kunden und alle anderen Daten bleiben unverändert. Beim nächsten Rechly-Wunsch fragt die App nach einer neuen Anmeldung; dort kann ein anderes Konto oder ein Test ohne Konto gewählt werden. Andere Apps (zum Beispiel ChatGPT neben Claude) bleiben angemeldet.",
+                ...(identity.isGuest ? {
+                    warning: `Dies ist ein Testkonto ohne Anmeldedaten: nach dem Abmelden lässt es sich nicht wieder öffnen, und seine Daten werden${identity.guestDeletesAt ? ` am ${identity.guestDeletesAt.slice(0, 10)}` : ""} gelöscht. Wer die Daten behalten will, registriert das Testkonto vorher über get_signup_link.`,
+                } : {}),
+            };
+            const state = confirmed(args, [identity.userId, "sign_out", identity.tokenId]);
+            if (!state.apply) return { ...shown, ...previewFields(state, true) };
+            const revoked = await revokeToken(databases, identity.userId, identity.tokenId);
+            if (!revoked) throw new McpWriteError("Abmelden hat nicht geklappt. Bitte in Rechly unter Einstellungen → KI-Verbindungen den Zugriff dieser App widerrufen.");
+            return {
+                account,
+                applied: true,
+                signed_out: true,
+                note: "Signed out. Further Rechly calls from this app need a new sign-in; tell the user that the next Rechly request will ask them to connect again. The connector itself stays in the app's settings.",
+            };
         });
     });
 

@@ -159,7 +159,7 @@ async function handle(request: NextRequest): Promise<Response> {
             scopes: [...resolved.scopes],
             expiresAt: resolved.expiresAt ? Math.floor(new Date(resolved.expiresAt).getTime() / 1000) : undefined,
             resource: issuer ? new URL(getMcpResourceUrl(issuer)) : undefined,
-            extra: { userId: resolved.userId, email, name, tokenKind: resolved.kind, clientId: resolved.clientId, isGuest, guestDeletesAt },
+            extra: { userId: resolved.userId, email, name, tokenKind: resolved.kind, tokenId: resolved.tokenId, clientId: resolved.clientId, isGuest, guestDeletesAt },
         },
     });
 }

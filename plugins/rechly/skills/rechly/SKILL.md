@@ -33,6 +33,13 @@ Ground rules:
   allowed when connecting, or via a write-scoped token.
 - `whoami` tells you which Rechly account is connected; use it when the
   user asks or when results look like the wrong account.
+- **Sign out / other account (abmelden, logout, anderes Konto):** only
+  when the user asks. Call `sign_out` WITHOUT confirm first, show the
+  account and what happens (data stays; the next Rechly request asks to
+  connect again), including the warning for a test account, then call
+  again with `confirm=true` and the `confirmation_code` after the user's
+  explicit yes. Afterwards tell the user that the next Rechly request
+  will ask them to sign in, where they can pick another account.
 
 Before Rechly is connected:
 

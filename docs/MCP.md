@@ -102,6 +102,16 @@ on invoices), `set_invoice_status`
 and `delete_invoice_draft` (drafts only, with their lines; an issued invoice
 is never deleted, the same rule as in the web UI).
 
+`sign_out` (any scope) ends the sign-in of the app that calls it: it revokes
+the OAuth access token of the request and the other tokens of that app's
+client for this user, so the refresh token cannot bring it back. No data
+changes. The next protected call gets the usual 401 sign-in challenge, so the
+app asks to connect again and the user can pick another account or the
+guest trial. Personal access tokens are not revoked this way (the note points
+to the settings). For a guest it warns that the trial cannot be opened again
+afterwards. The Claude plugin exposes it as `/rechly:logout`
+(`plugins/rechly/commands/logout.md`).
+
 ### What an assistant gets back
 
 The tools are built so that an assistant asks the user instead of failing or
@@ -128,7 +138,7 @@ guessing (`src/lib/mcp/guard.ts`, covered by `tests/mcp-never-raw-error.test.ts`
   after a timeout does not use up a second invoice number.
   `allow_duplicate: true` creates a second one on purpose.
 - **Two-step changes** (`set_invoice_status`, `update_company`,
-  `delete_invoice_draft`): the first
+  `delete_invoice_draft`, `sign_out`): the first
   call changes nothing and returns a preview with a `confirmation_code`
   (HMAC over user, target and change, valid 15 minutes). Only a second call
   with `confirm=true` and that code applies the change, so a model cannot

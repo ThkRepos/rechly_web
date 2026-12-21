@@ -26,6 +26,13 @@ describe("Claude plugin package", () => {
         assert.ok(manifest.keywords.includes("xrechnung"));
     });
 
+    it("ships /rechly:logout, which signs out with the two-step sign_out tool", () => {
+        const command = readFileSync(path.join(root, "plugins/rechly/commands/logout.md"), "utf8");
+        assert.match(command, /^---\ndescription: .+\n---/);
+        assert.ok(command.includes("`sign_out`"));
+        assert.ok(command.includes("confirmation_code"));
+    });
+
     it("both packages use the same MCP endpoint", () => {
         const claude = readJson("plugins/rechly/.mcp.json");
         const chatgpt = readJson("plugins/rechly/mcp.json");
