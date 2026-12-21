@@ -35,6 +35,8 @@ const collections = [
     "clients",
     "user_company",
 ];
+/** Rows only the server can read (no user permissions), keyed by userId. */
+const serverOnlyCollections = ["mcp_tokens", "mcp_audit"];
 type Backend = {
     databases: Databases;
     storage: Storage;
@@ -187,6 +189,28 @@ export async function eraseAccountData({ databases, storage, users, teams, sessi
                 () => databases.deleteDocument(database, collection, document.$id),
                 sessionFallback ? () => sessionFallback.databases.deleteDocument(database, collection, document.$id) : undefined,
             );
+        }
+    }
+
+    // AI connections (MCP): access tokens and the log of tool calls. Both collections
+    // are server-only, so only the admin client can see them; without a server key
+    // there is nothing the user could read or delete here.
+    for (const collection of serverOnlyCollections) {
+        let rows: Models.Document[] = [];
+        try {
+            rows = await allDocuments(
+                (q) => databases.listDocuments(database, collection, q),
+                [Query.equal("userId", userId)],
+            );
+        } catch (error) {
+            if (isMissingCollection(error) || isScopeError(error)) continue;
+            throw error;
+        }
+        for (const row of rows) {
+            if ((row as Models.Document & { userId?: string }).userId !== userId) {
+                throw new Error("Account deletion ownership mismatch");
+            }
+            await deleteIfPresent(() => databases.deleteDocument(database, collection, row.$id));
         }
     }
 

@@ -15,6 +15,8 @@ function backend() {
         ["invoices", [{ $id: "invoice", userId: "owner" }, { $id: "foreign-invoice", userId: "other" }]],
         ["invoice_items", [{ $id: "line", invoiceId: "invoice" }, { $id: "foreign-line", invoiceId: "foreign-invoice" }]],
         ["expenses", [{ $id: "expense", userId: "owner", receiptFileId: "foreign-file" }]],
+        ["mcp_tokens", [{ $id: "own-token", userId: "owner" }, { $id: "foreign-token", userId: "other" }]],
+        ["mcp_audit", [{ $id: "own-log", userId: "owner" }, { $id: "foreign-log", userId: "other" }]],
         ["incoming_invoices", [{ $id: "own-inbox", userId: "owner", fileId: "inbox-original" }, { $id: "foreign-inbox", userId: "other", fileId: "foreign-inbox-original" }]],
     ]);
     const calls: string[] = [];
@@ -60,6 +62,10 @@ test("erases all 260 customers and child rows before identity; preserves other t
     assert.ok(fixture.calls.indexOf("file/inbox-original")<fixture.calls.indexOf("incoming_invoices/own-inbox"));
     assert.ok(!fixture.calls.includes("file/foreign-inbox-original"));
     assert.deepEqual(fixture.data.get("incoming_invoices"),[{ $id:"foreign-inbox",userId:"other",fileId:"foreign-inbox-original" }]);
+    // AI connections: own tokens and tool log go before the identity, another tenant's stay.
+    assert.deepEqual(fixture.data.get("mcp_tokens"),[{ $id:"foreign-token",userId:"other" }]);
+    assert.deepEqual(fixture.data.get("mcp_audit"),[{ $id:"foreign-log",userId:"other" }]);
+    assert.ok(fixture.calls.indexOf("mcp_tokens/own-token")<fixture.calls.indexOf("user/owner"));
 });
 test("failure retains parent/identity for retry, and a retry completes cleanup",async()=>{
     const fixture=backend();fixture.setFailure(true);

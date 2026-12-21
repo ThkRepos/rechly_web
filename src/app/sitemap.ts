@@ -163,6 +163,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
             priority: 0.3,
         },
         {
+            url: "/konto-loeschen",
+            lastModified: "2026-12-20",
+            changeFrequency: "yearly" as const,
+            priority: 0.3,
+        },
+        {
             url: "/vertrauen",
             lastModified: "2026-12-12",
             changeFrequency: "yearly" as const,
