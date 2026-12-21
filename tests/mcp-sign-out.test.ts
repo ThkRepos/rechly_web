@@ -16,11 +16,14 @@ function fakeDb() {
         return tables.get(name)!;
     };
     let seq = 0;
+    let listCalls = 0;
+    const hooks: { afterUpdate?: (doc: Doc) => void; beforeListReturns?: (call: number) => Promise<void> } = {};
     const db = {
         async createDocument(_db: string, col: string, id: string, data: Doc) {
             seq += 1;
             const docId = id === "unique()" ? `doc${seq}` : id;
-            const doc = { $id: docId, $createdAt: new Date().toISOString(), ...data };
+            const stamp = new Date(Date.now() + seq).toISOString();
+            const doc = { $id: docId, $createdAt: stamp, $updatedAt: stamp, ...data };
             table(col).set(docId, doc);
             return doc;
         },
@@ -32,20 +35,31 @@ function fakeDb() {
         async updateDocument(_db: string, col: string, id: string, data: Doc) {
             const doc = table(col).get(id);
             if (!doc) throw Object.assign(new Error("not found"), { code: 404 });
-            Object.assign(doc, data);
+            seq += 1;
+            Object.assign(doc, data, { $updatedAt: new Date(Date.now() + seq).toISOString() });
+            hooks.afterUpdate?.(doc);
             return doc;
         },
+        /** Like Appwrite: filters first, then cursor, then limit (in insertion order). */
         async listDocuments(_db: string, col: string, queries: string[] = []) {
             let docs = [...table(col).values()];
+            let limit = 25;
+            let cursor: string | null = null;
             for (const raw of queries) {
                 const q = JSON.parse(raw) as { method: string; attribute?: string; values?: unknown[] };
                 if (q.method === "equal") docs = docs.filter((d) => (q.values ?? []).includes(d[q.attribute!]));
-                else if (q.method === "limit") docs = docs.slice(0, Number(q.values?.[0] ?? 25));
+                else if (q.method === "greaterThanEqual") docs = docs.filter((d) => String(d[q.attribute!]) >= String(q.values?.[0]));
+                else if (q.method === "limit") limit = Number(q.values?.[0] ?? 25);
+                else if (q.method === "cursorAfter") cursor = String(q.values?.[0]);
             }
+            if (cursor) docs = docs.slice(docs.findIndex((d) => d.$id === cursor) + 1);
+            docs = docs.slice(0, limit);
+            listCalls += 1;
+            await hooks.beforeListReturns?.(listCalls);
             return { total: docs.length, documents: docs };
         },
     };
-    return { db, tables };
+    return { db, tables, hooks };
 }
 
 interface Grant { access: string; refresh: string; accessId: string }
@@ -215,5 +229,92 @@ describe("MCP: sign_out", () => {
         const me = ok(await callTool(db, "whoami", {}, { tokenId: "atsecretid" }));
         assert.equal(me.tokenId, undefined);
         assert.equal(JSON.stringify(me).includes("atsecretid"), false);
+    });
+});
+
+describe("MCP: sign-out reaches every token of the grant", () => {
+    const CLIENT = "https://claude.ai/client";
+    const usable = (tables: Map<string, Map<string, Doc>>, userId = "user-a") =>
+        [...(tables.get("mcp_tokens")?.values() ?? [])].filter((d) =>
+            d.userId === userId && d.clientId === CLIENT && d.kind !== "code" && !d.revoked);
+
+    /** A grant that has refreshed `times` times; returns the newest secrets and the access row id. */
+    async function refreshed(db: ReturnType<typeof fakeDb>["db"], times: number) {
+        const { rotateRefreshToken, resolveBearerToken } = await import("../src/lib/mcp/store");
+        const first = await grant(db, "user-a", CLIENT, "many");
+        let access = first.access;
+        let refresh = first.refresh;
+        for (let i = 0; i < times; i += 1) {
+            const next = await rotateRefreshToken(db as never, refresh, CLIENT);
+            assert.ok(next, `refresh ${i} failed`);
+            access = next.accessToken;
+            refresh = next.refreshToken;
+        }
+        const resolved = await resolveBearerToken(db as never, access);
+        assert.ok(resolved);
+        return { access, refresh, accessId: resolved.tokenId };
+    }
+
+    it("after 60 refreshes (over 100 rows) sign_out leaves no usable token", async () => {
+        const { db, tables } = fakeDb();
+        const { resolveBearerToken, rotateRefreshToken } = await import("../src/lib/mcp/store");
+        const live = await refreshed(db, 60);
+        assert.ok(tables.get("mcp_tokens")!.size > 100);
+        const caller = { tokenId: live.accessId, clientId: CLIENT };
+        const preview = ok(await callTool(db, "sign_out", {}, caller));
+        const done = ok(await callTool(db, "sign_out", { confirm: true, confirmation_code: preview.confirmation_code }, caller));
+        assert.equal(done.signed_out, true);
+        assert.equal(await resolveBearerToken(db as never, live.access), null);
+        assert.equal(await rotateRefreshToken(db as never, live.refresh, CLIENT), null);
+        assert.deepEqual(usable(tables), []);
+    });
+
+    it("revoke all (settings) also pages past its old 1000-row cap", async () => {
+        const { db, tables } = fakeDb();
+        const { revokeAllUserTokens, rotateRefreshToken } = await import("../src/lib/mcp/store");
+        const live = await refreshed(db, 510);
+        assert.ok(tables.get("mcp_tokens")!.size > 1000);
+        assert.ok(await revokeAllUserTokens(db as never, "user-a") >= 2);
+        assert.equal(await rotateRefreshToken(db as never, live.refresh, CLIENT), null);
+        assert.deepEqual(usable(tables), []);
+    });
+
+    it("a refresh that runs while sign_out is listing gets no usable pair", async () => {
+        const { db, tables, hooks } = fakeDb();
+        const { revokeToken, rotateRefreshToken, resolveBearerToken } = await import("../src/lib/mcp/store");
+        const live = await grant(db, "user-a", CLIENT, "race");
+        let raced: Awaited<ReturnType<typeof rotateRefreshToken>> | undefined;
+        let fired = false;
+        // Sign-out has marked the current access token and is now listing its
+        // siblings; the app refreshes before that list comes back.
+        hooks.beforeListReturns = async () => {
+            if (fired) return;
+            fired = true;
+            raced = await rotateRefreshToken(db as never, live.refresh, CLIENT);
+        };
+        assert.equal(await revokeToken(db as never, "user-a", live.accessId), true);
+        assert.ok(fired);
+        assert.equal(raced, null, "the refresh must not hand out tokens");
+        assert.deepEqual(usable(tables), []);
+        assert.equal(await resolveBearerToken(db as never, live.access), null);
+    });
+
+    it("signing in again after sign_out works, and so do its refreshes", async () => {
+        const { db } = fakeDb();
+        const { createHash } = await import("node:crypto");
+        const { revokeToken, createAuthCode, consumeAuthCode, rotateRefreshToken, resolveBearerToken } =
+            await import("../src/lib/mcp/store");
+        const old = await grant(db, "user-a", CLIENT, "before");
+        assert.equal(await revokeToken(db as never, "user-a", old.accessId), true);
+        const verifier = "v".repeat(50);
+        const code = await createAuthCode(db as never, {
+            userId: "user-a", clientId: CLIENT, redirectUri: "https://claude.ai/cb",
+            codeChallenge: createHash("sha256").update(verifier).digest("base64url"), scopes: ["read", "write"],
+        });
+        const issued = await consumeAuthCode(db as never, code, { clientId: CLIENT, redirectUri: "https://claude.ai/cb", codeVerifier: verifier });
+        assert.ok(issued, "new sign-in must work");
+        const next = await rotateRefreshToken(db as never, issued.refreshToken, CLIENT);
+        assert.ok(next, "refresh of the new sign-in must work");
+        assert.ok(await resolveBearerToken(db as never, next.accessToken));
     });
 });

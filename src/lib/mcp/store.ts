@@ -80,6 +80,50 @@ const nowIso = () => new Date().toISOString();
 const inMs = (ms: number) => new Date(Date.now() + ms).toISOString();
 const isExpired = (doc: McpTokenDoc) => Boolean(doc.expiresAt && doc.expiresAt <= nowIso());
 
+const TOKEN_PAGE = 100;
+
+/** Label written on OAuth rows that a sign-out or revocation ended. */
+export const SIGNED_OUT_LABEL = "signed_out";
+
+/** Every token row that matches the queries, page by page until none are left. */
+async function* tokenPages(db: McpDatabase, queries: string[]): AsyncGenerator<McpTokenDoc> {
+    let cursor: string | null = null;
+    for (;;) {
+        const res = await db.listDocuments(MCP_DATABASE_ID, MCP_TOKENS, [
+            ...queries,
+            Query.limit(TOKEN_PAGE),
+            ...(cursor ? [Query.cursorAfter(cursor)] : []),
+        ]);
+        const docs = res.documents as unknown as McpTokenDoc[];
+        for (const doc of docs) yield doc;
+        if (docs.length < TOKEN_PAGE) return;
+        cursor = docs[docs.length - 1].$id;
+    }
+}
+
+/** Revoke one row. OAuth rows also get the sign-out label (personal tokens keep their name). */
+async function markRevoked(db: McpDatabase, doc: McpTokenDoc): Promise<void> {
+    const oauth = doc.kind !== "personal";
+    await db.updateDocument(MCP_DATABASE_ID, MCP_TOKENS, doc.$id, oauth ? { revoked: true, label: SIGNED_OUT_LABEL } : { revoked: true });
+}
+
+/**
+ * True when this user's grant for the client was signed out or revoked at or
+ * after `sinceIso` (the presented code or refresh token's creation time, both
+ * on Appwrite's clock). Called after new tokens were written, so a sign-out
+ * that ran at the same time is seen either here or by its own sibling pass.
+ */
+async function grantSignedOutSince(db: McpDatabase, userId: string, clientId: string, sinceIso: string): Promise<boolean> {
+    const res = await db.listDocuments(MCP_DATABASE_ID, MCP_TOKENS, [
+        Query.equal("userId", userId),
+        Query.equal("clientId", clientId),
+        Query.equal("label", SIGNED_OUT_LABEL),
+        Query.greaterThanEqual("$updatedAt", sinceIso),
+        Query.limit(1),
+    ]);
+    return res.documents.length > 0;
+}
+
 async function findTokenByHash(
     db: McpDatabase,
     tokenHash: string,
@@ -160,17 +204,13 @@ export async function createPersonalToken(
  * Authorization codes are short-lived and deliberately left to expire.
  */
 export async function revokeAllUserTokens(db: McpDatabase, userId: string): Promise<number> {
-    const res = await db.listDocuments(MCP_DATABASE_ID, MCP_TOKENS, [
-        Query.equal("userId", userId),
-        Query.limit(1000),
-    ]);
-    const active = (res.documents as unknown as McpTokenDoc[]).filter(
-        (doc) => doc.kind !== "code" && !doc.revoked && !isExpired(doc),
-    );
-    for (const doc of active) {
-        await db.updateDocument(MCP_DATABASE_ID, MCP_TOKENS, doc.$id, { revoked: true });
+    let revoked = 0;
+    for await (const doc of tokenPages(db, [Query.equal("userId", userId)])) {
+        if (doc.kind === "code" || doc.revoked || isExpired(doc)) continue;
+        await markRevoked(db, doc);
+        revoked += 1;
     }
-    return active.length;
+    return revoked;
 }
 
 export interface TokenListItem {
@@ -215,20 +255,22 @@ export async function revokeToken(db: McpDatabase, userId: string, tokenId: stri
         return false;
     }
     if (doc.userId !== userId) return false;
-    if (!doc.revoked) {
-        await db.updateDocument(MCP_DATABASE_ID, MCP_TOKENS, tokenId, { revoked: true });
-    }
-    // Revoking one side of an OAuth grant revokes its sibling tokens too.
-    if ((doc.kind === "oauth_access" || doc.kind === "oauth_refresh") && doc.clientId) {
-        const siblings = await db.listDocuments(MCP_DATABASE_ID, MCP_TOKENS, [
+    const isGrant = (doc.kind === "oauth_access" || doc.kind === "oauth_refresh") && Boolean(doc.clientId);
+    // An OAuth token is written with the sign-out mark first, even when it is
+    // already revoked: a refresh or code exchange running at the same time
+    // checks for this mark after it has issued tokens (see grantSignedOutSince).
+    if (!doc.revoked || isGrant) await markRevoked(db, doc);
+    // Revoking one side of an OAuth grant revokes every sibling token of that
+    // user and client. Page through all rows: a grant that has refreshed many
+    // times holds far more than one page, and the live refresh token is among
+    // the newest rows.
+    if (isGrant) {
+        for await (const sibling of tokenPages(db, [
             Query.equal("userId", userId),
-            Query.equal("clientId", doc.clientId),
-            Query.limit(100),
-        ]);
-        for (const sibling of siblings.documents as unknown as McpTokenDoc[]) {
-            if (!sibling.revoked && sibling.kind !== "personal") {
-                await db.updateDocument(MCP_DATABASE_ID, MCP_TOKENS, sibling.$id, { revoked: true });
-            }
+            Query.equal("clientId", doc.clientId as string),
+        ])) {
+            if (sibling.$id === doc.$id || sibling.kind === "personal" || sibling.revoked || isExpired(sibling)) continue;
+            await markRevoked(db, sibling);
         }
     }
     return true;
@@ -314,18 +356,41 @@ async function issueTokens(
     userId: string,
     clientId: string,
     scopes: McpScope[],
-): Promise<IssuedTokens> {
+): Promise<IssuedTokens & { rowIds: string[] }> {
     const accessToken = generateSecret("rchly_mcp_at_");
     const refreshToken = generateSecret("rchly_mcp_rt_");
-    await db.createDocument(MCP_DATABASE_ID, MCP_TOKENS, ID.unique(), {
+    const access = await db.createDocument(MCP_DATABASE_ID, MCP_TOKENS, ID.unique(), {
         userId, tokenHash: hashSecret(accessToken), kind: "oauth_access", clientId,
         scopes: scopes.join(" "), expiresAt: inMs(ACCESS_TTL_MS), revoked: false,
     });
-    await db.createDocument(MCP_DATABASE_ID, MCP_TOKENS, ID.unique(), {
+    const refresh = await db.createDocument(MCP_DATABASE_ID, MCP_TOKENS, ID.unique(), {
         userId, tokenHash: hashSecret(refreshToken), kind: "oauth_refresh", clientId,
         scopes: scopes.join(" "), expiresAt: inMs(REFRESH_TTL_MS), revoked: false,
     });
-    return { accessToken, refreshToken, scopes, expiresInSec: ACCESS_TTL_MS / 1000, userId };
+    return {
+        accessToken, refreshToken, scopes, expiresInSec: ACCESS_TTL_MS / 1000, userId,
+        rowIds: [access.$id, refresh.$id],
+    };
+}
+
+/**
+ * Issue a pair for a grant that was valid when `presented` was checked, then
+ * make sure no sign-out of that grant happened in between. If one did, the
+ * new pair is revoked again and nothing is handed out.
+ */
+async function issueUnlessSignedOut(
+    db: McpDatabase,
+    presented: McpTokenDoc,
+    clientId: string,
+): Promise<IssuedTokens | null> {
+    const { rowIds, ...issued } = await issueTokens(db, presented.userId, clientId, parseScopes(presented.scopes));
+    if (await grantSignedOutSince(db, presented.userId, clientId, presented.$createdAt)) {
+        for (const id of rowIds) {
+            await db.updateDocument(MCP_DATABASE_ID, MCP_TOKENS, id, { revoked: true, label: SIGNED_OUT_LABEL });
+        }
+        return null;
+    }
+    return issued;
 }
 
 /** Consume a code: verifies binding + PKCE first, then burns it before issuing. */
@@ -341,7 +406,7 @@ export async function consumeAuthCode(
     if (!doc.codeChallenge || !hashEquals(doc.codeChallenge, expectedChallenge)) return null;
     // Single-use: burn before issuing so a replayed code can never mint twice.
     await db.updateDocument(MCP_DATABASE_ID, MCP_TOKENS, doc.$id, { revoked: true });
-    return issueTokens(db, doc.userId, input.clientId, parseScopes(doc.scopes));
+    return issueUnlessSignedOut(db, doc, input.clientId);
 }
 
 /** Rotate a refresh token: the presented one is revoked, a fresh pair issued. */
@@ -353,5 +418,5 @@ export async function rotateRefreshToken(
     const doc = await findTokenByHash(db, hashSecret(refreshToken), ["oauth_refresh"]);
     if (!doc || doc.revoked || isExpired(doc) || doc.clientId !== clientId) return null;
     await db.updateDocument(MCP_DATABASE_ID, MCP_TOKENS, doc.$id, { revoked: true });
-    return issueTokens(db, doc.userId, clientId, parseScopes(doc.scopes));
+    return issueUnlessSignedOut(db, doc, clientId);
 }

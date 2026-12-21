@@ -55,23 +55,32 @@ function fakeDb() {
         async updateDocument(_db: string, col: string, id: string, data: Record<string, unknown>) {
             const doc = table(col).get(id);
             if (!doc) throw Object.assign(new Error("not found"), { code: 404 });
-            Object.assign(doc, data);
+            seq += 1;
+            Object.assign(doc, data, { $updatedAt: new Date(Date.now() + seq).toISOString() });
             return doc;
         },
         async listDocuments(_db: string, col: string, queries: string[] = []) {
             let docs = [...table(col).values()];
+            let limit = 25;
+            let cursor: string | null = null;
             for (const raw of queries) {
                 const q = JSON.parse(raw) as { method: string; attribute?: string; values?: unknown[] };
                 if (q.method === "equal") {
                     docs = docs.filter((d) => (q.values ?? []).includes(d[q.attribute!]));
+                } else if (q.method === "greaterThanEqual") {
+                    docs = docs.filter((d) => String(d[q.attribute!]) >= String(q.values?.[0]));
                 } else if (q.method === "limit") {
-                    docs = docs.slice(0, Number(q.values?.[0] ?? 25));
+                    limit = Number(q.values?.[0] ?? 25);
+                } else if (q.method === "cursorAfter") {
+                    cursor = String(q.values?.[0]);
                 } else if (q.method === "orderDesc") {
                     docs.sort((a, b) => String(b[q.attribute!]).localeCompare(String(a[q.attribute!])));
                 } else if (q.method === "orderAsc") {
                     docs.sort((a, b) => String(a[q.attribute!]).localeCompare(String(b[q.attribute!])));
                 }
             }
+            if (cursor) docs = docs.slice(docs.findIndex((d) => d.$id === cursor) + 1);
+            docs = docs.slice(0, limit);
             return { total: docs.length, documents: docs };
         },
     };
