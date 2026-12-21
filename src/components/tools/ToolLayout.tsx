@@ -111,7 +111,7 @@ export default function ToolLayout({
     relatedTools = [],
     relatedGuides = [],
     rechlyCtaTitle = "Rechnungen & E-Rechnungen professionell verwalten",
-    rechlyCtaDescription = "Rechly ist die 100% kostenlose Open-Source Rechnungssoftware für Freelancer und kleine Unternehmen in Deutschland. XRechnung, ZUGFeRD, PDF-Export, Kunden- und Mahnwesen – alles in einem System.",
+    rechlyCtaDescription = "Rechly ist eine Open-Source-Rechnungssoftware für Freelancer und kleine Unternehmen in Deutschland – kostenlos starten. XRechnung, ZUGFeRD, PDF-Export, Kunden- und Mahnwesen – alles in einem System.",
     rechlyCtaButtonText = "Kostenlos mit Rechly starten",
     rechlyCtaHref = "/register",
     processing = "browser",
@@ -209,7 +209,7 @@ export default function ToolLayout({
                     <h1>{title}</h1>
                     <p className={s.lede}>{description}</p>
                     <div className={s.trust}>
-                        <span><CheckCircle2 /> 100 % kostenlos</span>
+                        <span><CheckCircle2 /> Kostenlos nutzbar</span>
                         <span><ShieldCheck /> Ohne Registrierung</span>
                         <span><CheckCircle2 /> {processing === "server" ? "Ohne Speicherung" : "Direkt im Browser"}</span>
                         <div className={s.heroActions}>
@@ -316,7 +316,7 @@ export default function ToolLayout({
                 {relatedTools.length > 0 && (
                     <section>
                         <div className={s.sectionHead}>
-                            <h2>Weitere Werkzeuge für dein Business</h2>
+                            <h2>Weitere Werkzeuge für Ihr Business</h2>
                         </div>
                         <div className={s.related}>
                             {relatedTools.map((tool, idx) => (

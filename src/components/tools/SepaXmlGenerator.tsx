@@ -126,8 +126,8 @@ export default function SepaXmlGenerator() {
             >
                 <ShieldCheck style={{ width: 20, height: 20, color: "#16a34a", flexShrink: 0 }} />
                 <span>
-                    <strong>100 % Lokale Generierung im Browser:</strong> Ihre Bankverbindungen, Beträge und
-                    Personendaten werden rein client-seitig verarbeitet und niemals auf externe Server übertragen.
+                    <strong>Lokale Generierung im Browser:</strong> Ihre Bankverbindungen, Beträge und
+                    Personendaten werden im Browser verarbeitet und nicht an Rechly übertragen.
                 </span>
             </div>
 

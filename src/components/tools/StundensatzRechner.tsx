@@ -273,7 +273,7 @@ export default function StundensatzRechner() {
                             <span style={{ fontSize: 13, fontWeight: 600, color: "#64748b" }}> / Std.</span>
                         </div>
                         <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
-                            Unterhalb dieses Satzes machst du Verlust
+                            Unterhalb dieses Satzes machen Sie Verlust
                         </div>
                     </CardContent>
                 </Card>
@@ -309,7 +309,7 @@ export default function StundensatzRechner() {
             >
                 <div>
                     <h4 style={{ margin: "0 0 4px 0", fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
-                        Deine Kapazitätsrechnung: {calc.billableHoursYearly} abrechenbare Stunden / Jahr
+                        Ihre Kapazitätsrechnung: {calc.billableHoursYearly} abrechenbare Stunden / Jahr
                     </h4>
                     <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
                         Basiert auf {calc.actualProductiveDays} produktiven Arbeitstagen und ca.{" "}

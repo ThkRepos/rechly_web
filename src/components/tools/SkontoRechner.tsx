@@ -183,7 +183,7 @@ export default function SkontoRechner() {
                     <CardContent>
                         <div style={{ marginBottom: 16 }}>
                             <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#64748b", marginBottom: 4 }}>
-                                Angenommener Kontokorrentzins deiner Bank (% p. a.):
+                                Angenommener Kontokorrentzins Ihrer Bank (% p. a.):
                             </label>
                             <DecimalInput
                                 min={1}
@@ -209,16 +209,16 @@ export default function SkontoRechner() {
                                     : "Nein, Skonto lohnt sich nicht."}
                             </div>
                             <p style={{ margin: "6px 0 0 0", fontSize: 13, color: "#334155", lineHeight: 1.5 }}>
-                                Selbst wenn du für {calc.daysDifference} Tage dein Bankkonto überziehst (Zinskosten:{" "}
-                                {formatAmountGerman(calc.bankInterestCost)} €), sparst du unterm Strich noch immer{" "}
+                                Selbst wenn Sie für {calc.daysDifference} Tage Ihr Bankkonto überziehen (Zinskosten:{" "}
+                                {formatAmountGerman(calc.bankInterestCost)} €), sparen Sie unterm Strich noch immer{" "}
                                 <strong>+{formatAmountGerman(calc.netProfitTakingCredit)} € Reingewinn</strong>!
                             </p>
                         </div>
 
                         <div style={{ fontSize: 13, color: "#64748b" }}>
                             <strong>Faustregel für Unternehmer:</strong> Da der effektive Skontozins fast immer über 25 % bis
-                            50 % p. a. liegt, ist Skonto der teuerste Lieferantenkredit am Markt. Nutze Skonto immer, solange
-                            dein Bankzins darunter liegt.
+                            50 % p. a. liegt, ist Skonto der teuerste Lieferantenkredit am Markt. Nutzen Sie Skonto, solange
+                            Ihr Bankzins darunter liegt.
                         </div>
                     </CardContent>
                 </Card>

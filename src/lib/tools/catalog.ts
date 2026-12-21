@@ -334,7 +334,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "§ 288 BGB & BUNDESBANK",
         category: "Finanzen & Steuern",
         description:
-            "Berechne tagesgenaue gesetzliche Verzugszinsen nach §§ 286, 288 BGB mit den aktuellen Basiszinssätzen der Deutschen Bundesbank. Inklusive 40 € Verzugspauschale für B2B und fertigem Mahnschreiben-Generator.",
+            "Berechnen Sie tagesgenaue gesetzliche Verzugszinsen nach §§ 286, 288 BGB mit den aktuellen Basiszinssätzen der Deutschen Bundesbank. Inklusive 40 € Verzugspauschale für B2B und fertigem Mahnschreiben-Generator.",
         metaTitle: "Verzugszinsen-Rechner: BGB-Zinsen & 40 € Pauschale",
         metaDescription:
             "Tagesgenauer Verzugszinsen-Rechner nach § 288 BGB mit aktuellen Bundesbank-Basiszinssätzen, 40 € Verzugspauschale (B2B) und kostenloser Mahnvorlage.",
@@ -461,7 +461,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "SKONTO & FINANZIERUNG",
         category: "Finanzen & Steuern",
         description:
-            "Berechne Skonto-Ersparnis, Zahlungsbetrag, den enormen effektiven Jahreszins (p. a.) und den Vorsteuerabzug nach § 17 UStG. Finde heraus, ob sich die Nutzung von Kontokorrentkrediten für Skontoabzug lohnt.",
+            "Berechnen Sie Skonto-Ersparnis, Zahlungsbetrag, den effektiven Jahreszins (p. a.) und den Vorsteuerabzug nach § 17 UStG. Finden Sie heraus, ob sich die Nutzung von Kontokorrentkrediten für den Skontoabzug lohnt.",
         metaTitle: "Skontorechner kostenlos: 2 % & 3 % Skonto + Effektivzins",
         metaDescription:
             "Kostenloser Skontorechner online: Skonto-Abzug (z. B. 2 % oder 3 %), Zahlbetrag, Vorsteuerkorrektur (§ 17 UStG) & Effektivzins p. a. sofort berechnen.",
@@ -525,10 +525,10 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "KALKULATION & KAPAZITÄT",
         category: "Kalkulation & HR",
         description:
-            "Ermittle deinen realistischen Mindest- und Markt-Stundensatz sowie Tagessatz. Berücksichtigt Wunsch-Nettoeinkommen, betriebliche Fixkosten, Vorsorge, Urlaub, Krankheit und die reale fakturierbare Auslastung.",
+            "Ermitteln Sie Ihren realistischen Mindest- und Markt-Stundensatz sowie Tagessatz. Berücksichtigt Wunsch-Nettoeinkommen, betriebliche Fixkosten, Vorsorge, Urlaub, Krankheit und die reale fakturierbare Auslastung.",
         metaTitle: "Stundensatz-Rechner für Freelancer & Handwerker",
         metaDescription:
-            "Berechne deinen optimalen Stundensatz und Tagessatz als Freelancer oder Handwerker: Mit Fixkosten, Steuern, Vorsorge, Urlaub und realistischer Auslastung.",
+            "Berechnen Sie Ihren Stundensatz und Tagessatz als Freelancer oder Handwerker: Mit Fixkosten, Steuern, Vorsorge, Urlaub und realistischer Auslastung.",
         keywords: [
             "Stundensatz berechnen",
             "Stundensatzrechner",
@@ -547,8 +547,8 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
                 title: "Stundensatz berechnen: Formel und Rechenbeispiel für Freelancer",
                 content: [
                     "Die Grundformel lautet: Stundensatz = (gewünschter Jahresgewinn vor Steuern + jährliche Betriebskosten) ÷ fakturierbare Stunden pro Jahr.",
-                    "Beispiel mit angenommenen Werten: Du möchtest 60.000 € Gewinn vor Steuern erzielen, davon zahlst du auch Krankenversicherung und Altersvorsorge. Deine Betriebskosten (Software, Versicherungen, Arbeitsplatz, Fortbildung) liegen bei 12.000 € im Jahr. Bei 1.000 fakturierbaren Stunden ergibt das (60.000 + 12.000) ÷ 1.000 = 72 € netto pro Stunde. Ein Tagessatz mit 8 Stunden läge bei 576 € netto.",
-                    "Die Zahlen sind ein Rechenbeispiel und keine Empfehlung. Trage im Rechner deine eigenen Kosten und deine realistische Auslastung ein.",
+                    "Beispiel mit angenommenen Werten: Sie möchten 60.000 € Gewinn vor Steuern erzielen, davon zahlen Sie auch Krankenversicherung und Altersvorsorge. Ihre Betriebskosten (Software, Versicherungen, Arbeitsplatz, Fortbildung) liegen bei 12.000 € im Jahr. Bei 1.000 fakturierbaren Stunden ergibt das (60.000 + 12.000) ÷ 1.000 = 72 € netto pro Stunde. Ein Tagessatz mit 8 Stunden läge bei 576 € netto.",
+                    "Die Zahlen sind ein Rechenbeispiel und keine Empfehlung. Tragen Sie im Rechner Ihre eigenen Kosten und Ihre realistische Auslastung ein.",
                 ],
                 links: [
                     { href: "/tools/arbeitstage-rechner", label: "Arbeitstage pro Jahr im eigenen Bundesland berechnen" },
@@ -571,7 +571,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
             },
             {
                 question: "Wie viele Stunden kann ich als Freelancer im Jahr abrechnen?",
-                answer: "Das hängt von Urlaub, Feiertagen, Krankheit und der Zeit für Akquise und Verwaltung ab. Viele Selbstständige kalkulieren mit etwa 900 bis 1.100 fakturierbaren Stunden. Rechne mit deinen eigenen Werten.",
+                answer: "Das hängt von Urlaub, Feiertagen, Krankheit und der Zeit für Akquise und Verwaltung ab. Viele Selbstständige kalkulieren mit etwa 900 bis 1.100 fakturierbaren Stunden. Rechnen Sie mit Ihren eigenen Werten.",
             },
         ],
         relatedToolIds: ["arbeitstage-rechner", "kleinunternehmer-rechner", "gewerbesteuer-rechner"],
@@ -585,7 +585,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "§ 19 UStG REFORM",
         category: "Finanzen & Steuern",
         description:
-            "Überprüfe deine Berechtigung für die Kleinunternehmerregelung nach den neuen gesetzlichen Grenzwerten (25.000 € Vorjahr / 100.000 € lfd. Jahr). Simuliere Preisvorteil bei Privatkunden vs. Vorsteuerabzug.",
+            "Überprüfen Sie Ihre Berechtigung für die Kleinunternehmerregelung nach den neuen gesetzlichen Grenzwerten (25.000 € Vorjahr / 100.000 € lfd. Jahr). Simulieren Sie den Preisvorteil bei Privatkunden vs. Vorsteuerabzug.",
         metaTitle: "Kleinunternehmer-Rechner: 25.000-€-Grenze § 19 UStG",
         metaDescription:
             "Kleinunternehmer-Rechner (§ 19 UStG) mit den Grenzen 25.000 € Vorjahr & 100.000 € laufendes Jahr: Berechtigung und Preisvorteil vs. Regelbesteuerung.",
@@ -626,10 +626,10 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "DIGITALE-DIENSTE-GESETZ",
         category: "Recht & Vorlagen",
         description:
-            "Erstelle in 2 Minuten einen Impressum-Entwurf mit den Pflichtangaben nach dem Digitale-Dienste-Gesetz (§ 5 DDG, Nachfolger des TMG). Für Freelancer, Gewerbetreibende, GbR und GmbH. Sofort kopierbar als Text oder HTML.",
+            "Erstellen Sie in 2 Minuten einen Impressum-Entwurf mit den Pflichtangaben nach dem Digitale-Dienste-Gesetz (§ 5 DDG, Nachfolger des TMG). Für Freelancer, Gewerbetreibende, GbR und GmbH. Sofort kopierbar als Text oder HTML.",
         metaTitle: "Impressum-Generator kostenlos – § 5 DDG Vorlage",
         metaDescription:
-            "Kostenloser Impressum Generator nach aktuellem Recht (§ 5 DDG statt § 5 TMG). Erstelle einen Impressum-Entwurf für Website, Webshop und Social Media.",
+            "Kostenloser Impressum Generator nach aktuellem Recht (§ 5 DDG statt § 5 TMG). Erstellen Sie einen Impressum-Entwurf für Website, Webshop und Social Media.",
         keywords: [
             "Impressum Generator",
             "Impressum erstellen kostenlos",
@@ -666,7 +666,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "§ 4 ABS. 5 NR. 2 ESTG",
         category: "Finanzen & Steuern",
         description:
-            "Teile Geschäftsessen vorschriftsmäßig in 70 % abzugsfähige und 30 % nicht abzugsfähige Betriebsausgaben nach § 4 Abs. 5 Nr. 2 EStG auf. Mit 100% Vorsteuerabzug, Trinkgeld-Erfassung und druckfertigem Bewirtungsbeleg mit allen Pflichtangaben.",
+            "Teilen Sie Geschäftsessen in 70 % abzugsfähige und 30 % nicht abzugsfähige Betriebsausgaben nach § 4 Abs. 5 Nr. 2 EStG auf. Mit Vorsteuerabzug, Trinkgeld-Erfassung und druckfertigem Bewirtungsbeleg mit allen Pflichtangaben.",
         metaTitle: "Bewirtungsbeleg-Rechner – 70/30-Split & Vorlage",
         metaDescription:
             "Bewirtungskosten nach § 4 Abs. 5 Nr. 2 EStG exakt aufteilen: 70% Betriebsausgabe, 30% Eigenanteil und voller Vorsteuerabzug.",
@@ -705,7 +705,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "WERKTAGE & FEIERTAGSKALENDER",
         category: "Kalkulation & HR",
         description:
-            "Ermittle tagesgenau die Arbeitstage und gesetzlichen Feiertage für 2025, 2026 und 2027 in allen 16 Bundesländern. Inklusive monatlicher Aufschlüsselung, CSV-Export und Umsatzpotenzial-Berechnung.",
+            "Ermitteln Sie tagesgenau die Arbeitstage und gesetzlichen Feiertage für 2025, 2026 und 2027 in allen 16 Bundesländern. Inklusive monatlicher Aufschlüsselung, CSV-Export und Umsatzpotenzial-Berechnung.",
         metaTitle: "Arbeitstage-Rechner 2026 & 2027 – Feiertage Bundesländer",
         metaDescription:
             "Kostenloser Arbeitstage-Rechner für 2025, 2026 & 2027: Arbeitstage, Werktage & gesetzliche Feiertage für alle 16 Bundesländer (5-Tage-Woche).",
@@ -746,10 +746,10 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "B2G XRECHNUNG & KOSIT",
         category: "Tagesgeschäft & E-Rechnung",
         description:
-            "Validiere jede B2G Leitweg-ID für öffentliche Auftraggeber in Deutschland. Prüft die Struktur, ermittelt das Bundesland und berechnet die mathematische Prüfziffer nach ISO 7064 Mod 97-10.",
+            "Validieren Sie jede B2G Leitweg-ID für öffentliche Auftraggeber in Deutschland. Prüft die Struktur, ermittelt das Bundesland und berechnet die mathematische Prüfziffer nach ISO 7064 Mod 97-10.",
         metaTitle: "Leitweg-ID prüfen – XRechnung-Validator",
         metaDescription:
-            "Kostenloser Leitweg-ID Prüfer: Validiere Leitweg-IDs für Behörden-Rechnungen (ZRE / OZG-RE). Prüft Format, Bundesland und ISO 7064 Mod 97-10 Prüfziffer.",
+            "Kostenloser Leitweg-ID Prüfer: Validieren Sie Leitweg-IDs für Behörden-Rechnungen (ZRE / OZG-RE). Prüft Format, Bundesland und ISO 7064 Mod 97-10 Prüfziffer.",
         keywords: [
             "Leitweg-ID prüfen",
             "Leitweg-ID XRechnung",
@@ -829,7 +829,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "GEWERBESTEUER & HEBESATZ",
         category: "Finanzen & Steuern",
         description:
-            "Berechne die Gewerbesteuer für Einzelunternehmen, Personengesellschaften und GmbHs. Mit automatischen Hebesätzen deutscher Großstädte, 24.500 € Freibetrag und § 35 EStG Einkommensteuer-Anrechnung.",
+            "Berechnen Sie die Gewerbesteuer für Einzelunternehmen, Personengesellschaften und GmbHs. Mit automatischen Hebesätzen deutscher Großstädte, 24.500 € Freibetrag und § 35 EStG Einkommensteuer-Anrechnung.",
         metaTitle: "Gewerbesteuer-Rechner – Hebesätze berechnen",
         metaDescription:
             "Gewerbesteuer berechnen mit aktuellen Hebesätzen deutscher Städte. Inklusive Freibetrag von 24.500 €, Steuermessbetrag und Steuerermäßigung nach § 35 EStG.",
@@ -984,10 +984,10 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "GOBD & EIGENBELEG",
         category: "Recht & Vorlagen",
         description:
-            "Erstelle einen Eigenbeleg (Ersatzbeleg) für verlorene Kassenbons, Parkgebühren oder Trinkgelder. Drucken oder als PDF speichern. Ob das Finanzamt einen Eigenbeleg anerkennt, hängt vom Einzelfall ab.",
+            "Erstellen Sie einen Eigenbeleg (Ersatzbeleg) für verlorene Kassenbons, Parkgebühren oder Trinkgelder. Drucken oder als PDF speichern. Ob das Finanzamt einen Eigenbeleg anerkennt, hängt vom Einzelfall ab.",
         metaTitle: "Eigenbeleg-Vorlage kostenlos – Ersatzbeleg nach GoBD",
         metaDescription:
-            "Kostenloser Eigenbeleg-Generator nach den GoBD: Erstelle gültige Ersatzbelege bei verlorenen Kassenbons oder Automaten ohne Quittung.",
+            "Kostenloser Eigenbeleg-Generator nach den GoBD: Erstellen Sie Ersatzbelege bei verlorenen Kassenbons oder Automaten ohne Quittung.",
         keywords: [
             "Eigenbeleg Vorlage PDF",
             "Ersatzbeleg erstellen GoBD",
@@ -1023,7 +1023,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "VOB/B & HANDWERK",
         category: "Recht & Vorlagen",
         description:
-            "Erstelle lückenlose Bautagesberichte und Regieberichte nach VOB/B. Dokumentiere Witterung, Personal, Baufortschritt, Behinderungsanzeigen nach § 6 VOB/B und Materiallieferungen druckfertig.",
+            "Erstellen Sie Bautagesberichte und Regieberichte nach VOB/B. Dokumentieren Sie Witterung, Personal, Baufortschritt, Behinderungsanzeigen nach § 6 VOB/B und Materiallieferungen druckfertig.",
         metaTitle: "Bautagebuch-Vorlage PDF – Bericht nach VOB/B",
         metaDescription:
             "Kostenlose Bautagebuch & Regiebericht Vorlage nach § 2 & § 6 VOB/B: Witterung, Personal, Bauleistung & Behinderungen lückenlos dokumentieren.",
@@ -1516,7 +1516,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "DIN 5008 & § 14 USTG RECHNUNGSGENERATOR",
         category: "Tagesgeschäft & E-Rechnung",
         description:
-            "Schreiben Sie Rechnungen mit den Pflichtangaben nach § 14 UStG direkt im Browser – komplett kostenlos und ohne Anmeldung. Mit Live-Vorschau nach DIN 5008, integriertem SEPA-GiroCode QR-Code, 18 Vorlagen (§ 19 UStG, § 13b Bau, § 35a Handwerk) und 1-Klick XRechnung 3.0 XML-Export.",
+            "Schreiben Sie Rechnungen mit den Pflichtangaben nach § 14 UStG direkt im Browser – kostenlos und ohne Anmeldung. Mit Live-Vorschau nach DIN 5008, integriertem SEPA-GiroCode QR-Code, 18 Vorlagen (§ 19 UStG, § 13b Bau, § 35a Handwerk) und 1-Klick XRechnung 3.0 XML-Export.",
         metaTitle: "Rechnungsgenerator kostenlos: Online Rechnung (PDF/XML)",
         metaDescription:
             "Kostenloser Online-Rechnungsgenerator ohne Anmeldung: Rechnung nach § 14 UStG & DIN 5008 ausfüllen und sofort als PDF (mit GiroCode) oder XRechnung laden.",
@@ -1547,12 +1547,12 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         ],
         faqs: [
             {
-                question: "Ist der Rechnungsgenerator wirklich zu 100 % kostenlos und ohne Anmeldung?",
-                answer: "Ja. Sie können unbegrenzt viele Rechnungen direkt im Browser erstellen, als PDF speichern oder als XRechnung-XML exportieren – ohne Registrierung, ohne Wasserzeichen und ohne versteckte Kosten.",
+                question: "Ist der Rechnungsgenerator kostenlos und ohne Anmeldung nutzbar?",
+                answer: "Ja. Sie können Rechnungen direkt im Browser erstellen, als PDF speichern oder als XRechnung-XML exportieren – ohne Registrierung und ohne Wasserzeichen.",
             },
             {
                 question: "Werden meine eingegebenen Kundendaten auf einem Server gespeichert?",
-                answer: "Nein. Alle Berechnungen, die QR-Code-Erzeugung und der XML-/PDF-Export laufen lokal in Ihrem Browser ab (Zero-Data-Retention). Ihre Geschäftsdaten verlassen Ihr Gerät nicht.",
+                answer: "Nein. Alle Berechnungen, die QR-Code-Erzeugung und der XML-/PDF-Export laufen in Ihrem Browser ab. Ihre Eingaben werden dafür nicht an Rechly übertragen.",
             },
             {
                 question: "Kann ich auch als Kleinunternehmer nach § 19 UStG eine Rechnung erstellen?",
@@ -1700,7 +1700,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
                 title: "Brutto und Netto: Formeln und Rechenbeispiele",
                 content: [
                     "Netto zu Brutto: Brutto = Netto × (1 + Steuersatz / 100). Aus 100,00 € netto werden bei 19 % Umsatzsteuer 119,00 € brutto; der Steuerbetrag beträgt 19,00 €. Bei 7 % sind es 107,00 € brutto und 7,00 € Umsatzsteuer.",
-                    "Brutto zu Netto: Netto = Brutto ÷ (1 + Steuersatz / 100). Aus 119,00 € brutto werden bei 19 % genau 100,00 € netto. Ziehe nicht einfach 19 % vom Bruttobetrag ab: Die Steuer bezieht sich auf den Nettobetrag.",
+                    "Brutto zu Netto: Netto = Brutto ÷ (1 + Steuersatz / 100). Aus 119,00 € brutto werden bei 19 % genau 100,00 € netto. Ziehen Sie nicht einfach 19 % vom Bruttobetrag ab: Die Steuer bezieht sich auf den Nettobetrag.",
                     "„Zzgl. MwSt.“ bedeutet, dass die Steuer noch zum Nettopreis hinzukommt. Bei „inkl. MwSt.“ ist sie bereits im angegebenen Bruttopreis enthalten. Geldbeträge werden auf Cent gerundet; beim Runden einzelner Positionen können Differenzen zur Berechnung aus einer Gesamtsumme entstehen.",
                 ],
                 links: [
@@ -1745,10 +1745,10 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         eyebrow: "EMPFANGSBESTÄTIGUNG NACH § 368 BGB & § 33 USTDV",
         category: "Tagesgeschäft & E-Rechnung",
         description:
-            "Erstellen Sie Ihre Quittung direkt online und laden Sie sie sofort als druckfertiges PDF herunter – 100 % kostenlos und ohne Anmeldung. Mit automatischer Umwandlung des Euro-Betrags in deutsche Zahlwörter, MwSt.-Aufschlüsselung sowie Original und Durchschlag auf einer A4-Seite.",
+            "Erstellen Sie Ihre Quittung direkt online und laden Sie sie sofort als druckfertiges PDF herunter – kostenlos und ohne Anmeldung. Mit automatischer Umwandlung des Euro-Betrags in deutsche Zahlwörter, MwSt.-Aufschlüsselung sowie Original und Durchschlag auf einer A4-Seite.",
         metaTitle: "Quittung online erstellen & ausdrucken – PDF ohne Konto",
         metaDescription:
-            "Quittung online ausfüllen, sofort ausdrucken oder als PDF herunterladen – 100 % kostenlos, ohne Anmeldung, mit MwSt. und Betrag automatisch in Worten.",
+            "Quittung online ausfüllen, sofort ausdrucken oder als PDF herunterladen – kostenlos und ohne Anmeldung, mit MwSt. und Betrag automatisch in Worten.",
         keywords: [
             "Quittung online",
             "Quittung online erstellen",
@@ -1816,7 +1816,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
         faqs: [
             {
                 question: "Kann ich eine Quittung online kostenlos und ohne Anmeldung als PDF herunterladen?",
-                answer: "Ja. Füllen Sie die Felder direkt im Browser aus und speichern oder drucken Sie die fertige Quittung sofort als PDF (Original und Durchschlag auf einer A4-Seite) – komplett kostenlos, ohne Benutzerkonto und ohne Wasserzeichen.",
+                answer: "Ja. Füllen Sie die Felder direkt im Browser aus und speichern oder drucken Sie die fertige Quittung sofort als PDF (Original und Durchschlag auf einer A4-Seite) – kostenlos, ohne Benutzerkonto und ohne Wasserzeichen.",
             },
             {
                 question: "Warum schreibt man auf einer Quittung den Betrag in Worten aus?",

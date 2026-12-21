@@ -859,13 +859,13 @@ export const VORLAGEN_CATALOG: InvoiceTemplateDefinition[] = [
                 title: "Beispiel: Rechnung für eine monatliche Büroreinigung",
                 body: [
                     "Ein einfaches Muster: 10 Stunden Büroreinigung zu je 30,00 € ergeben 300,00 € netto. Dazu kommen 20,00 € Reinigungsmaterial. Bei 19 % Umsatzsteuer entstehen auf 320,00 € netto weitere 60,80 € Steuer; der Rechnungsbetrag beträgt 380,80 € brutto.",
-                    "Beschreibe, welches Objekt gereinigt wurde und für welchen Zeitraum du abrechnest, zum Beispiel „Büroreinigung, Musterstraße 1, Leistungszeitraum 01.–31.10.2026“. Passe alle Beispieldaten, Preise und Steuerangaben an deinen tatsächlichen Auftrag an.",
+                    "Beschreiben Sie, welches Objekt gereinigt wurde und für welchen Zeitraum Sie abrechnen, zum Beispiel „Büroreinigung, Musterstraße 1, Leistungszeitraum 01.–31.10.2026“. Passen Sie alle Beispieldaten, Preise und Steuerangaben an Ihren tatsächlichen Auftrag an.",
                 ],
             },
             {
                 title: "Welche Angaben gehören in die Rechnung einer Reinigungsfirma?",
                 body: [
-                    "Bei einer regulären Rechnung nach § 14 Abs. 4 UStG gehören unter anderem Name und Anschrift beider Unternehmen, deine Steuernummer oder USt-IdNr., Rechnungsdatum und eindeutige Rechnungsnummer, Art und Umfang der Leistung sowie der Leistungszeitpunkt hinein. Ergänze Entgelt, Steuersatz und Steuerbetrag oder einen zutreffenden Hinweis auf die Steuerbefreiung. Für Kleinbetrags- und Kleinunternehmerrechnungen gelten besondere Regeln.",
+                    "Bei einer regulären Rechnung nach § 14 Abs. 4 UStG gehören unter anderem Name und Anschrift beider Unternehmen, Ihre Steuernummer oder USt-IdNr., Rechnungsdatum und eindeutige Rechnungsnummer, Art und Umfang der Leistung sowie der Leistungszeitpunkt hinein. Ergänzen Sie Entgelt, Steuersatz und Steuerbetrag oder einen zutreffenden Hinweis auf die Steuerbefreiung. Für Kleinbetrags- und Kleinunternehmerrechnungen gelten besondere Regeln.",
                     "Für selbstständige Haushaltshilfen im Privathaushalt kann ein getrennter Ausweis von Arbeits- und Materialkosten sinnvoll sein. Ein möglicher Steuerabzug nach § 35a EStG hängt von den gesetzlichen Voraussetzungen ab, insbesondere Rechnung und unbarer Zahlung. Die Vorlage garantiert keinen Steuervorteil. Bei einer angestellten Haushaltshilfe ist stattdessen die Lohnabrechnung maßgeblich.",
                 ],
             },
@@ -879,11 +879,11 @@ export const VORLAGEN_CATALOG: InvoiceTemplateDefinition[] = [
         faqs: [
             {
                 question: "Kann ich das Rechnungsmuster für meine Reinigungsfirma als PDF speichern?",
-                answer: "Ja. Öffne die Vorlage im Rechnungsgenerator, ersetze die Beispieldaten und ergänze deine Leistungen. Anschließend kannst du die Rechnung als PDF herunterladen. Prüfe vorher Angaben, Steuermodus und Summen.",
+                answer: "Ja. Öffnen Sie die Vorlage im Rechnungsgenerator, ersetzen Sie die Beispieldaten und ergänzen Sie Ihre Leistungen. Anschließend können Sie die Rechnung als PDF herunterladen. Prüfen Sie vorher Angaben, Steuermodus und Summen.",
             },
             {
                 question: "Wie schreibe ich als selbstständige Haushaltshilfe eine Rechnung ohne Umsatzsteuer?",
-                answer: "Wenn die Kleinunternehmerregelung nach § 19 UStG auf dich zutrifft, wähle den Kleinunternehmer-Modus und prüfe den entsprechenden Steuerhinweis. Weise dann keine Umsatzsteuer gesondert aus. Eine Tätigkeit im Privathaushalt allein macht die Leistung nicht automatisch umsatzsteuerfrei.",
+                answer: "Wenn die Kleinunternehmerregelung nach § 19 UStG auf Sie zutrifft, wählen Sie den Kleinunternehmer-Modus und prüfen Sie den entsprechenden Steuerhinweis. Weisen Sie dann keine Umsatzsteuer gesondert aus. Eine Tätigkeit im Privathaushalt allein macht die Leistung nicht automatisch umsatzsteuerfrei.",
             },
             {
                 question: "Wie oft sollte die Unterhaltsreinigung abgerechnet werden?",

@@ -40,19 +40,19 @@ export default function KleinunternehmerRechner() {
 
         if (!isEligible) {
             recommendation =
-                "Du überschreitest die gesetzlichen Grenzwerte nach § 19 UStG. Du musst zur Regelbesteuerung wechseln und Umsatzsteuer auf Rechnungen ausweisen.";
+                "Sie überschreiten die gesetzlichen Grenzwerte nach § 19 UStG. Sie müssen zur Regelbesteuerung wechseln und Umsatzsteuer auf Rechnungen ausweisen.";
             recommendationType = "warning";
         } else if (b2cSharePercent >= 70 && potentialVatRefund < 1500) {
             recommendation =
-                "Die Kleinunternehmerregelung lohnt sich sehr für dich: Da du überwiegend Privatkunden (B2C) bedienst, kannst du 19% günstiger anbieten oder diesen Betrag als zusätzlichen Gewinn einbehalten.";
+                "Die Kleinunternehmerregelung lohnt sich sehr für Sie: Da Sie überwiegend Privatkunden (B2C) bedienen, können Sie 19% günstiger anbieten oder diesen Betrag als zusätzlichen Gewinn einbehalten.";
             recommendationType = "success";
         } else if (b2cSharePercent <= 30 && potentialVatRefund > 2000) {
             recommendation =
-                "Ein freiwilliger Verzicht auf die Kleinunternehmerregelung (Regelbesteuerung, § 19 UStG) ist wahrscheinlich vorteilhafter: Deine B2B-Kunden können Vorsteuer ziehen, und du bekommst die Vorsteuer aus deinen Einkäufen erstattet.";
+                "Ein freiwilliger Verzicht auf die Kleinunternehmerregelung (Regelbesteuerung, § 19 UStG) ist wahrscheinlich vorteilhafter: Ihre B2B-Kunden können Vorsteuer ziehen, und Sie bekommen die Vorsteuer aus Ihren Einkäufen erstattet.";
             recommendationType = "info";
         } else {
             recommendation =
-                "Beide Modelle sind nah beieinander. Wenn du hohe Investitionen (Kfz, Maschinen, teure Hard-/Software) planst, ist die Regelbesteuerung oft besser. Wenn du minimale Ausgaben hast, spart Kleinunternehmer Zeit.";
+                "Beide Modelle sind nah beieinander. Wenn Sie hohe Investitionen (Kfz, Maschinen, teure Hard-/Software) planen, ist die Regelbesteuerung oft besser. Wenn Sie minimale Ausgaben haben, spart Kleinunternehmer Zeit.";
             recommendationType = "info";
         }
 
@@ -231,7 +231,7 @@ export default function KleinunternehmerRechner() {
                     <CardContent>
                         <ul style={{ margin: 0, paddingLeft: 18, color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
                             <li>
-                                <strong>0 % Umsatzsteuer</strong> auf deinen Rechnungen
+                                <strong>0 % Umsatzsteuer</strong> auf Ihren Rechnungen
                             </li>
                             <li>
                                 <strong>Wettbewerbsvorteil bei B2C:</strong> Privatkunden zahlen keinen 19% Aufschlag
@@ -240,7 +240,7 @@ export default function KleinunternehmerRechner() {
                                 <strong>Keine USt-Voranmeldungen</strong> beim Finanzamt
                             </li>
                             <li style={{ color: "#dc2626" }}>
-                                <strong>Kein Vorsteuerabzug:</strong> Du verlierst ca. {formatAmountGerman(calc.potentialVatRefund)} €
+                                <strong>Kein Vorsteuerabzug:</strong> Sie verlieren ca. {formatAmountGerman(calc.potentialVatRefund)} €
                                 Vorsteuer aus Betriebsausgaben
                             </li>
                         </ul>
@@ -256,7 +256,7 @@ export default function KleinunternehmerRechner() {
                     <CardContent>
                         <ul style={{ margin: 0, paddingLeft: 18, color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
                             <li>
-                                <strong>Vorsteuer-Rückerstattung:</strong> Du erhältst ca.{" "}
+                                <strong>Vorsteuer-Rückerstattung:</strong> Sie erhalten ca.{" "}
                                 <strong>+{formatAmountGerman(calc.potentialVatRefund)} €</strong> vom Finanzamt zurück
                             </li>
                             <li>
@@ -282,7 +282,7 @@ export default function KleinunternehmerRechner() {
                     borderRadius: 10 }}
             >
                 <h4 style={{ margin: "0 0 6px 0", fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
-                    Gesetzlicher Pflicht-Hinweistext für deine Rechnungen:
+                    Gesetzlicher Pflicht-Hinweistext für Ihre Rechnungen:
                 </h4>
                 <div
                     style={{

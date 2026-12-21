@@ -941,7 +941,7 @@ function RechnungsGeneratorInner() {
                                 Live-Summen & Export
                             </span>
                             <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200">
-                                100 % kostenlos
+                                Kostenlos nutzbar
                             </span>
                         </div>
                         <div className="space-y-1.5 text-sm border-b border-white/10 pb-3">

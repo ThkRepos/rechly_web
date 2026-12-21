@@ -119,7 +119,7 @@ export default function ERechnungViewer() {
                     XRechnung (.xml) oder ZUGFeRD (.pdf) hier ablegen oder auswählen
                 </p>
                 <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
-                    100% lokal im Browser: Deine sensiblen Finanzdaten verlassen zu keinem Zeitpunkt dein Gerät.
+                    Die Datei wird im Browser geöffnet und nicht hochgeladen.
                 </p>
             </label>
 
@@ -292,7 +292,7 @@ export default function ERechnungViewer() {
                                         Rechnung sofort bezahlen per Bank-App?
                                     </h4>
                                     <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-                                        Erstelle mit einem Klick einen GiroCode (EPC-QR-Code) für diese E-Rechnung.
+                                        Erstellen Sie mit einem Klick einen GiroCode (EPC-QR-Code) für diese E-Rechnung.
                                     </p>
                                 </div>
                                 <Link

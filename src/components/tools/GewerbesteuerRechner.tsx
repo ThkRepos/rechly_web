@@ -183,7 +183,7 @@ export default function GewerbesteuerRechner() {
                         {entityType === "einzelunternehmen" && result.estAnrechnungMax > 0 && (
                             <li>
                                 <strong>Einkommensteuer-Ermäßigung:</strong> Bis zu{" "}
-                                <strong>{formatAmountGerman(result.estAnrechnungMax)} €</strong> können auf deine persönliche
+                                <strong>{formatAmountGerman(result.estAnrechnungMax)} €</strong> können auf Ihre persönliche
                                 Einkommensteuer angerechnet werden.
                             </li>
                         )}

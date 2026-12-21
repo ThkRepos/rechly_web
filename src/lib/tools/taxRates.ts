@@ -64,7 +64,7 @@ export function calculateGewerbesteuer(
             estAnrechnungMax: 0,
             effectiveBurden: 0,
             notes: [
-                "Als Freiberufler nach § 18 EStG (z. B. IT-Berater, Designer, Ärzte, Anwälte, Journalisten) bist du kraft Gesetzes von der Gewerbesteuer befreit.",
+                "Als Freiberufler nach § 18 EStG (z. B. IT-Berater, Designer, Ärzte, Anwälte, Journalisten) sind Sie kraft Gesetzes von der Gewerbesteuer befreit.",
                 "Es fällt keine Gewerbesteuer an, unabhängig von der Höhe des Gewinns.",
             ],
         };
@@ -90,7 +90,7 @@ export function calculateGewerbesteuer(
         notes.push("Gesetzlicher Freibetrag von 24.500 € nach § 11 Abs. 1 GewStG angewendet.");
         if (hebesatz <= 400) {
             notes.push(
-                `Bei einem Hebesatz von ${hebesatz}% wird die Gewerbesteuer über § 35 EStG nahezu vollständig (Faktor 4,0) auf deine persönliche Einkommensteuer angerechnet!`
+                `Bei einem Hebesatz von ${hebesatz}% wird die Gewerbesteuer über § 35 EStG nahezu vollständig (Faktor 4,0) auf Ihre persönliche Einkommensteuer angerechnet!`
             );
         } else {
             notes.push(

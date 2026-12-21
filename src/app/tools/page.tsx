@@ -129,10 +129,10 @@ export default function ToolsHubPage() {
             <section className={s.hero}>
                 <div className={hub.hubWrap}>
                     <p className={hub.kicker}>Kostenlose Tools — ohne Registrierung</p>
-                    <h1 className={hub.hubH1}>Rechner & Werkzeuge für deinen Geschäftsalltag</h1>
+                    <h1 className={hub.hubH1}>Rechner & Werkzeuge für Ihren Geschäftsalltag</h1>
                     <p className={s.lede}>
                         Vom Rechnungsgenerator bis zum Verzugszinsen-Rechner: alle Tools kostenlos,
-                        ohne Login und direkt im Browser. Und wenn du mehr brauchst, wächst Rechly mit —
+                        ohne Login und direkt im Browser. Und wenn Sie mehr brauchen, wächst Rechly mit —
                         Rechnungen, Kunden und Termine in einem Konto, kostenlos und Open Source.
                     </p>
                     <div className={hub.search}>

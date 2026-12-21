@@ -81,7 +81,7 @@ export default function LeitwegIdValidator() {
 
             {/* Anatomy Breakdown */}
             <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16, color: "#0f172a" }}>
-                Aufbau &amp; Bestandteile deiner Leitweg-ID
+                Aufbau &amp; Bestandteile Ihrer Leitweg-ID
             </h3>
 
             <div
