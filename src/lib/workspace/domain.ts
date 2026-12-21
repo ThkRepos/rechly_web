@@ -40,6 +40,13 @@ export function saveBusinessRecord(data: BusinessData, key: BusinessCollection, 
     const id = input.id ? text(input.id, 100, true) : randomUUID();
     if (input.id && !data[key].some(row => row.id === id)) throw new Error('Der Datensatz wurde nicht gefunden.');
     const reference = (value: unknown, ids: string[]) => { const ref = text(value,100); if (ref && !ids.includes(ref)) throw new Error('Die Verknüpfung existiert nicht mehr.'); return ref; };
+    // A customer can be deleted later (clients live in their own collection). A dead link that the
+    // project already stored is dropped on save; a link the user newly picks must still exist and be theirs.
+    const projectClient = (value: unknown) => {
+        const ref = text(value, 100);
+        if (ref && !clients.includes(ref) && data.projects.find(row => row.id === id)?.client_id === ref) return "";
+        return reference(ref, clients);
+    };
     const base = { id, updated_at: Date.now() };
     const next = structuredClone(data);
     if (key === 'documents') {
@@ -47,7 +54,7 @@ export function saveBusinessRecord(data: BusinessData, key: BusinessCollection, 
         next.documents = [record, ...next.documents.filter(r=>r.id!==id)];
     } else if (key === 'projects') {
         if (typeof input.budget !== 'number' || !Number.isFinite(input.budget) || input.budget < 0 || input.budget > 1e12) throw new Error('Ungültiges Projektbudget.');
-        const record: BusinessProject = { ...base, name:text(input.name,200,true), description:text(input.description,10000), client_id:reference(input.client_id,clients), status:choice(input.status,['active','paused','done']), due_date:date(input.due_date), budget:Math.round(input.budget*100)/100 };
+        const record: BusinessProject = { ...base, name:text(input.name,200,true), description:text(input.description,10000), client_id:projectClient(input.client_id), status:choice(input.status,['active','paused','done']), due_date:date(input.due_date), budget:Math.round(input.budget*100)/100 };
         next.projects = [record, ...next.projects.filter(r=>r.id!==id)];
     } else {
         const record: BusinessTask = { ...base, title:text(input.title,300,true), assignee:text(input.assignee,200), project_id:reference(input.project_id,data.projects.map(p=>p.id)), status:choice(input.status,['todo','doing','done']), priority:choice(input.priority,['normal','high']), due_date:date(input.due_date) };

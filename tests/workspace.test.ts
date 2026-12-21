@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Databases } from "node-appwrite";
-import { eraseGuestWorkspace, mutateWorkspace, readWorkspace, WorkspaceError } from "../src/lib/workspace/repository";
+import { clearProjectClientLinks, eraseGuestWorkspace, mutateWorkspace, readWorkspace, WorkspaceError } from "../src/lib/workspace/repository";
 import { workspaceDocumentPdf } from "../src/lib/workspace/pdf";
 
 function backend() {
@@ -94,4 +94,41 @@ test("document export embeds a font and paginates Unicode text without interpret
     assert.equal(bytes.subarray(0, 4).toString(), "%PDF");
     assert.ok(bytes.length > 5000);
     assert.ok((bytes.toString("latin1").match(/\/Type \/Page\b/g) || []).length > 1);
+});
+
+test("a project whose customer was deleted can be saved again; the dead link is dropped", async () => {
+    const { db, records } = backend();
+    const p = await mutateWorkspace(db, "alice", save("projects", project));
+    records.clients = records.clients.filter(c => c.$id !== "alice-client");
+    // Same payload as the form sends: the stale client_id is still in it, status changes to done.
+    const saved = await mutateWorkspace(db, "alice", save("projects", { ...p, status: "done" }));
+    assert.equal((saved as { client_id: string }).client_id, "");
+    assert.equal((await readWorkspace(db, "alice")).projects[0].client_id, "");
+});
+
+test("a newly chosen customer that does not exist (or belongs to someone else) is still rejected", async () => {
+    const { db, records } = backend();
+    const p = await mutateWorkspace(db, "alice", save("projects", { ...project, client_id: "" }));
+    await assert.rejects(mutateWorkspace(db, "alice", save("projects", { ...p, client_id: "bob-client" })), /Verknüpfung/);
+    await assert.rejects(mutateWorkspace(db, "alice", save("projects", { ...p, client_id: "gone" })), /Verknüpfung/);
+    // A stale link on another project does not excuse a different dead id on this one.
+    const other = await mutateWorkspace(db, "alice", save("projects", project));
+    records.clients = records.clients.filter(c => c.$id !== "alice-client");
+    await assert.rejects(mutateWorkspace(db, "alice", save("projects", { ...p, client_id: (other as { client_id: string }).client_id })), /Verknüpfung/);
+});
+
+test("deleting a customer clears the link on that user's projects only", async () => {
+    const { db, records } = backend();
+    const a = await mutateWorkspace(db, "alice", save("projects", project));
+    const b = await mutateWorkspace(db, "alice", save("projects", { ...project, name: "Other", client_id: "" }));
+    const bob = await mutateWorkspace(db, "bob", save("projects", { ...project, client_id: "bob-client" }));
+    const t = await mutateWorkspace(db, "alice", save("tasks", { ...task, project_id: a!.id }));
+    assert.equal(await clearProjectClientLinks(db, "alice", "alice-client"), 1);
+    const data = await readWorkspace(db, "alice");
+    assert.equal(data.projects.find(r => r.id === a!.id)!.client_id, "");
+    assert.equal(data.projects.find(r => r.id === b!.id)!.client_id, "");
+    assert.equal(data.tasks.find(r => r.id === t!.id)!.project_id, a!.id);
+    assert.equal((await readWorkspace(db, "bob")).projects.find(r => r.id === bob!.id)!.client_id, "bob-client");
+    assert.equal(records.workspace_records.length, 4);
+    assert.equal(await clearProjectClientLinks(db, "alice", "alice-client"), 0);
 });

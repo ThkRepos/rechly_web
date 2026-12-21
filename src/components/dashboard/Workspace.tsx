@@ -94,7 +94,7 @@ export default function Workspace() {
     function edit(record?: RecordData) {
         if (record) {
             const r = record as unknown as Record<string, unknown>;
-            setValues({ ...emptyValues, name: String(r.name ?? ""), title: String(r.title ?? ""), description: String(r.description ?? ""), client_id: String(r.client_id ?? ""), project_id: String(r.project_id ?? ""), status: String(r.status ?? ""), due_date: String(r.due_date ?? ""), budget: typeof r.budget === "number" ? r.budget : 0, assignee: String(r.assignee ?? ""), priority: String(r.priority ?? "normal"), kind: String(r.kind ?? "note"), recipient: String(r.recipient ?? ""), body: String(r.body ?? "") });
+            setValues({ ...emptyValues, name: String(r.name ?? ""), title: String(r.title ?? ""), description: String(r.description ?? ""), client_id: clients.some(c => c.id === r.client_id) ? String(r.client_id) : "", project_id: String(r.project_id ?? ""), status: String(r.status ?? ""), due_date: String(r.due_date ?? ""), budget: typeof r.budget === "number" ? r.budget : 0, assignee: String(r.assignee ?? ""), priority: String(r.priority ?? "normal"), kind: String(r.kind ?? "note"), recipient: String(r.recipient ?? ""), body: String(r.body ?? "") });
         } else {
             setValues(key === "projects"
                 ? { ...emptyValues, name: "", description: "", client_id: "", status: "active", due_date: "", budget: 0 }

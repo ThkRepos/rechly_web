@@ -8,6 +8,7 @@ import {
     updateClientRecord,
     type ClientDocument,
 } from "@/lib/server/clientWrite";
+import { clearProjectClientLinks } from "@/lib/workspace/repository";
 import { NextRequest, NextResponse } from "next/server";
 import {
     createSessionClient,
@@ -182,6 +183,16 @@ export async function DELETE(
         const existing = await databases.getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, id);
         if (existing.userId !== user.$id) return NextResponse.json({ error: "Not found" }, { status: 404 });
         await databases.deleteDocument(DATABASE_ID, COLLECTIONS.CLIENTS, id);
+        // Projects must not keep a dead customer link. Invoices, offers and appointments stay as they are.
+        // Saving a project also drops a dead link, so a failure here is only logged.
+        try {
+            await clearProjectClientLinks(databases, user.$id, id);
+        } catch (error) {
+            console.error("Could not clear project links of a deleted client:", {
+                code: (error as { code?: number } | null)?.code,
+                type: (error as { type?: string } | null)?.type,
+            });
+        }
 
         return NextResponse.json({ success: true });
     } catch (error) {

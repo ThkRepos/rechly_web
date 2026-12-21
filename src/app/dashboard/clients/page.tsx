@@ -780,7 +780,23 @@ export default function ClientsPage() {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t("clients.deleteConfirm")}</AlertDialogTitle>
-                        <AlertDialogDescription>{t("clients.deleteDesc")}</AlertDialogDescription>
+                        <AlertDialogDescription>
+                            {t("clients.deleteDesc")}
+                            {deleteTarget && (() => {
+                                const projectCount = getProjectsForClient(deleteTarget).length;
+                                const invoiceCount = getInvoicesForClient(deleteTarget).length;
+                                const bookingCount = clientBookings.filter((b) => b.customerId === deleteTarget).length;
+                                if (!projectCount && !invoiceCount && !bookingCount) return null;
+                                return (
+                                    <span className="mt-2 block">
+                                        {t("clients.deleteLinked")
+                                            .replace("{projects}", String(projectCount))
+                                            .replace("{invoices}", String(invoiceCount))
+                                            .replace("{bookings}", String(bookingCount))}
+                                    </span>
+                                );
+                            })()}
+                        </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t("clients.cancel")}</AlertDialogCancel>

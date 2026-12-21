@@ -81,3 +81,27 @@ export async function mutateWorkspace(databases: Databases, userId: string, inpu
     }
     return record;
 }
+
+/**
+ * After a customer is deleted: projects keep working without it. Only the project's own link is cleared;
+ * invoices, offers and appointments are not touched. Returns how many projects were changed.
+ */
+export async function clearProjectClientLinks(databases: Databases, userId: string, clientId: string) {
+    let rows: Row[];
+    try {
+        rows = await allDocuments(q => databases.listDocuments<Row>(database, WORKSPACE_COLLECTION, q), [Query.equal("userId", userId)]);
+    } catch (error) {
+        if (["collection_not_found", "table_not_found"].includes((error as { type?: string }).type || "")) return 0;
+        throw error;
+    }
+    let changed = 0;
+    for (const row of rows) {
+        if (row.userId !== userId) throw new Error("Workspace ownership mismatch");
+        if (row.kind !== "projects") continue;
+        const record = JSON.parse(row.payload);
+        if (record.id !== row.$id || record.client_id !== clientId) continue;
+        await databases.updateDocument(database, WORKSPACE_COLLECTION, row.$id, { payload: JSON.stringify({ ...record, client_id: "", updated_at: Date.now() }) });
+        changed++;
+    }
+    return changed;
+}

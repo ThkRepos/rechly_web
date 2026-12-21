@@ -345,6 +345,8 @@ export const en = {
         "clients.actions": "Actions",
         "clients.deleteConfirm": "Delete client?",
         "clients.deleteDesc": "This action cannot be undone.",
+        "clients.deleteLinked":
+            "Linked: {projects} projects, {invoices} invoices, {bookings} appointments. Invoices and appointments are kept; for projects only the customer link is removed.",
         "clients.delete": "Delete",
         "clients.cancel": "Cancel",
         "clients.updated": "Client updated",

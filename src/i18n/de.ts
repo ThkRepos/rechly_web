@@ -349,6 +349,8 @@ export const de = {
         "clients.deleteConfirm": "Kunde löschen?",
         "clients.deleteDesc":
             "Diese Aktion kann nicht rückgängig gemacht werden.",
+        "clients.deleteLinked":
+            "Verknüpft: {projects} Projekte, {invoices} Rechnungen, {bookings} Termine. Rechnungen und Termine bleiben erhalten; bei Projekten wird nur die Kundenverknüpfung entfernt.",
         "clients.delete": "Löschen",
         "clients.cancel": "Abbrechen",
         "clients.updated": "Kunde aktualisiert",
