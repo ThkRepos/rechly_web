@@ -41,6 +41,12 @@ ENV NODE_ENV=production \
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
+# The standalone server bundles node-appwrite into its own code, so the package
+# is not there for the one-off scripts in /app/scripts (migrate-*.mjs). Copy it
+# and its only dependency, so `node scripts/migrate-....mjs` works in a shell
+# inside the running container.
+COPY --from=deps --chown=node:node /app/node_modules/node-appwrite ./node_modules/node-appwrite
+COPY --from=deps --chown=node:node /app/node_modules/node-fetch-native-with-agent ./node_modules/node-fetch-native-with-agent
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
