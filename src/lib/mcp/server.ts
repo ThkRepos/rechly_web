@@ -719,7 +719,8 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         title: "Sign out of Rechly",
         description: "Signs this app out of Rechly (abmelden, ausloggen, logout, anderes Konto verwenden). Ends only this app's sign-in; no invoices or other data are changed or deleted, and other apps stay signed in (for example ChatGPT when signing out in Claude). Afterwards the next Rechly request asks the user to connect again, where they can choose another account or a trial without an account. Two calls: the first, without confirm, changes nothing and returns which account is signed out plus a confirmation_code; for a trial account (is_guest) it warns that the trial cannot be opened again after signing out. Show it to the user; after their explicit yes call again with confirm=true and that confirmation_code. Only when the user asks to sign out or switch accounts.",
         inputSchema: { ...CONFIRM_INPUT },
-        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+        // destructive: a trial account cannot be opened again after signing out (OpenAI review finding).
+        annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     }, async (args, extra) => {
         const identity = identityFrom(extra);
         // Works on read-only connections too: signing out is never blocked by missing write access.

@@ -191,6 +191,25 @@ describe("MCP: sign_out", () => {
         assert.ok(await resolveBearerToken(db as never, token));
     });
 
+    it("is marked destructive (a trial cannot be opened again)", async () => {
+        const { createMcpServer } = await import("../src/lib/mcp/server");
+        const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+        const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
+        const server = createMcpServer(fakeDb().db as never, { issuer: "https://rechly.test" });
+        const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+        const client = new Client({ name: "test", version: "0.0.0" });
+        await server.connect(serverTransport);
+        await client.connect(clientTransport);
+        try {
+            const tool = (await client.listTools()).tools.find((t) => t.name === "sign_out");
+            assert.equal(tool?.annotations?.destructiveHint, true);
+            assert.equal(tool?.annotations?.readOnlyHint, false);
+        } finally {
+            await client.close();
+            await server.close();
+        }
+    });
+
     it("whoami does not show the token id", async () => {
         const { db } = fakeDb();
         const me = ok(await callTool(db, "whoami", {}, { tokenId: "atsecretid" }));
