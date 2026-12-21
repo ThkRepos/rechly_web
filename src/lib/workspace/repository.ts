@@ -95,11 +95,18 @@ export async function clearProjectClientLinks(databases: Databases, userId: stri
         throw error;
     }
     let changed = 0;
-    for (const row of rows) {
+    for (const listed of rows) {
+        if (listed.userId !== userId) throw new Error("Workspace ownership mismatch");
+        if (listed.kind !== "projects") continue;
+        if (JSON.parse(listed.payload).client_id !== clientId) continue;
+        // The list may be stale: a save can land while this loop runs. Read the project again right before
+        // writing, change only the link, and skip it when it was already changed or the project is gone.
+        let row: Row;
+        try { row = await databases.getDocument<Row>(database, WORKSPACE_COLLECTION, listed.$id); }
+        catch (error) { if ((error as { code?: number }).code === 404) continue; throw error; }
         if (row.userId !== userId) throw new Error("Workspace ownership mismatch");
-        if (row.kind !== "projects") continue;
         const record = JSON.parse(row.payload);
-        if (record.id !== row.$id || record.client_id !== clientId) continue;
+        if (row.kind !== "projects" || record.id !== row.$id || record.client_id !== clientId) continue;
         await databases.updateDocument(database, WORKSPACE_COLLECTION, row.$id, { payload: JSON.stringify({ ...record, client_id: "", updated_at: Date.now() }) });
         changed++;
     }

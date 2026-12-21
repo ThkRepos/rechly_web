@@ -17,6 +17,11 @@ function backend() {
             }
             return { documents: rows.slice(0, filters.find(q => q.method === "limit")?.values[0] || 25) };
         },
+        async getDocument(_db: string, collection: string, id: string) {
+            const row = records[collection].find(r => r.$id === id);
+            if (!row) throw Object.assign(new Error("Document not found"), { code: 404 });
+            return { ...row };
+        },
         async createDocument(_db: string, collection: string, id: string, fields: object, permissions: string[]) { records[collection].push({ $id: id, ...fields, $permissions: permissions }); writes.push(id); },
         async updateDocument(_db: string, collection: string, id: string, fields: object) { Object.assign(records[collection].find(row => row.$id === id)!, fields); writes.push(id); },
         async deleteDocument(_db: string, collection: string, id: string) { records[collection] = records[collection].filter(row => row.$id !== id); writes.push(id); },
@@ -131,4 +136,29 @@ test("deleting a customer clears the link on that user's projects only", async (
     assert.equal((await readWorkspace(db, "bob")).projects.find(r => r.id === bob!.id)!.client_id, "bob-client");
     assert.equal(records.workspace_records.length, 4);
     assert.equal(await clearProjectClientLinks(db, "alice", "alice-client"), 0);
+});
+
+test("clearing links re-reads each project: a save that lands meanwhile is kept", async () => {
+    const { db, records } = backend();
+    records.clients.push({ $id: "alice-client-2", userId: "alice", name: "Second" });
+    const renamed = await mutateWorkspace(db, "alice", save("projects", { ...project, name: "Renamed later" }));
+    const relinked = await mutateWorkspace(db, "alice", save("projects", { ...project, name: "Relinked later" }));
+    const gone = await mutateWorkspace(db, "alice", save("projects", { ...project, name: "Gone later" }));
+    const racing = new Proxy(db, { get(target, key) {
+        if (key === "getDocument") return async (...args: unknown[]) => {
+            // The list above was taken before these concurrent requests ran.
+            const id = args[2] as string;
+            if (id === renamed!.id) await mutateWorkspace(target, "alice", save("projects", { ...renamed, name: "Renamed meanwhile", client_id: "alice-client" }));
+            if (id === relinked!.id) await mutateWorkspace(target, "alice", save("projects", { ...relinked, client_id: "alice-client-2" }));
+            if (id === gone!.id) records.workspace_records = records.workspace_records.filter(r => r.$id !== id);
+            return (target as unknown as { getDocument: (...a: unknown[]) => Promise<unknown> }).getDocument(...args);
+        };
+        const value = Reflect.get(target, key); return typeof value === "function" ? value.bind(target) : value;
+    } });
+    assert.equal(await clearProjectClientLinks(racing, "alice", "alice-client"), 1);
+    const data = await readWorkspace(db, "alice");
+    const byId = (id: string) => data.projects.find(r => r.id === id) as unknown as { name: string; client_id: string };
+    assert.deepEqual([byId(renamed!.id).name, byId(renamed!.id).client_id], ["Renamed meanwhile", ""]);
+    assert.deepEqual([byId(relinked!.id).name, byId(relinked!.id).client_id], ["Relinked later", "alice-client-2"]);
+    assert.equal(byId(gone!.id), undefined);
 });

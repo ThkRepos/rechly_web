@@ -87,7 +87,11 @@ export async function mutateWork(db: Databases, user: string, input: unknown) {
 async function bill(store: WorkspaceStore, raw: Record<string, unknown>) {
     const p = await project(store, raw.project_id);
     if (!p.client_id) throw new WorkspaceError("Bitte dem Projekt zuerst einen Kunden zuordnen.");
-    const customer = await store.own("clients", p.client_id);
+    // The customer may have been deleted (or the link may be stale): ask for a customer instead of failing.
+    const customer = await store.own("clients", p.client_id).catch(error => {
+        if (missing(error) || (error instanceof WorkspaceError && error.status === 404)) throw new WorkspaceError("Der Kunde dieses Projekts existiert nicht mehr. Bitte dem Projekt zuerst einen Kunden zuordnen.");
+        throw error;
+    });
     if (!Array.isArray(raw.entry_ids) || !raw.entry_ids.length || raw.entry_ids.length > 40 || new Set(raw.entry_ids).size !== raw.entry_ids.length) throw new WorkspaceError("Bitte 1 bis 40 unterschiedliche Zeiten auswählen.");
     const entries: TimeEntry[] = [];
     for (const id of raw.entry_ids) {

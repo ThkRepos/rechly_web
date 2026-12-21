@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Databases } from "node-appwrite";
 import { getDesktopClients } from "../src/lib/desktop/appwrite-compat";
-import { eraseGuestWorkspace, mutateWorkspace, readWorkspace } from "../src/lib/workspace/repository";
+import { eraseGuestWorkspace, mutateWorkspace, readWorkspace, WorkspaceError } from "../src/lib/workspace/repository";
 import { WorkspaceStore, DB, atomic } from "../src/lib/workspace/store";
 import { mutateWork, readWork, deleteTimeInvoice } from "../src/lib/workspace/work";
 import { mutateCalendar, calendarSnapshot, calendarExport } from "../src/lib/workspace/calendar-service";
@@ -43,6 +43,17 @@ test("time billing commits once under concurrency, locks entries, and draft dele
     await db.updateDocument(DB, "invoices", data.invoices[0].id, { status: "draft" });
     assert.equal(await deleteTimeInvoice(db, f.user, data.invoices[0].id), true);
     data = await readWork(f.store);
+    assert.equal(data.invoices.length, 0); assert.equal(data.entries[0].invoice_id, "");
+});
+test("billing a project whose customer was deleted asks for a customer instead of failing", async () => {
+    const f = await fixture(); await mutateWork(db, f.user, entry(f.project));
+    const id = (await readWork(f.store)).entries[0].id;
+    await db.deleteDocument(DB, "clients", f.user + "-client");
+    await assert.rejects(
+        mutateWork(db, f.user, { action: "bill", project_id: f.project, entry_ids: [id], issue_date: "2026-11-08", due_date: "2026-11-22" }),
+        (error: unknown) => error instanceof WorkspaceError && error.status === 400 && /existiert nicht mehr.*Kunden zuordnen/.test(error.message),
+    );
+    const data = await readWork(f.store);
     assert.equal(data.invoices.length, 0); assert.equal(data.entries[0].invoice_id, "");
 });
 test("invoice write failure rolls back counter, entries, header and items", async () => {
