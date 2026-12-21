@@ -81,7 +81,9 @@ shown once at creation.
 
 Read tools (scope `read`): `whoami`, `list_invoices` (search with `query`,
 paged with `offset`/`next_offset`), `get_invoice`,
-`list_clients`, `list_products`, `list_offers`, `list_expenses`,
+`list_clients`, `list_products` (`search`), `list_offers` (`query`, `status`,
+`from`/`to`), `get_offer` (one quote with its lines), `list_expenses`
+(`search`), `get_company` (company data and what a PDF still lacks),
 `get_stats`, `get_invoice_pdf` (returns an expiring signed download link —
 15 minutes — plus the PDF file itself for typical sizes, generated on the
 server; never the long-lived customer share link).
@@ -94,11 +96,42 @@ the invoice total in all), `create_correction_invoice` (draft KR- copy of a
 sent or paid invoice), `create_payment_reminder` (next dunning level for
 a sent invoice; not for guests), `get_signup_link` (guests only, read-only),
 `create_invoice` (always a draft; the sequential number is allocated exactly
-as in the web UI), `create_expense`, and `set_invoice_status`
+as in the web UI), `create_expense`, `update_company` (company data printed
+on invoices), and `set_invoice_status`
 (draft→sent/paid/cancelled, sent→paid/cancelled; paid/cancelled are final).
-Status changes always run preview-first: without `confirm` the tool only
-reports what would happen, so the assistant must show invoice number and
-amount and get explicit agreement before applying.
+
+### What an assistant gets back
+
+The tools are built so that an assistant asks the user instead of failing or
+guessing (`src/lib/mcp/guard.ts`, covered by `tests/mcp-never-raw-error.test.ts`):
+
+- **Missing information is not an error.** No tool advertises a required
+  argument. A call without a needed value returns
+  `{"status":"needs_input","saved":false,"missing":[{"field","ask","options"}]}`
+  with one German question per value. Nothing is saved.
+- **Wrong values** (text where a number belongs, an unknown status) return
+  `status: "invalid_input"` as an error that names the argument and the fix.
+- **Unexpected failures** are logged on the server and answered with one
+  fixed sentence. Schema dumps, database messages and stacks never reach
+  the chat.
+- **`create_invoice` and `create_offer` fill the gaps a person would fill:**
+  the client by name (exactly one match, otherwise a question with the
+  candidates), quantity 1, the VAT rate of the account (0 for
+  Kleinunternehmer, else the product's rate or 19), net prices unless
+  `price_mode` is `gross`, and for invoices the due date from the account's
+  payment term. The result lists these as `assumptions`, plus `warnings`
+  and `next_steps` (for example company data a PDF still needs).
+- **Safe repeats:** the same create request within ten minutes returns the
+  first draft (`repeated: true`) while that draft is unchanged, so a retry
+  after a timeout does not use up a second invoice number.
+  `allow_duplicate: true` creates a second one on purpose.
+- **Two-step changes** (`set_invoice_status`, `update_company`): the first
+  call changes nothing and returns a preview with a `confirmation_code`
+  (HMAC over user, target and change, valid 15 minutes). Only a second call
+  with `confirm=true` and that code applies the change, so a model cannot
+  skip the preview. Instances without a signing secret
+  (`MCP_FILE_SIGNING_SECRET` or `APPWRITE_API_KEY`) fall back to
+  `confirm=true` alone.
 
 ## Security notes
 

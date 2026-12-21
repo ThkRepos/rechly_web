@@ -12,7 +12,9 @@ process.env.RECHLY_DATA_DIR = mkdtempSync(join(tmpdir(), "rechly-mcp-feedback-")
 let db: Databases;
 type Result = { isError?: boolean; content: Array<{ text?: string }> };
 
-async function callTool(name: string, args: Record<string, unknown>, userId = "user-a", isGuest = false): Promise<Result> {
+type RestArgs = Parameters<typeof rawCall> extends [string, Record<string, unknown>, ...infer R] ? R : never;
+
+async function rawCall(name: string, args: Record<string, unknown>, userId = "user-a", isGuest = false): Promise<Result> {
     const { createMcpServer } = await import("../src/lib/mcp/server");
     const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
     const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
@@ -33,6 +35,18 @@ async function callTool(name: string, args: Record<string, unknown>, userId = "u
         await client.close();
         await server.close();
     }
+}
+
+/**
+ * Status changes take two calls (preview, then confirm with the code of the
+ * preview). Tests that just need the status changed go through both here.
+ */
+async function callTool(name: string, args: Record<string, unknown>, ...rest: RestArgs): Promise<Result> {
+    if (name !== "set_invoice_status" || args.confirm !== true || args.confirmation_code) return rawCall(name, args, ...rest);
+    const preview = await rawCall(name, { ...args, confirm: undefined }, ...rest);
+    if (preview.isError) return preview;
+    const code = JSON.parse(preview.content[0]?.text ?? "{}").confirmation_code;
+    return rawCall(name, code ? { ...args, confirmation_code: code } : args, ...rest);
 }
 
 const ok = (result: Result) => {
@@ -70,6 +84,7 @@ describe("MCP agent feedback: search, not found, partial credit, dates", () => {
             const created = ok(await callTool("create_invoice", {
                 client_id: i === 0 ? "c-baecker" : "c-design",
                 items: [line("Beratung", 2, 100), line("Fahrtkosten", 1, 50)],
+                allow_duplicate: true,
             }));
             numbers.push(created.invoiceNumber ?? created.invoice_number);
         }

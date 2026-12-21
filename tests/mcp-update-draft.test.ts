@@ -42,6 +42,7 @@ async function createDraft(userId = USER) {
     const result = await callTool("create_invoice", {
         client_id: `${userId}-client`,
         items: [{ description: "Beratung", quantity: 1, price: 100, tax_rate_percent: 19 }],
+        allow_duplicate: true,
     }, userId);
     assert.ok(!result.isError, JSON.stringify(result.content));
     return json(result) as { id: string; invoiceNumber: string };

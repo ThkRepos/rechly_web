@@ -189,6 +189,8 @@ export const INVOICE_CARD_HTML = `<!DOCTYPE html>
   function handleToolResult(result) {
     var data = parseResult(result);
     if (!data) { showMessage(""); return; }
+    // A question for the user: nothing was saved, so there is no invoice to show.
+    if (data.status === "needs_input") { showMessage("Es fehlen noch Angaben. Es wurde nichts gespeichert."); return; }
     if (Array.isArray(data.items) && data.invoice_number) { render(data); return; }
     var id = data.invoiceId || data.id;
     if (typeof id === "string" && id) loadInvoice(id); else showMessage("");

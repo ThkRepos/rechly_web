@@ -5,7 +5,7 @@ import { writeClientWithMetadata } from "@/lib/server/clientMetadata";
 import { eInvoiceWrite } from "@/lib/eRechnung/identifiers";
 import { createInvoiceRecord, InvoiceWriteError, updateDraftInvoiceRecord } from "@/lib/server/invoiceWrite";
 import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
-import { findInvoiceDoc, invoiceNotFoundMessage } from "./queries";
+import { clientNotFoundMessage, findInvoiceDoc, invoiceNotFoundMessage } from "./queries";
 import { writeInvoiceStatus } from "@/lib/server/invoiceStatusWrite";
 import { roundCurrency } from "@/lib/currencyUtils";
 import { berlinIsoDate } from "@/lib/localDate";
@@ -111,7 +111,7 @@ export async function updateClientRecord(db: Databases, userId: string, input: U
     } catch {
         doc = null;
     }
-    if (!doc || doc.userId !== userId) throw new McpWriteError("Kunde nicht gefunden (client not found). Use the id from list_clients.");
+    if (!doc || doc.userId !== userId) throw new McpWriteError(await clientNotFoundMessage(db, userId, input.client_id));
 
     const changes: Record<string, unknown> = {};
     if (input.name !== undefined) changes.name = required(input.name, "name", 128);
@@ -130,8 +130,10 @@ export async function updateClientRecord(db: Databases, userId: string, input: U
     }
     if (Object.keys(changes).length === 0) throw new McpWriteError("Nothing to change: give at least one field.");
 
+    // Old and new value per field, so the assistant can show the user exactly what was overwritten.
+    const changed = Object.keys(changes).map((field) => ({ field, from: doc[field] ?? null, to: changes[field] ?? null }));
     const updated = await db.updateDocument(DATABASE_ID, COLLECTIONS.CLIENTS, doc.$id, changes);
-    return { id: updated.$id, name: String(updated.name ?? ""), changed: Object.keys(changes) };
+    return { id: updated.$id, name: String(updated.name ?? ""), changed };
 }
 
 export interface CreateProductInput {
@@ -196,6 +198,8 @@ export interface CreateInvoiceInput {
     due_date?: string;
     notes?: string;
     payment_terms?: string;
+    /** "gross" when the item prices include VAT; default net. */
+    price_mode?: "net" | "gross";
 }
 
 /**
@@ -203,7 +207,12 @@ export interface CreateInvoiceInput {
  * (number allocated sequentially, identifier snapshot taken). The user
  * reviews and finalizes it in Rechly or via set_invoice_status.
  */
-export async function createInvoiceDraft(db: Databases, userId: string, input: CreateInvoiceInput) {
+export async function createInvoiceDraft(
+    db: Databases,
+    userId: string,
+    input: CreateInvoiceInput,
+    options: { idempotencyKey?: string | null } = {},
+) {
     required(input.client_id, "client_id", 64);
     if (!Array.isArray(input.items) || input.items.length === 0) {
         throw new McpWriteError("items must contain at least one line item.");
@@ -217,7 +226,8 @@ export async function createInvoiceDraft(db: Databases, userId: string, input: C
         ...(input.due_date ? { due_date: input.due_date } : {}),
         ...(input.notes ? { notes: input.notes } : {}),
         ...(input.payment_terms ? { payment_terms: input.payment_terms } : {}),
-    });
+        ...(input.price_mode === "gross" ? { price_mode: "gross" } : {}),
+    }, options);
     return { ...created, status: "draft" as const };
 }
 

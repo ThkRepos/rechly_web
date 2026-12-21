@@ -12,7 +12,9 @@ process.env.RECHLY_DATA_DIR = mkdtempSync(join(tmpdir(), "rechly-mcp-business-")
 let db: Databases;
 type Result = { isError?: boolean; content: Array<{ text?: string }> };
 
-async function callTool(name: string, args: Record<string, unknown>, userId = "user-a", isGuest = false): Promise<Result> {
+type RestArgs = Parameters<typeof rawCall> extends [string, Record<string, unknown>, ...infer R] ? R : never;
+
+async function rawCall(name: string, args: Record<string, unknown>, userId = "user-a", isGuest = false): Promise<Result> {
     const { createMcpServer } = await import("../src/lib/mcp/server");
     const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
     const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
@@ -33,6 +35,18 @@ async function callTool(name: string, args: Record<string, unknown>, userId = "u
         await client.close();
         await server.close();
     }
+}
+
+/**
+ * Status changes take two calls (preview, then confirm with the code of the
+ * preview). Tests that just need the status changed go through both here.
+ */
+async function callTool(name: string, args: Record<string, unknown>, ...rest: RestArgs): Promise<Result> {
+    if (name !== "set_invoice_status" || args.confirm !== true || args.confirmation_code) return rawCall(name, args, ...rest);
+    const preview = await rawCall(name, { ...args, confirm: undefined }, ...rest);
+    if (preview.isError) return preview;
+    const code = JSON.parse(preview.content[0]?.text ?? "{}").confirmation_code;
+    return rawCall(name, code ? { ...args, confirmation_code: code } : args, ...rest);
 }
 
 const ok = (result: Result) => {
@@ -73,8 +87,12 @@ describe("MCP business tools", () => {
     });
 
     it("refuses a quote for another user's client and another user's offer", async () => {
-        const foreign = await callTool("create_offer", { client_id: "user-b-client", items: [item] });
-        assert.equal(foreign.isError, true);
+        // Someone else's client is treated as unknown: a question, and nothing is saved.
+        const foreign = ok(await callTool("create_offer", { client_id: "user-b-client", items: [item] }));
+        assert.equal(foreign.status, "needs_input");
+        assert.equal(foreign.id, undefined);
+        const offered = (foreign.missing[0].options ?? []).map((option: { client_id: string }) => option.client_id);
+        assert.ok(!offered.includes("user-b-client"));
         const offerB = ok(await callTool("create_offer", { client_id: "user-b-client", items: [item] }, "user-b"));
         const steal = await callTool("convert_offer_to_invoice", { offer_id: offerB.id });
         assert.equal(steal.isError, true);
@@ -130,7 +148,8 @@ describe("MCP business tools", () => {
 
     it("updates only the given client fields and refuses foreign clients", async () => {
         const updated = ok(await callTool("update_client", { client_id: "user-a-client", email: "buchhaltung@example.invalid", city: "Bremen" }));
-        assert.deepEqual(updated.changed.sort(), ["city", "email"]);
+        assert.deepEqual(updated.changed.map((change: { field: string }) => change.field).sort(), ["city", "email"]);
+        assert.deepEqual(updated.changed.find((change: { field: string }) => change.field === "city"), { field: "city", from: "Hamburg", to: "Bremen" });
         const clients = ok(await callTool("list_clients", { search: "Kunde" }));
         assert.equal(clients[0].city, "Bremen");
         assert.equal(clients[0].postal_code, "20095");

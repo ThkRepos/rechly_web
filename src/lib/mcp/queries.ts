@@ -1,5 +1,5 @@
 import { Query, type Databases, type Models } from "node-appwrite";
-import { roundCurrency } from "@/lib/currencyUtils";
+import { grossUnitPrice, roundCurrency } from "@/lib/currencyUtils";
 import { berlinIsoDate } from "@/lib/localDate";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 
@@ -12,6 +12,7 @@ const COLLECTIONS = {
     INVOICES: "invoices",
     INVOICE_ITEMS: "invoice_items",
     OFFERS: "offers",
+    OFFER_ITEMS: "offer_items",
     EXPENSES: "expenses",
 } as const;
 
@@ -247,6 +248,7 @@ export async function getInvoice(db: McpQueryDatabase, userId: string, invoiceRe
         ]),
         clientNames(db, userId),
     ]);
+    const gross = doc.priceMode === "gross";
     return {
         id: doc.$id,
         invoice_number: doc.invoiceNumber,
@@ -259,6 +261,9 @@ export async function getInvoice(db: McpQueryDatabase, userId: string, invoiceRe
         total_vat: doc.totalVat ?? 0,
         total_gross: doc.totalGross ?? 0,
         notes: doc.notes ?? null,
+        // Only on documents written with gross prices. `price` stays the net
+        // unit price everywhere; `price_gross` is what the user entered.
+        ...(gross ? { price_mode: "gross" as const } : {}),
         // Line numbers are what update_invoice_draft refers to. Same order
         // as the PDF: the database's list order (creation order).
         items: (itemsRes.documents as Doc[]).map((item, index) => ({
@@ -267,6 +272,7 @@ export async function getInvoice(db: McpQueryDatabase, userId: string, invoiceRe
             quantity: item.quantity,
             unit: item.unitOfMeasure,
             price: item.price,
+            ...(gross ? { price_gross: grossUnitPrice(Number(item.price) || 0, Number(item.taxRatePercent) || 0) } : {}),
             tax_rate_percent: item.taxRatePercent,
             discount_percent: item.discountPercent ?? 0,
             total: item.total,
@@ -298,51 +304,137 @@ export async function listClients(
         }));
 }
 
-export async function listProducts(db: McpQueryDatabase, userId: string, opts: { limit?: number } = {}) {
+export async function listProducts(db: McpQueryDatabase, userId: string, opts: { limit?: number; search?: string } = {}) {
+    const search = opts.search?.trim().toLowerCase();
     const res = await db.listDocuments(DATABASE_ID, COLLECTIONS.PRODUCTS, [
         Query.equal("userId", userId),
         Query.orderAsc("name"),
-        Query.limit(clampLimit(opts.limit, 50)),
+        Query.limit(search ? 1000 : clampLimit(opts.limit, 50)),
     ]);
-    return (res.documents as Doc[]).map((doc) => ({
-        id: doc.$id,
-        name: doc.name,
-        description: doc.description ?? null,
-        unit: doc.unitOfMeasure ?? null,
-        price: doc.price ?? 0,
-        tax_rate_percent: doc.taxRatePercent ?? 0,
-    }));
+    return (res.documents as Doc[])
+        .filter((doc) => !search || `${String(doc.name ?? "")} ${String(doc.description ?? "")}`.toLowerCase().includes(search))
+        .slice(0, clampLimit(opts.limit, 50))
+        .map((doc) => ({
+            id: doc.$id,
+            name: doc.name,
+            description: doc.description ?? null,
+            unit: doc.unitOfMeasure ?? null,
+            price: doc.price ?? 0,
+            tax_rate_percent: doc.taxRatePercent ?? 0,
+        }));
 }
 
-export async function listOffers(db: McpQueryDatabase, userId: string, opts: { limit?: number } & PeriodOptions = {}) {
+export async function listOffers(
+    db: McpQueryDatabase,
+    userId: string,
+    opts: { limit?: number; query?: string; status?: string } & PeriodOptions = {},
+) {
+    const query = opts.query?.trim();
+    const filtered = Boolean(query || opts.status);
     const [res, names] = await Promise.all([
         db.listDocuments(DATABASE_ID, COLLECTIONS.OFFERS, [
             Query.equal("userId", userId),
             ...periodQueries("issueDate", opts),
             Query.orderDesc("$createdAt"),
-            Query.limit(clampLimit(opts.limit, 20, opts.maxLimit)),
+            Query.limit(filtered ? 1000 : clampLimit(opts.limit, 20, opts.maxLimit)),
         ]),
         clientNames(db, userId),
     ]);
-    return (res.documents as Doc[]).map((doc) => ({
-        id: doc.$id,
-        offer_number: doc.offerNumber,
-        status: doc.status ?? null,
-        client: names.get(String(doc.clientId)) ?? null,
-        issue_date: isoDay(doc.issueDate),
-        valid_until: isoDay(doc.validUntil),
-        total_gross: doc.totalGross ?? 0,
-    }));
+    return (res.documents as Doc[])
+        .filter((doc) => !opts.status || String(doc.status ?? "draft") === opts.status)
+        .filter((doc) => !query || matchesInvoiceQuery(String(doc.offerNumber ?? ""), names.get(String(doc.clientId)) ?? "", query))
+        .slice(0, clampLimit(opts.limit, 20, opts.maxLimit))
+        .map((doc) => ({
+            id: doc.$id,
+            offer_number: doc.offerNumber,
+            status: doc.status ?? null,
+            client: names.get(String(doc.clientId)) ?? null,
+            issue_date: isoDay(doc.issueDate),
+            valid_until: isoDay(doc.validUntil),
+            total_gross: doc.totalGross ?? 0,
+        }));
 }
 
-export async function listExpenses(db: McpQueryDatabase, userId: string, opts: { limit?: number } & PeriodOptions = {}) {
+/** One quote with its line items, by id or offer number. */
+export async function getOffer(db: McpQueryDatabase, userId: string, offerRef: string) {
+    const doc = await findOfferDoc(db, userId, offerRef);
+    if (!doc) return null;
+    const [itemsRes, names] = await Promise.all([
+        db.listDocuments(DATABASE_ID, COLLECTIONS.OFFER_ITEMS, [Query.equal("offerId", doc.$id), Query.limit(500)]),
+        clientNames(db, userId),
+    ]);
+    return {
+        id: doc.$id,
+        offer_number: doc.offerNumber,
+        status: doc.status || "draft",
+        client: names.get(String(doc.clientId)) ?? null,
+        client_id: doc.clientId,
+        issue_date: isoDay(doc.issueDate),
+        valid_until: isoDay(doc.validUntil),
+        subtotal: doc.subtotal ?? 0,
+        total_vat: doc.totalVat ?? 0,
+        total_gross: doc.totalGross ?? 0,
+        notes: doc.notes ?? null,
+        payment_terms: doc.paymentTerms ?? null,
+        converted_invoice_id: doc.convertedInvoiceId ?? null,
+        items: (itemsRes.documents as Doc[]).map((item, index) => ({
+            line: index + 1,
+            description: item.description,
+            quantity: item.quantity,
+            unit: item.unitOfMeasure,
+            price: item.price,
+            tax_rate_percent: item.taxRatePercent,
+            discount_percent: item.discountPercent ?? 0,
+            total: item.total,
+        })),
+    };
+}
+
+/** Says which quotes exist when a number is not found, like invoiceNotFoundMessage. */
+export async function offerNotFoundMessage(db: McpQueryDatabase, userId: string, ref: string): Promise<string> {
+    const res = await db.listDocuments(DATABASE_ID, COLLECTIONS.OFFERS, [
+        Query.equal("userId", userId),
+        Query.orderDesc("$createdAt"),
+        Query.limit(5),
+    ]);
+    const numbers = (res.documents as Doc[]).map((doc) => String(doc.offerNumber ?? "")).filter(Boolean);
+    const base = `Angebot nicht gefunden (offer not found): „${ref.trim().slice(0, 64)}“.`;
+    if (numbers.length === 0) return `${base} Es gibt noch keine Angebote in diesem Konto.`;
+    return `${base} Neueste Angebote: ${numbers.join(", ")}. Mit list_offers und query lässt sich nach Nummer oder Kunde suchen.`;
+}
+
+/** Names the user's clients that come closest when a client id is not found. */
+export async function clientNotFoundMessage(db: McpQueryDatabase, userId: string, ref: string): Promise<string> {
+    const res = await db.listDocuments(DATABASE_ID, COLLECTIONS.CLIENTS, [
+        Query.equal("userId", userId),
+        Query.orderAsc("name"),
+        Query.limit(1000),
+    ]);
+    const clients = res.documents as Doc[];
+    const base = "Kunde nicht gefunden (client not found).";
+    if (clients.length === 0) return `${base} Es ist noch kein Kunde angelegt; create_client legt einen an.`;
+    const wanted = ref.trim().toLowerCase();
+    const close = clients.filter((doc) => String(doc.name ?? "").toLowerCase().includes(wanted));
+    const shown = (close.length > 0 ? close : clients).slice(0, 5).map((doc) => `${String(doc.name ?? "")} (client_id ${doc.$id})`);
+    return `${base} ${close.length > 0 ? "Passende Kunden" : "Vorhandene Kunden"}: ${shown.join("; ")}. Mit list_clients und search lässt sich nach dem Namen suchen.`;
+}
+
+export async function listExpenses(
+    db: McpQueryDatabase,
+    userId: string,
+    opts: { limit?: number; search?: string } & PeriodOptions = {},
+) {
+    const search = opts.search?.trim().toLowerCase();
     const res = await db.listDocuments(DATABASE_ID, COLLECTIONS.EXPENSES, [
         Query.equal("userId", userId),
         ...periodQueries("date", opts),
         Query.orderDesc("$createdAt"),
-        Query.limit(clampLimit(opts.limit, 20, opts.maxLimit)),
+        Query.limit(search ? 1000 : clampLimit(opts.limit, 20, opts.maxLimit)),
     ]);
-    return (res.documents as Doc[]).map((doc) => ({
+    return (res.documents as Doc[])
+        .filter((doc) => !search || `${String(doc.vendorName ?? "")} ${String(doc.description ?? "")} ${String(doc.category ?? "")}`.toLowerCase().includes(search))
+        .slice(0, clampLimit(opts.limit, 20, opts.maxLimit))
+        .map((doc) => ({
         id: doc.$id,
         date: isoDay(doc.date),
         vendor: doc.vendorName ?? null,

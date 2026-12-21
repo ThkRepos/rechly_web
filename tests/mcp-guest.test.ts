@@ -12,7 +12,9 @@ process.env.RECHLY_DATA_DIR = mkdtempSync(join(tmpdir(), "rechly-mcp-guest-"));
 let db: Databases;
 type Result = { isError?: boolean; content: Array<{ text?: string }> };
 
-async function callTool(name: string, args: Record<string, unknown>, userId: string, guest: unknown): Promise<Result> {
+type RestArgs = Parameters<typeof rawCall> extends [string, Record<string, unknown>, ...infer R] ? R : never;
+
+async function rawCall(name: string, args: Record<string, unknown>, userId: string, guest: unknown): Promise<Result> {
     const { createMcpServer } = await import("../src/lib/mcp/server");
     const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
     const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
@@ -35,6 +37,18 @@ async function callTool(name: string, args: Record<string, unknown>, userId: str
     }
 }
 
+/**
+ * Status changes take two calls (preview, then confirm with the code of the
+ * preview). Tests that just need the status changed go through both here.
+ */
+async function callTool(name: string, args: Record<string, unknown>, ...rest: RestArgs): Promise<Result> {
+    if (name !== "set_invoice_status" || args.confirm !== true || args.confirmation_code) return rawCall(name, args, ...rest);
+    const preview = await rawCall(name, { ...args, confirm: undefined }, ...rest);
+    if (preview.isError) return preview;
+    const code = JSON.parse(preview.content[0]?.text ?? "{}").confirmation_code;
+    return rawCall(name, code ? { ...args, confirmation_code: code } : args, ...rest);
+}
+
 const json = (result: Result) => JSON.parse(result.content[0]?.text ?? "null");
 
 async function seedUser(userId: string) {
@@ -50,6 +64,8 @@ async function seedUser(userId: string) {
 const invoiceArgs = (userId: string) => ({
     client_id: `${userId}-client`,
     items: [{ description: "Beratung", quantity: 1, price: 100, tax_rate_percent: 19 }],
+    // The same invoice several times in a row is what these tests want.
+    allow_duplicate: true,
 });
 
 describe("MCP guest trial", () => {
