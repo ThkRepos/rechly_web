@@ -9,6 +9,7 @@ import {
     STORAGE,
 } from "@/lib/appwrite-server";
 import { InputFile } from "node-appwrite/file";
+import { receiptDownload } from "@/lib/server/expenseReceipt";
 
 export async function POST(
     request: NextRequest,
@@ -104,6 +105,12 @@ export async function POST(
     }
 }
 
+/**
+ * GET /api/expenses/[id]/receipt — the stored receipt itself, for the owner of the expense.
+ *
+ * The route answers with the file itself, after the owner check, so a client needs nothing but
+ * its sign-in with this API to show a receipt.
+ */
 export async function GET(
     _request: NextRequest,
     { params }: { params: Promise<{ id: string }> },
@@ -130,19 +137,7 @@ export async function GET(
             COLLECTIONS.EXPENSES,
             id,
         );
-        if (doc.userId !== user.$id) {
-            return NextResponse.json({ error: "Not found" }, { status: 404 });
-        }
-
-        if (!doc.receiptFileId) {
-            return NextResponse.json({ error: "No receipt" }, { status: 404 });
-        }
-
-        const fileView = storage.getFileView(
-            STORAGE.RECEIPTS,
-            doc.receiptFileId,
-        );
-        return NextResponse.json({ url: fileView.toString() });
+        return await receiptDownload({ storage }, user.$id, doc as unknown as Record<string, unknown>);
     } catch {
         return NextResponse.json({ error: "Not found" }, { status: 404 });
     }

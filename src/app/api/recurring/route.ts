@@ -1,18 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 import { INVALID_VAT_RATE_MESSAGE, isValidVatRate } from "@/lib/vatDefaults";
-import { Query, ID, Permission, Role } from "node-appwrite";
+import { Query } from "node-appwrite";
 import {
     createSessionClient,
     createAdminClient,
     DATABASE_ID,
     COLLECTIONS,
 } from "@/lib/appwrite-server";
-import {
-    calculateInvoiceTotals,
-    calculateLineItemTotals,
-} from "@/lib/currencyUtils";
-import { invoiceItemUnit } from "@/lib/units";
+import { IdempotencyKeyError, readIdempotencyKey } from "@/lib/server/idempotency";
+import { createRecurringRecord } from "@/lib/server/recurringWrite";
 
 export async function GET() {
     try {
@@ -143,81 +140,12 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Invalid client" }, { status: 400 });
         }
 
-        const templateId = ID.unique();
-        const totals = calculateInvoiceTotals(
-            body.items.map(
-                (item: {
-                    quantity: number;
-                    price: number;
-                    tax_rate_percent: number;
-                    discount_percent?: number;
-                }) => ({
-                    quantity: item.quantity,
-                    price: item.price,
-                    tax_rate_percent: item.tax_rate_percent,
-                    discount_percent: item.discount_percent || 0,
-                }),
-            ),
-        );
-
-        const permissions = [
-            Permission.read(Role.user(user.$id)),
-            Permission.update(Role.user(user.$id)),
-            Permission.delete(Role.user(user.$id)),
-        ];
-
-        await databases.createDocument(
-            DATABASE_ID,
-            COLLECTIONS.RECURRING_INVOICES,
-            templateId,
-            {
-                userId: user.$id,
-                templateName: body.template_name,
-                clientId: body.client_id,
-                interval: body.interval || "monthly",
-                nextDueDate: body.next_due_date,
-                endDate: body.end_date || null,
-                isActive: true,
-                lastCreatedInvoiceId: null,
-                notes: body.notes || null,
-                paymentTerms: body.payment_terms || null,
-                subtotal: totals.netAfterDiscount,
-                totalVat: totals.totalVAT,
-                totalGross: totals.totalGross,
-            },
-            permissions,
-        );
-
-        for (const item of body.items) {
-            const itemCalc = calculateLineItemTotals(
-                item.quantity,
-                item.price,
-                item.tax_rate_percent,
-                item.discount_percent || 0,
-            );
-            await databases.createDocument(
-                DATABASE_ID,
-                COLLECTIONS.RECURRING_INVOICE_ITEMS,
-                ID.unique(),
-                {
-                    recurringInvoiceId: templateId,
-                    productId: item.product_id || null,
-                    description: item.description,
-                    quantity: item.quantity,
-                    unitOfMeasure: invoiceItemUnit(item.unit_of_measure),
-                    price: item.price,
-                    taxRatePercent: item.tax_rate_percent,
-                    discountPercent: item.discount_percent || 0,
-                    subtotal: itemCalc.subtotal,
-                    taxAmount: itemCalc.taxAmount,
-                    total: itemCalc.total,
-                },
-                permissions,
-            );
-        }
-
-        return NextResponse.json({ id: templateId });
+        // With an Idempotency-Key a repeated request returns the recurring invoice of the first attempt.
+        const idempotencyKey = readIdempotencyKey(request);
+        const { id } = await createRecurringRecord(databases, user.$id, body, { idempotencyKey });
+        return NextResponse.json({ id });
     } catch (error) {
+        if (error instanceof IdempotencyKeyError) return NextResponse.json({ error: error.message }, { status: 400 });
         console.error("Error creating recurring invoice:", error);
         return NextResponse.json(
             { error: "Failed to create recurring invoice" },
