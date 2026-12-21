@@ -133,6 +133,34 @@ guessing (`src/lib/mcp/guard.ts`, covered by `tests/mcp-never-raw-error.test.ts`
   (`MCP_FILE_SIGNING_SECRET` or `APPWRITE_API_KEY`) fall back to
   `confirm=true` alone.
 
+## Tools without sign-in (optional)
+
+Off by default. With `MCP_PUBLIC_TOOLS=1` an assistant can connect, list the
+tools and call three tools before the user has connected an account:
+`preview_invoice` (lines, VAT and totals from the items in the chat, shown in
+the invoice card as "Vorschau"), `calculate_vat` and `invoice_checklist`.
+They only calculate and explain. Everything else still needs sign-in.
+
+- The gate is in `src/lib/mcp/publicAccess.ts` and runs in the route before
+  the protocol handler. A request without a valid token is served only when
+  every message in it is on a short open list (handshake, tool and card
+  lists, calls to the three public tools). Anything else, unknown methods
+  included, is refused with HTTP 401 and a `WWW-Authenticate` challenge.
+  That status is what makes Claude show its Connect card and repeat the
+  call; the same challenge is in the body as `_meta["mcp/www_authenticate"]`
+  for ChatGPT.
+- Requests without a token never reach Appwrite: the server for them is
+  built without a database, writes no audit entry and sends nothing out.
+- Limits without sign-in: 32 KB per request, 8 messages per request, 50
+  lines per preview, and per minute 600 requests and 240 tool calls per IP
+  plus 3000 tool calls from all addresses together
+  (`src/lib/mcp/rateLimits.ts`).
+- With the switch on, every tool carries `_meta.securitySchemes`
+  (`noauth` + `oauth2` for the public tools, `oauth2` with its scopes for
+  the rest), which ChatGPT reads to know when to ask for sign-in.
+- Rollback: remove the variable and restart. Every request needs a token
+  again and the three tools are no longer listed.
+
 ## Security notes
 
 - Authorization codes are single-use, PKCE-bound (S256), and expire after

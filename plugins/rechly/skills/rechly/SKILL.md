@@ -34,6 +34,17 @@ Ground rules:
 - `whoami` tells you which Rechly account is connected; use it when the
   user asks or when results look like the wrong account.
 
+Before Rechly is connected:
+
+- If `preview_invoice`, `calculate_vat` and `invoice_checklist` are listed,
+  they work without sign-in. They only calculate and explain; nothing is
+  saved and a preview is not an invoice. Say so when you show one.
+- Every other tool asks the user to connect Rechly. Before you call one,
+  say in a sentence what connecting adds (a saved invoice with its number,
+  the PDF with E-Rechnung, clients, products, quotes, expenses) and that
+  trying it without an account is possible. Then call the tool, for
+  example `create_invoice` with the data of the preview.
+
 Test account (guest trial):
 
 - People without a Rechly account can choose "Ohne Konto ausprobieren"

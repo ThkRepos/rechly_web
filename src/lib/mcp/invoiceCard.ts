@@ -84,6 +84,7 @@ export const INVOICE_CARD_HTML = `<!DOCTYPE html>
   var nextId = 1;
   var pending = {};
   var current = null;
+  var guestChecked = false;
   var STATUS = { draft: "Entwurf", sent: "Versendet", paid: "Bezahlt", cancelled: "Storniert" };
   var eur = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
 
@@ -138,12 +139,14 @@ export const INVOICE_CARD_HTML = `<!DOCTYPE html>
 
   function render(inv) {
     current = inv;
+    // A preview was calculated without an account: nothing to open, no PDF yet.
+    var preview = inv.preview === true;
     var number = String(inv.invoice_number || "");
-    text("kind", /^GS-/.test(number) ? "Gutschrift" : /^KR-/.test(number) ? "Rechnungskorrektur" : "Rechnung");
-    text("number", number);
+    text("kind", preview ? "Vorschau" : /^GS-/.test(number) ? "Gutschrift" : /^KR-/.test(number) ? "Rechnungskorrektur" : "Rechnung");
+    text("number", preview ? "Noch keine Rechnung" : number);
     var status = String(inv.status || "draft");
-    text("status", STATUS[status] || status);
-    $("status").className = "pill " + (STATUS[status] ? status : "");
+    text("status", preview ? "Nicht gespeichert" : STATUS[status] || status);
+    $("status").className = "pill " + (!preview && STATUS[status] ? status : "");
     text("client", inv.client || "");
     var dates = [];
     if (inv.issue_date) dates.push("Datum " + date(inv.issue_date));
@@ -173,7 +176,17 @@ export const INVOICE_CARD_HTML = `<!DOCTYPE html>
     text("net", money(inv.subtotal));
     text("vat", money(inv.total_vat));
     text("gross", money(inv.total_gross));
-    $("open").classList.toggle("hidden", typeof inv.url !== "string");
+    $("pdf").classList.toggle("hidden", preview);
+    $("open").classList.toggle("hidden", preview || typeof inv.url !== "string");
+    if (preview) {
+      $("save").classList.add("hidden");
+      text("note", "Vorschau ohne Konto. Zum Speichern und für das PDF Rechly im Chat verbinden.");
+    } else if (!guestChecked) {
+      // Only for saved invoices: asking for the account on a preview would start a sign-in nobody asked for.
+      guestChecked = true;
+      text("note", "");
+      checkGuest();
+    }
     $("loading").classList.add("hidden");
     $("content").classList.remove("hidden");
     resize();
@@ -191,7 +204,7 @@ export const INVOICE_CARD_HTML = `<!DOCTYPE html>
     if (!data) { showMessage(""); return; }
     // A question for the user: nothing was saved, so there is no invoice to show.
     if (data.status === "needs_input") { showMessage("Es fehlen noch Angaben. Es wurde nichts gespeichert."); return; }
-    if (Array.isArray(data.items) && data.invoice_number) { render(data); return; }
+    if (Array.isArray(data.items) && (data.invoice_number || data.preview === true)) { render(data); return; }
     var id = data.invoiceId || data.id;
     if (typeof id === "string" && id) loadInvoice(id); else showMessage("");
   }
@@ -252,7 +265,6 @@ export const INVOICE_CARD_HTML = `<!DOCTYPE html>
     var theme = init && init.hostContext && init.hostContext.theme;
     if (theme) document.documentElement.setAttribute("data-theme", theme);
     notify("ui/notifications/initialized", {});
-    checkGuest();
     resize();
   }).catch(function () { showMessage(""); });
 })();

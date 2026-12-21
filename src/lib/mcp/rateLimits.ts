@@ -20,6 +20,16 @@ export const MCP_RATE_LIMITS = {
     userRequests: 600,
     /** tools/call requests of one Rechly user. */
     userToolCalls: 120,
+    /**
+     * Requests without sign-in (public tools, see publicAccess.ts), per IP.
+     * They only calculate, so the limits guard server time, not data. The
+     * per-IP numbers stay generous for the same reason as `ipAll`.
+     */
+    anonymousRequests: 600,
+    /** tools/call requests without sign-in, per IP. */
+    anonymousToolCalls: 240,
+    /** tools/call requests without sign-in from all IPs together: a brake if someone floods through many addresses. */
+    anonymousToolCallsTotal: 3000,
 } as const;
 
 const WINDOW_MS = 60_000;
@@ -48,6 +58,15 @@ export function checkUserRate(userId: string, toolCalls: number): McpRateResult 
     const requests = check(`mcp:user:${userId}`, MCP_RATE_LIMITS.userRequests);
     if (!requests.ok) return requests;
     return toolCalls > 0 ? check(`mcp:user-tools:${userId}`, MCP_RATE_LIMITS.userToolCalls, toolCalls) : { ok: true };
+}
+
+/** Limits for a request that carries no valid token. */
+export function checkAnonymousRate(ip: string, toolCalls: number): McpRateResult {
+    const requests = check(`mcp:anon:${ip}`, MCP_RATE_LIMITS.anonymousRequests);
+    if (!requests.ok || toolCalls === 0) return requests;
+    const perIp = check(`mcp:anon-tools:${ip}`, MCP_RATE_LIMITS.anonymousToolCalls, toolCalls);
+    if (!perIp.ok) return perIp;
+    return check("mcp:anon-tools:all", MCP_RATE_LIMITS.anonymousToolCallsTotal, toolCalls);
 }
 
 /** Rate-limit answer the assistant can explain to the user. */
