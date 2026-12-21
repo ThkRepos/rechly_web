@@ -12,7 +12,7 @@ export function generateStaticParams() { return HELP_GUIDES.map(guide => ({ slug
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
     const guide = getHelpGuide((await params).slug);
     if (!guide) notFound();
-    return createPageMetadata({ title:`${guide.title} – Rechly Hilfe`, description:guide.description, path:`/hilfe/${guide.slug}`, type:"article", category:"Hilfe & Dokumentation" });
+    return createPageMetadata({ title:`${guide.title} – Rechly Hilfe`, description:guide.description, path:`/hilfe/${guide.slug}`, type:"article", category:"Hilfe & Dokumentation", markdown:true });
 }
 export default async function GuidePage({ params }: { params: Promise<{ slug: string }> }) {
     const guide = getHelpGuide((await params).slug);

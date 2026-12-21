@@ -23,6 +23,7 @@ export const metadata: Metadata = createPageMetadata({
         "Fachlexikon für Rechnungsstellung und Umsatzsteuer (§ 14, § 13b, § 19 UStG), E-Rechnungspflicht, GoBD und Aufbewahrungsfristen – verständlich erklärt.",
     path: "/lexikon",
     category: "Steuer- & Rechnungslexikon",
+    markdown: true,
     keywords: [
         "Rechnungslexikon",
         "Steuerlexikon Selbstständige",

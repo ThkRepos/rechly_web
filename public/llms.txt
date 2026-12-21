@@ -4,6 +4,16 @@
 
 Rechly ist unter AGPL-3.0 veröffentlicht und strikt auf das deutsche Steuer- und Handelsrecht (UStG, EStG, AO, GoBD, BGB, HGB, EN 16931) ausgerichtet.
 
+## Für KI-Assistenten und Agenten
+
+- [Rechly mit KI-Assistenten verbinden](https://rechly.de/hilfe/ki-assistenten-verbinden.md): Anleitung für ChatGPT, Claude, Grok, Gemini und andere MCP-Clients
+- MCP-Server (Streamable HTTP): `https://rechly.de/api/mcp`. Anmeldung per OAuth 2.1 mit PKCE; Clients werden über Client ID Metadata Documents oder dynamische Registrierung erkannt. Die Metadaten stehen unter `https://rechly.de/.well-known/oauth-protected-resource`.
+- Agenten ohne Browser (Kommandozeile, eigene Automatisierung): persönliches Zugriffs-Token im Rechly-Konto unter „KI & MCP“ erstellen und als `Authorization: Bearer …` senden. Ein Token wirkt wie ein Passwort und gehört nie in eine Chatnachricht.
+- Was die Werkzeuge tun: Rechnungen, Angebote, Kunden, Produkte, Ausgaben und Auswertungen lesen und anlegen. Neue Rechnungen sind immer Entwürfe; Statusänderungen brauchen eine ausdrückliche Bestätigung des Nutzers.
+- [Prompt-Bibliothek für Rechly](https://rechly.de/hilfe/mcp-prompt-bibliothek.md): erprobte Formulierungen für typische Aufgaben
+- Markdown-Fassungen: Jede Seite unter `/hilfe` und `/lexikon` gibt es als Markdown, entweder unter ihrer Adresse mit angehängtem `.md` oder mit dem Header `Accept: text/markdown`. Übersichten: [Hilfe](https://rechly.de/hilfe.md), [Lexikon](https://rechly.de/lexikon.md)
+- Öffentliche Seiten dürfen von KI-Assistenten gelesen werden (siehe [robots.txt](https://rechly.de/robots.txt)). Die REST-Schnittstelle unter `/api/` ist für Rechlys eigene Apps gedacht; Assistenten nutzen den MCP-Server.
+
 ## 33 Kostenlose Business-Tools & Generatoren (Ohne Registrierung im Browser)
 
 - [Alle 33 Tools & Rechner](https://rechly.de/tools): Zentrale Übersicht aller kostenlosen Werkzeuge

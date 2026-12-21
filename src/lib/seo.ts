@@ -11,6 +11,8 @@ interface PageMetadataOptions {
     noIndex?: boolean;
     keywords?: string[];
     category?: string;
+    /** The page has a Markdown version at its address plus ".md" (src/lib/markdownPages.ts). */
+    markdown?: boolean;
 }
 
 export function createPageMetadata({
@@ -21,6 +23,7 @@ export function createPageMetadata({
     noIndex = false,
     keywords,
     category,
+    markdown = false,
 }: PageMetadataOptions): Metadata {
     const canonicalPath = path === "/" ? "/" : path.replace(/\/$/, "");
     const canonicalUrl = `${siteUrl}${canonicalPath === "/" ? "" : canonicalPath}`;
@@ -50,6 +53,8 @@ export function createPageMetadata({
                 de: canonicalUrl,
                 "x-default": canonicalUrl,
             },
+            // <link rel="alternate" type="text/markdown">: tells assistants where the plain-text version is.
+            ...(markdown ? { types: { "text/markdown": `${canonicalUrl}.md` } } : {}),
         },
         openGraph: {
             type,

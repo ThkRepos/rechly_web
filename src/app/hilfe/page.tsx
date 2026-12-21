@@ -3,7 +3,7 @@ import { HELP_GUIDES, HELP_REVIEWED } from "@/lib/help/guides";
 import { createPageMetadata } from "@/lib/seo";
 import GuideSearch from "./GuideSearch";
 import s from "./help.module.css";
-export const metadata = createPageMetadata({ title:"Rechly Hilfe: Anleitungen für Web und Desktop", description:"Rechly Schritt für Schritt: erste Rechnung, Angebote, Terminbuchung, Datensicherung und Lösungen für häufige Fehler. Kostenloses Benutzerhandbuch.", path:"/hilfe", category:"Hilfe & Dokumentation" });
+export const metadata = createPageMetadata({ title:"Rechly Hilfe: Anleitungen für Web und Desktop", description:"Rechly Schritt für Schritt: erste Rechnung, Angebote, Terminbuchung, Datensicherung und Lösungen für häufige Fehler. Kostenloses Benutzerhandbuch.", path:"/hilfe", category:"Hilfe & Dokumentation", markdown:true });
 export default function HelpPage() {
     return <>
         <header className={s.hero}>

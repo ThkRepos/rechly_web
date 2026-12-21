@@ -50,6 +50,7 @@ export async function generateMetadata({
         type: "article",
         keywords: entry.keywords,
         category: entry.legalReference,
+        markdown: true,
     });
 }
 

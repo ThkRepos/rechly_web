@@ -102,6 +102,28 @@ const nextConfig: NextConfig = {
         ],
     },
 
+    async rewrites() {
+        return {
+            // Markdown versions of help guides and Lexikon articles for AI
+            // assistants and agents (src/lib/markdownPages.ts): the page
+            // address with ".md", or the page address with Accept: text/markdown.
+            beforeFiles: [
+                { source: "/:section(hilfe|lexikon).md", destination: "/md/:section" },
+                { source: "/:section(hilfe|lexikon)/:slug([a-z0-9-]+).md", destination: "/md/:section/:slug" },
+                {
+                    source: "/:section(hilfe|lexikon)",
+                    has: [{ type: "header", key: "accept", value: "(.*)text/markdown(.*)" }],
+                    destination: "/md/:section",
+                },
+                {
+                    source: "/:section(hilfe|lexikon)/:slug([a-z0-9-]+)",
+                    has: [{ type: "header", key: "accept", value: "(.*)text/markdown(.*)" }],
+                    destination: "/md/:section/:slug",
+                },
+            ],
+        };
+    },
+
     async redirects() {
         return [
             // www -> apex (first; query string is preserved by Next.js redirects).
