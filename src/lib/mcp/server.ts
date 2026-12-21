@@ -1,10 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { EmbeddedResource, ResourceLink, TextContent } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { berlinIsoDate } from "@/lib/localDate";
+import { berlinIsoDate, paymentDaysFromTerms } from "@/lib/localDate";
 import packageJson from "../../../package.json";
 import type { Databases } from "node-appwrite";
 import {
+    convertedInvoice,
     getInvoice,
     getOffer,
     getStats,
@@ -16,10 +17,12 @@ import {
     listProducts,
     findInvoiceDoc,
     findOfferDoc,
+    isoDay,
     offerNotFoundMessage,
 } from "./queries";
-import { asError, asText, guardedRegistrar, isNeedsInput, needsInput, type MissingInput } from "./guard";
-import { accountDefaults, companyGaps, completeItems, requestKey, resolveClient } from "./drafting";
+import { asError, asText, guardedRegistrar, InvalidInputError, isNeedsInput, isoDate, needsInput, NeedsInputError, snakeKeys, type MissingInput } from "./guard";
+import { accountDefaults, companyGaps, completeItems, dateWarnings, requestKey, resolveClient } from "./drafting";
+import { companyPaymentDays, standardPaymentTerms } from "@/lib/documentStyle";
 import { CONFIRMATION_TTL_MINUTES, confirmationCode, verifyConfirmationCode } from "./confirm";
 import { PUBLIC_TOOL_NAMES, registerPublicTools } from "./publicTools";
 import { defaultPaymentTerms } from "@/lib/server/invoiceWrite";
@@ -115,7 +118,7 @@ function addDaysIso(isoDate: string, days: number): string {
     return date.toISOString().slice(0, 10);
 }
 
-const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
+const DATE = isoDate();
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 
@@ -198,9 +201,9 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         annotations: READ_ONLY,
     }, async (extra) => {
         const { isGuest, guestDeletesAt, tokenId: _tokenId, ...identity } = identityFrom(extra);
-        if (!isGuest) return asText({ ...identity, is_guest: false });
+        if (!isGuest) return asText({ ...(snakeKeys(identity) as object), is_guest: false });
         return asText({
-            ...identity,
+            ...(snakeKeys(identity) as object),
             is_guest: true,
             usage: await guestUsage(databases, identity.userId),
             deletes_at: guestDeletesAt,
@@ -428,9 +431,10 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
             // A preview (applied:false) or a question for the user changed nothing — not an action.
             const isPreview = result && typeof result === "object" && "applied" in result && (result as { applied: unknown }).applied === false;
             if (!isPreview && !isNeedsInput(result)) await audit(identity, tool, true, targetId);
-            return asText(result);
+            return asText(snakeKeys(result));
         } catch (error) {
-            await audit(identity, tool, false);
+            // A question for the user or a wrong argument changed nothing and is no failed action.
+            if (!(error instanceof NeedsInputError) && !(error instanceof InvalidInputError)) await audit(identity, tool, false);
             // The guard turns this into the user-facing message or a fixed sentence.
             throw error;
         }
@@ -441,9 +445,11 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         if (identity.isGuest) await assertGuestQuota(databases, identity.userId, kind);
     };
 
+    const ALLOW_DUPLICATE = z.boolean().optional().describe("true creates a second, identical record on purpose; only after the user said so");
+
     registerTool("create_client", {
         title: "Create client",
-        description: "Creates a client (customer, Kunde). Needs name, address_line1 (street and number), postal_code and city; if the user has not given one of them the result has status needs_input with the question to ask. Returns the new client's id.",
+        description: "Creates a client (customer, Kunde). Needs name, address_line1 (street and number), postal_code and city; if the user has not given one of them the result has status needs_input with the question to ask. Returns the new client's id. The same request repeated within a few minutes returns the first client (repeated: true) instead of a clone. If a client with the same name and postal code exists, nothing is saved and the result asks whether a second one is wanted.",
         inputSchema: {
             name: z.string().min(1).max(128),
             address_line1: z.string().min(1).max(255),
@@ -455,6 +461,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
             email: z.string().max(128).optional(),
             phone: z.string().max(48).optional(),
             vat_id: z.string().max(32).optional(),
+            allow_duplicate: ALLOW_DUPLICATE,
         },
         annotations: WRITE,
     }, async (args, extra) => {
@@ -462,19 +469,20 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         requireWrite(identity);
         return runWrite("create_client", identity, async () => {
             await quota(identity, "clients");
-            return createClientRecord(databases, identity.userId, args);
+            return createClientRecord(databases, identity.userId, args, { allowDuplicate: args.allow_duplicate });
         });
     });
 
     registerTool("create_product", {
         title: "Create product",
-        description: "Saves a product or service (Produkt, Leistung) for reuse on invoices and quotes. Needs name and net price per unit. tax_rate_percent defaults to the account's rate: 0 for Kleinunternehmer (§ 19 UStG), otherwise 19.",
+        description: "Saves a product or service (Produkt, Leistung) for reuse on invoices and quotes. Needs name and net price per unit. tax_rate_percent defaults to the account's rate: 0 for Kleinunternehmer (§ 19 UStG), otherwise 19. The same request repeated within a few minutes returns the first product (repeated: true) instead of a clone.",
         inputSchema: {
             name: z.string().min(1).max(255),
             price: z.number().min(0),
             tax_rate_percent: z.number().min(0).max(100).optional(),
             description: z.string().max(1000).optional(),
             unit_of_measure: z.string().max(32).optional(),
+            allow_duplicate: ALLOW_DUPLICATE,
         },
         annotations: WRITE,
     }, async (args, extra) => {
@@ -484,7 +492,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
             await quota(identity, "products");
             const defaults = await accountDefaults(databases, identity.userId);
             const taxRate = args.tax_rate_percent ?? defaultVatRate(defaults.isSmallBusiness, null, defaults.isFlatRateFarming);
-            const created = await createProductRecord(databases, identity.userId, { ...args, tax_rate_percent: taxRate });
+            const created = await createProductRecord(databases, identity.userId, { ...args, tax_rate_percent: taxRate }, { allowDuplicate: args.allow_duplicate });
             return { ...created, tax_rate_percent: taxRate };
         });
     });
@@ -564,7 +572,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
     registerTool("create_invoice", {
         _meta: INVOICE_CARD_META,
         title: "Create draft invoice",
-        description: "Use this when the user wants to write an invoice (Rechnung schreiben, Rechnungsentwurf). Creates a DRAFT with the next sequential invoice number; nothing is sent. Give the client as client_id or client_name, and items with a description and a price per unit. Left out, quantity is 1, the VAT rate is the account's default (0 for Kleinunternehmer, else the product's rate or 19), prices are net, and the due date follows the account's payment term. If the client is unknown or ambiguous, or an item lacks its description or price, nothing is saved and the result has status needs_input with the questions for the user. The result lists the assumptions that were made. The same request repeated within a few minutes returns the first draft instead of a second one, as long as that draft is unchanged.",
+        description: "Use this when the user wants to write an invoice (Rechnung schreiben, Rechnungsentwurf). Creates a DRAFT with the next sequential invoice number; nothing is sent. Give the client as client_id or client_name, and items with a description and a price per unit. Left out, quantity is 1, the VAT rate is the account's default (0 for Kleinunternehmer, else the product's rate or 19), prices are net, and the due date follows the account's payment term. If the client is unknown or ambiguous, or an item lacks its description or price, nothing is saved and the result has status needs_input with the questions for the user. The result lists the assumptions that were made and warnings, for example for a due date before the invoice date; tell the user both. The same request repeated within a few minutes returns the first draft instead of a second one, as long as that draft is unchanged.",
         inputSchema: { ...DRAFT_INPUT, due_date: DATE.optional().describe("Default: issue date plus the account's payment term") },
         annotations: WRITE,
     }, async (args, extra) => {
@@ -597,7 +605,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
                 url: options.issuer ? `${options.issuer}/dashboard/invoices/${created.id}` : null,
                 ...(created.repeated ? { repeated: true, note: REPEAT_NOTE } : {}),
                 assumptions: [...draft.assumptions, ...(args.due_date ? [] : [`Fällig am ${dueDate} (Zahlungsziel des Kontos, sonst 14 Tage).`])],
-                warnings: draft.warnings,
+                warnings: [...draft.warnings, ...dateWarnings({ issueDate, dueDate, today: berlinIsoDate() })],
                 next_steps: [...draft.nextSteps, "Entwurf zeigen und prüfen lassen; get_invoice_pdf liefert das PDF, update_invoice_draft ändert den Entwurf."],
             };
         });
@@ -606,18 +614,10 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
     registerTool("update_invoice_draft", {
         _meta: INVOICE_CARD_META,
         title: "Edit draft invoice",
-        description: "Changes a DRAFT invoice: add lines (add_items), change lines (update_items, by the 1-based line number from get_invoice), remove lines (remove_lines), or set issue_date, due_date, notes, payment_terms. Prices are net per unit. Sent, paid or cancelled invoices are locked (GoBD) and are refused. Show the user the change first; the response returns the new totals.",
+        description: "Changes a DRAFT invoice: add lines (add_items), change lines (update_items, by the 1-based line number from get_invoice), remove lines (remove_lines), or set issue_date, due_date, notes, payment_terms. New lines work as in create_invoice: left out, quantity is 1 and the VAT rate is the account's default; a missing description or price comes back as needs_input. Prices are net per unit unless price_mode is gross. Sent, paid or cancelled invoices are locked (GoBD) and are refused. Show the user the change first; the response returns the new totals, with assumptions and warnings to pass on.",
         inputSchema: {
             invoice_id: z.string().min(1).max(64).describe("Invoice id from list_invoices, or the invoice number"),
-            add_items: z.array(z.object({
-                description: z.string().min(1).max(1000),
-                quantity: z.number().positive(),
-                price: z.number().min(0),
-                tax_rate_percent: z.number().min(0).max(100),
-                unit_of_measure: z.string().max(32).optional(),
-                discount_percent: z.number().min(0).max(100).optional(),
-                product_id: z.string().max(64).optional(),
-            })).max(100).optional(),
+            add_items: z.array(DRAFT_ITEM).max(100).optional(),
             update_items: z.array(z.object({
                 line: z.number().int().min(1),
                 description: z.string().min(1).max(1000).optional(),
@@ -628,8 +628,9 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
                 discount_percent: z.number().min(0).max(100).optional(),
             })).max(100).optional(),
             remove_lines: z.array(z.number().int().min(1)).max(100).optional(),
-            issue_date: z.string().max(10).optional(),
-            due_date: z.string().max(10).optional(),
+            price_mode: z.enum(["net", "gross"]).optional().describe("net (default): the prices in this call exclude VAT. gross: they include VAT"),
+            issue_date: DATE.optional(),
+            due_date: DATE.optional(),
             notes: z.string().max(2000).optional(),
             payment_terms: z.string().max(500).optional(),
         },
@@ -787,7 +788,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
                 valid_until: validUntil,
                 ...("repeated" in created && created.repeated ? { note: REPEAT_NOTE } : {}),
                 assumptions: [...draft.assumptions, ...(args.valid_until ? [] : [`Gültig bis ${validUntil} (30 Tage).`])],
-                warnings: draft.warnings,
+                warnings: [...draft.warnings, ...dateWarnings({ issueDate, validUntil, today: berlinIsoDate(), document: "Angebot" })],
             };
         });
     });
@@ -805,6 +806,24 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
             const offer = await findOfferDoc(databases, identity.userId, args.offer_id);
             if (!offer) throw new McpWriteError(await offerNotFoundMessage(databases, identity.userId, args.offer_id));
             if (offer.status !== "converted") await quota(identity, "invoices");
+            // Converted before: return that invoice as it is now, with its number and status.
+            const earlier = offer.status === "converted" ? await convertedInvoice(databases, identity.userId, offer) : null;
+            if (earlier?.deleted) {
+                throw new McpWriteError(
+                    `Das Angebot ${String(offer.offerNumber ?? "")} wurde schon einmal in eine Rechnung umgewandelt; dieser Entwurf wurde später gelöscht. Ein Angebot lässt sich nur einmal umwandeln. Die Rechnung kann mit create_invoice neu angelegt werden: get_offer zeigt Kunde und Positionen.`,
+                );
+            }
+            if (earlier?.invoice) {
+                return {
+                    invoiceId: earlier.invoice.$id,
+                    invoiceNumber: earlier.invoice.invoiceNumber ?? null,
+                    alreadyConverted: true,
+                    id: earlier.invoice.$id,
+                    status: earlier.invoice.status || "draft",
+                    offer_number: offer.offerNumber ?? null,
+                    note: "Dieses Angebot wurde bereits umgewandelt; das ist die vorhandene Rechnung, es wurde keine zweite angelegt.",
+                };
+            }
             try {
                 const result = await convertOfferToInvoice(databases, identity.userId, offer.$id);
                 return { ...result, id: result.invoiceId, status: "draft", offer_number: offer.offerNumber ?? null };
@@ -880,11 +899,12 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
 
     registerTool("create_payment_reminder", {
         title: "Payment reminder (Mahnung)",
-        description: "Records the next payment reminder for an open (sent) invoice: level 1 Zahlungserinnerung, 2 = 1. Mahnung, 3 = 2. Mahnung, with an optional fee in EUR. Rechly shows the reminder letter as a PDF with the invoice; nothing is sent from here. Ask the user before adding a fee.",
+        description: "Records the next payment reminder for an open (sent) invoice: level 1 Zahlungserinnerung, 2 = 1. Mahnung, 3 = 2. Mahnung, with an optional fee in EUR. Rechly shows the reminder letter as a PDF with the invoice; nothing is sent from here. Ask the user before adding a fee. For an invoice that is not overdue yet nothing is recorded and the result asks first (needs_input).",
         inputSchema: {
             invoice_id: z.string().min(1).max(64).describe("Invoice id from list_invoices, or the invoice number"),
             fee: z.number().min(0).max(10_000).optional(),
             notes: z.string().max(1000).optional(),
+            allow_before_due: z.boolean().optional().describe("true records a reminder although the invoice is not overdue yet; only after the user said so"),
         },
         annotations: WRITE,
     }, async (args, extra) => {
@@ -895,6 +915,15 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
             const invoice = await findInvoiceDoc(databases, identity.userId, args.invoice_id);
             if (!invoice) throw new McpWriteError(await invoiceNotFoundMessage(databases, identity.userId, args.invoice_id));
             if (invoice.status !== "sent") throw new McpWriteError("Mahnungen gibt es nur für versendete, offene Rechnungen (status sent).");
+            // A reminder for an invoice that is not overdue is usually a slip, and it cannot be taken back here.
+            const dueDate = isoDay(invoice.dueDate);
+            const today = berlinIsoDate();
+            if (dueDate && dueDate >= today && args.allow_before_due !== true) {
+                return needsInput("create_payment_reminder", [{
+                    field: "allow_before_due",
+                    ask: `Die Rechnung ${String(invoice.invoiceNumber ?? "")} ist erst am ${dueDate} fällig (heute ist ${today}). Soll trotzdem schon eine Zahlungserinnerung angelegt werden?`,
+                }], { hint: "Only after the user's yes call again with allow_before_due=true." });
+            }
             try {
                 const notice = await createDunningNotice(databases, identity.userId, invoice.$id, { fee: args.fee, notes: args.notes });
                 return { ...notice, invoice_number: invoice.invoiceNumber ?? null };
@@ -983,7 +1012,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
             if (args.payment_days !== undefined) input.payment_days = args.payment_days;
             if (args.is_small_business !== undefined) input.is_small_business = args.is_small_business;
             if (Object.keys(input).length === 0) {
-                throw new McpWriteError("Nothing to change: give at least one field. get_company shows the current company data.");
+                throw new NeedsInputError([{ field: "fields", ask: "Welche Firmendaten sollen geändert werden? get_company zeigt die aktuellen Angaben." }]);
             }
             const missing = COMPANY_REQUIRED
                 .filter(([field, stored]) => !String(input[field] ?? "").trim() && !String(company?.[stored] ?? "").trim())
@@ -996,9 +1025,23 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
             // Same checks as the settings page, before anything is shown or saved.
             companyWrite(input, identity.userId, company ?? undefined);
             const current = company ? companyRead(company) : {};
-            const changes = Object.entries(input).map(([field, to]) => ({ field, from: current[field] ?? null, to }));
+            // Without a stored number the payment term comes from the payment text, else 14 days.
+            const daysInEffect = companyPaymentDays({
+                payment_days: current.payment_days as number | undefined,
+                payment_terms_default: current.payment_terms_default,
+            });
+            const changes = Object.entries(input).map(([field, to]) => field === "payment_days" && current.payment_days == null
+                ? { field, from: daysInEffect, from_note: "bisher aus dem Zahlungstext abgeleitet bzw. Standard", to }
+                : { field, from: current[field] ?? null, to });
+            // The number sets the due date, the text is printed: they must not disagree.
+            const newDays = input.payment_days !== undefined ? Number(input.payment_days) : daysInEffect;
+            const termsText = String(input.payment_terms_default ?? current.payment_terms_default ?? "");
+            const textDays = paymentDaysFromTerms(termsText);
+            const warnings = (input.payment_days !== undefined || input.payment_terms_default !== undefined) && textDays !== null && textDays !== newDays
+                ? [`Der Zahlungstext nennt ${textDays} Tage, das Zahlungsziel wäre ${newDays} Tage: Auf Rechnungen stünde ein anderer Zeitraum als das Fälligkeitsdatum. Bitte mit dem Nutzer klären und payment_terms_default mit ändern, zum Beispiel „${standardPaymentTerms(newDays)}“.`]
+                : [];
             const state = confirmed(args, [identity.userId, "company", requestKey(Object.entries(input).sort(([a], [b]) => a.localeCompare(b)))]);
-            if (!state.apply) return { changes, ...previewFields(state, identity.scopes.includes("write")) };
+            if (!state.apply) return { changes, ...(warnings.length ? { warnings } : {}), ...previewFields(state, identity.scopes.includes("write")) };
             requireWrite(identity);
             let saved;
             try {
@@ -1007,20 +1050,21 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
                 throw companyFailure(error);
             }
             const gaps = companyGaps((await accountDefaults(databases, identity.userId)).company);
-            return { applied: true, id: String(saved.id), changes, ready_for_invoices: gaps.length === 0, missing: gaps };
+            return { applied: true, id: String(saved.id), changes, ...(warnings.length ? { warnings } : {}), ready_for_invoices: gaps.length === 0, missing: gaps };
         });
     });
 
     registerTool("create_expense", {
         title: "Record expense",
-        description: "Records an expense (Ausgabe, Beleg) from its gross amount; net and VAT amounts are computed from vat_rate_percent (default 19).",
+        description: "Records an expense (Ausgabe, Beleg) from its gross amount, which must be greater than 0; net and VAT amounts are computed from vat_rate_percent (default 19). date is YYYY-MM-DD, default today. The same request repeated within a few minutes returns the first record (repeated: true) instead of a clone.",
         inputSchema: {
             vendor_name: z.string().min(1).max(200),
-            amount_gross: z.number().min(0),
-            date: z.string().max(10).optional(),
+            amount_gross: z.number().positive().max(1_000_000_000),
+            date: DATE.optional().describe("Default today"),
             description: z.string().max(1000).optional(),
             vat_rate_percent: z.number().min(0).max(100).optional(),
             category: z.string().max(50).optional(),
+            allow_duplicate: ALLOW_DUPLICATE,
         },
         annotations: WRITE,
     }, async (args, extra) => {
@@ -1028,7 +1072,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         requireWrite(identity);
         return runWrite("create_expense", identity, async () => {
             await quota(identity, "expenses");
-            return createExpenseRecord(databases, identity.userId, args);
+            return createExpenseRecord(databases, identity.userId, args, { allowDuplicate: args.allow_duplicate });
         });
     });
 

@@ -237,6 +237,16 @@ export async function findOfferDoc(db: McpQueryDatabase, userId: string, ref: st
     return byNumber.documents.length === 1 ? (byNumber.documents[0] as Doc) : null;
 }
 
+/**
+ * The net unit price as an assistant should read it. A net price derived
+ * from a gross one (9,99 € at 7 %) has endless decimals; four are enough to
+ * read and to calculate with. Entered net prices are returned as they are.
+ */
+export function shownNetPrice(price: unknown, gross: boolean): number {
+    const value = Number(price) || 0;
+    return gross ? Math.round(value * 10_000) / 10_000 : value;
+}
+
 export async function getInvoice(db: McpQueryDatabase, userId: string, invoiceRef: string) {
     const doc = await findInvoiceDoc(db, userId, invoiceRef);
     if (!doc) return null;
@@ -271,7 +281,7 @@ export async function getInvoice(db: McpQueryDatabase, userId: string, invoiceRe
             description: item.description,
             quantity: item.quantity,
             unit: item.unitOfMeasure,
-            price: item.price,
+            price: shownNetPrice(item.price, gross),
             ...(gross ? { price_gross: grossUnitPrice(Number(item.price) || 0, Number(item.taxRatePercent) || 0) } : {}),
             tax_rate_percent: item.taxRatePercent,
             discount_percent: item.discountPercent ?? 0,
@@ -299,7 +309,9 @@ export async function listClients(
             postal_code: doc.postalCode ?? null,
             city: doc.city ?? null,
             country: doc.country ?? null,
+            contact_person: doc.contactPerson ?? null,
             email: doc.email ?? null,
+            phone: doc.phone ?? null,
             vat_id: doc.vatId ?? null,
         }));
 }
@@ -356,6 +368,23 @@ export async function listOffers(
 }
 
 /** One quote with its line items, by id or offer number. */
+/**
+ * The invoice a quote was turned into. A draft can be deleted afterwards;
+ * then the quote still carries its id, which must not be handed on as if
+ * the invoice existed.
+ */
+export async function convertedInvoice(db: McpQueryDatabase, userId: string, offer: Doc): Promise<{ invoice: Doc | null; deleted: boolean }> {
+    const id = typeof offer.convertedInvoiceId === "string" ? offer.convertedInvoiceId : "";
+    if (!id) return { invoice: null, deleted: false };
+    try {
+        const invoice = (await db.getDocument(DATABASE_ID, COLLECTIONS.INVOICES, id)) as Doc;
+        return invoice.userId === userId ? { invoice, deleted: false } : { invoice: null, deleted: true };
+    } catch (error) {
+        if ((error as { code?: number })?.code === 404) return { invoice: null, deleted: true };
+        throw error;
+    }
+}
+
 export async function getOffer(db: McpQueryDatabase, userId: string, offerRef: string) {
     const doc = await findOfferDoc(db, userId, offerRef);
     if (!doc) return null;
@@ -363,6 +392,8 @@ export async function getOffer(db: McpQueryDatabase, userId: string, offerRef: s
         db.listDocuments(DATABASE_ID, COLLECTIONS.OFFER_ITEMS, [Query.equal("offerId", doc.$id), Query.limit(500)]),
         clientNames(db, userId),
     ]);
+    const gross = doc.priceMode === "gross";
+    const converted = await convertedInvoice(db, userId, doc);
     return {
         id: doc.$id,
         offer_number: doc.offerNumber,
@@ -376,13 +407,19 @@ export async function getOffer(db: McpQueryDatabase, userId: string, offerRef: s
         total_gross: doc.totalGross ?? 0,
         notes: doc.notes ?? null,
         payment_terms: doc.paymentTerms ?? null,
-        converted_invoice_id: doc.convertedInvoiceId ?? null,
+        converted_invoice_id: converted.invoice?.$id ?? null,
+        ...(converted.invoice ? { converted_invoice_number: converted.invoice.invoiceNumber ?? null } : {}),
+        // The draft made from this quote was deleted; the quote itself stays "converted".
+        ...(converted.deleted ? { converted_invoice_deleted: true } : {}),
+        // As on invoices: `price` is the net unit price, `price_gross` what the user entered.
+        ...(gross ? { price_mode: "gross" as const } : {}),
         items: (itemsRes.documents as Doc[]).map((item, index) => ({
             line: index + 1,
             description: item.description,
             quantity: item.quantity,
             unit: item.unitOfMeasure,
-            price: item.price,
+            price: shownNetPrice(item.price, gross),
+            ...(gross ? { price_gross: grossUnitPrice(Number(item.price) || 0, Number(item.taxRatePercent) || 0) } : {}),
             tax_rate_percent: item.taxRatePercent,
             discount_percent: item.discountPercent ?? 0,
             total: item.total,
@@ -415,8 +452,10 @@ export async function clientNotFoundMessage(db: McpQueryDatabase, userId: string
     if (clients.length === 0) return `${base} Es ist noch kein Kunde angelegt; create_client legt einen an.`;
     const wanted = ref.trim().toLowerCase();
     const close = clients.filter((doc) => String(doc.name ?? "").toLowerCase().includes(wanted));
-    const shown = (close.length > 0 ? close : clients).slice(0, 5).map((doc) => `${String(doc.name ?? "")} (client_id ${doc.$id})`);
-    return `${base} ${close.length > 0 ? "Passende Kunden" : "Vorhandene Kunden"}: ${shown.join("; ")}. Mit list_clients und search lässt sich nach dem Namen suchen.`;
+    const pool = close.length > 0 ? close : clients;
+    const shown = pool.slice(0, 5).map((doc) => `${String(doc.name ?? "")} (client_id ${doc.$id})`);
+    const more = pool.length > shown.length ? ` und ${pool.length - shown.length} weitere (and ${pool.length - shown.length} more)` : "";
+    return `${base} ${close.length > 0 ? "Passende Kunden" : "Vorhandene Kunden"}: ${shown.join("; ")}${more}. Mit list_clients und search lässt sich nach dem Namen suchen.`;
 }
 
 export async function listExpenses(
@@ -452,7 +491,8 @@ export async function listExpenses(
  * issued in a period. Also sums net and VAT of issued invoices (sent or
  * paid) so "revenue this quarter" and "VAT this quarter" can be answered.
  */
-export async function getStats(db: McpQueryDatabase, userId: string, opts: PeriodOptions = {}) {
+export async function getStats(db: McpQueryDatabase, userId: string, opts: PeriodOptions & { today?: string } = {}) {
+    const today = opts.today ?? berlinIsoDate();
     const res = await db.listDocuments(DATABASE_ID, COLLECTIONS.INVOICES, [
         Query.equal("userId", userId),
         ...periodQueries("issueDate", opts),
@@ -465,7 +505,11 @@ export async function getStats(db: McpQueryDatabase, userId: string, opts: Perio
         paid: 0,
         cancelled: 0,
         paid_amount: 0,
+        // Open means issued and not paid. Drafts are not owed yet and are counted apart.
         unpaid_amount: 0,
+        overdue: 0,
+        overdue_amount: 0,
+        draft_amount: 0,
         issued_net: 0,
         issued_vat: 0,
         issued_gross: 0,
@@ -474,8 +518,13 @@ export async function getStats(db: McpQueryDatabase, userId: string, opts: Perio
     for (const doc of res.documents as Doc[]) {
         stats.total += 1;
         const gross = Number(doc.totalGross ?? 0);
-        if (doc.status === "draft") { stats.draft += 1; stats.unpaid_amount += gross; }
-        else if (doc.status === "sent") { stats.sent += 1; stats.unpaid_amount += gross; }
+        if (doc.status === "draft") { stats.draft += 1; stats.draft_amount += gross; }
+        else if (doc.status === "sent") {
+            stats.sent += 1;
+            stats.unpaid_amount += gross;
+            const due = isoDay(doc.dueDate);
+            if (due && due < today && !doc.correctionType) { stats.overdue += 1; stats.overdue_amount += gross; }
+        }
         else if (doc.status === "paid") { stats.paid += 1; stats.paid_amount += gross; }
         else if (doc.status === "cancelled") { stats.cancelled += 1; }
         if (doc.status === "sent" || doc.status === "paid") {
@@ -489,5 +538,7 @@ export async function getStats(db: McpQueryDatabase, userId: string, opts: Perio
     stats.issued_gross = roundCurrency(stats.issued_gross);
     stats.paid_amount = roundCurrency(stats.paid_amount);
     stats.unpaid_amount = roundCurrency(stats.unpaid_amount);
+    stats.overdue_amount = roundCurrency(stats.overdue_amount);
+    stats.draft_amount = roundCurrency(stats.draft_amount);
     return stats;
 }

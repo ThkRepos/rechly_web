@@ -5,6 +5,7 @@ import { berlinIsoDate } from "@/lib/localDate";
 import { isValidVatRate } from "@/lib/vatDefaults";
 import { asText, needsInput, type MissingInput } from "./guard";
 import { INVOICE_CARD_META } from "./invoiceCard";
+import { shownNetPrice } from "./queries";
 
 /**
  * Tools that work before anyone has connected an account.
@@ -189,6 +190,7 @@ export function registerPublicTools(registerTool: McpServer["registerTool"]): vo
             items: lines.map((line, index) => ({
                 line: index + 1,
                 ...line,
+                price: shownNetPrice(line.price, mode === "gross"),
                 ...(mode === "gross" ? { price_gross: grossUnitPrice(line.price, line.tax_rate_percent) } : {}),
                 total: calculateLineItemTotals(line.quantity, line.price, line.tax_rate_percent, line.discount_percent, mode).total,
             })),

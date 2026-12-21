@@ -19,9 +19,29 @@ export const asError = (message: string): CallToolResult => ({
     isError: true,
 });
 
+/**
+ * Results are compact JSON: the reader is a model, and indentation made
+ * every reply about a third longer, which uses up a short chat quickly.
+ */
 export const asText = (value: unknown): CallToolResult => ({
-    content: [{ type: "text", text: JSON.stringify(value, null, 2) }],
+    content: [{ type: "text", text: JSON.stringify(value) }],
 });
+
+/**
+ * One key style for everything a tool returns: `invoice_number`, never
+ * `invoiceNumber`. Shared server code answers in camelCase; this renames
+ * keys only, never values.
+ */
+export function snakeKeys(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(snakeKeys);
+    if (value === null || typeof value !== "object") return value;
+    return Object.fromEntries(
+        Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
+            key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`),
+            snakeKeys(entry),
+        ]),
+    );
+}
 
 export interface MissingInput {
     /** Argument the answer belongs in, e.g. `client_name` or `items[0].price`. */
@@ -30,6 +50,8 @@ export interface MissingInput {
     ask: string;
     /** Choices the user can pick from, when Rechly knows them. */
     options?: unknown[];
+    /** Says when `options` is only the start of a longer list, and how to see the rest. */
+    options_note?: string;
 }
 
 export interface NeedsInput {
@@ -56,6 +78,52 @@ export function needsInput(tool: string, missing: MissingInput[], extra: Record<
 
 export const isNeedsInput = (value: unknown): value is NeedsInput =>
     Boolean(value) && typeof value === "object" && (value as { status?: unknown }).status === "needs_input";
+
+export interface InvalidField {
+    /** Argument that is wrong, e.g. `due_date` or `update_items[0].line`. */
+    field: string;
+    /** What is wrong and how to fix it. */
+    problem: string;
+}
+
+/**
+ * Thrown by tool code for a value that only it can judge (a line number
+ * the draft does not have, an empty name). The guard answers with the same
+ * `invalid_input` result as for a wrong type.
+ */
+export class InvalidInputError extends Error {
+    constructor(readonly invalid: InvalidField[]) {
+        super(invalid.map((entry) => `${entry.field} ${entry.problem}`).join("; "));
+        this.name = "InvalidInputError";
+    }
+}
+
+/** Thrown by tool code when it has to ask the user; answered as `needs_input`. */
+export class NeedsInputError extends Error {
+    constructor(readonly missing: MissingInput[], readonly extra: Record<string, unknown> = {}) {
+        super(missing.map((entry) => entry.ask).join(" "));
+        this.name = "NeedsInputError";
+    }
+}
+
+/** True for a date that exists: 2026-02-30 and 2026-13-01 do not. */
+export function isRealIsoDate(value: string): boolean {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return false;
+    const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+    if (year < 1900 || year > 2200) return false;
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+export const NOT_A_REAL_DATE = "is not a date that exists (YYYY-MM-DD, for example 2026-02-28). Ask the user for the date instead of moving it";
+
+/**
+ * A calendar date argument. The pattern alone lets 2026-02-30 through, which
+ * JavaScript then silently moves to 2 March, and 2026-13-45, which the
+ * database refuses. Both are answered as `invalid_input` instead.
+ */
+export const isoDate = () => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD").refine(isRealIsoDate, NOT_A_REAL_DATE);
 
 /** German questions for values people often leave out. `*` matches any tool. */
 const QUESTIONS: Record<string, string> = {
@@ -104,7 +172,7 @@ const EXPECTED: Record<string, string> = {
 };
 
 function problemText(issue: z.core.$ZodIssue): string {
-    const detail = issue as unknown as { expected?: string; values?: unknown[]; format?: string; minimum?: unknown; maximum?: unknown };
+    const detail = issue as unknown as { expected?: string; values?: unknown[]; format?: string; minimum?: unknown; maximum?: unknown; inclusive?: boolean };
     switch (issue.code) {
         case "invalid_type":
             return `must be ${EXPECTED[String(detail.expected)] ?? String(detail.expected)}`;
@@ -113,11 +181,15 @@ function problemText(issue: z.core.$ZodIssue): string {
         case "invalid_format":
             return detail.format === "regex" ? "has the wrong format (dates are YYYY-MM-DD)" : `is not a valid ${String(detail.format)}`;
         case "too_small":
-            return `is too small or too short (minimum ${String(detail.minimum)})`;
+            return detail.inclusive === false
+                ? `must be greater than ${String(detail.minimum)}`
+                : `is too small or too short (minimum ${String(detail.minimum)})`;
         case "too_big":
             return `is too large or too long (maximum ${String(detail.maximum)})`;
         case "unrecognized_keys":
             return "is not an argument of this tool";
+        case "custom":
+            return issue.message || "is not valid";
         default:
             return "is not valid";
     }
@@ -129,16 +201,22 @@ function problemText(issue: z.core.$ZodIssue): string {
  */
 export function inputProblem(tool: string, args: unknown, issues: ReadonlyArray<z.core.$ZodIssue>): CallToolResult {
     const missing: MissingInput[] = [];
-    const invalid: Array<{ field: string; problem: string }> = [];
+    const invalid: InvalidField[] = [];
     for (const issue of issues) {
         const field = pathText(issue.path) || "arguments";
         if (issue.code === "invalid_type" && valueAt(args, issue.path) === undefined) {
             if (!missing.some((entry) => entry.field === field)) missing.push({ field, ask: questionFor(tool, field) });
-        } else {
+        } else if (!invalid.some((entry) => entry.field === field)) {
+            // One problem per argument: a date in the wrong format is not also "not a real date".
             invalid.push({ field, problem: problemText(issue) });
         }
     }
     if (invalid.length === 0) return asText(needsInput(tool, missing));
+    return invalidInput(tool, invalid, missing);
+}
+
+/** The answer for wrong values: which argument, what is wrong, and that nothing was saved. */
+export function invalidInput(tool: string, invalid: InvalidField[], missing: MissingInput[] = []): CallToolResult {
     return {
         ...asText({
             status: "invalid_input",
@@ -210,6 +288,8 @@ export function guardedRegistrar(server: McpServer, options: GuardOptions): McpS
             try {
                 return await (config.inputSchema ? callback(parsed.data, extra) : callback(extra));
             } catch (error) {
+                if (error instanceof NeedsInputError) return asText(needsInput(name, error.missing, error.extra));
+                if (error instanceof InvalidInputError) return invalidInput(name, error.invalid);
                 if (options.isUserFacing(error)) return asError((error as Error).message);
                 console.error(`MCP tool ${name} failed:`, error instanceof Error ? error.message : "unknown");
                 return unexpectedFailure(name);

@@ -56,6 +56,13 @@ export async function accountDefaults(db: Db, userId: string): Promise<AccountDe
 
 const clientChoice = (doc: Doc) => ({ client_id: doc.$id, name: String(doc.name ?? ""), city: doc.city ?? null });
 
+const CLIENT_CHOICES = 8;
+/** Says that a list of clients is only its beginning, so nobody takes it for all of them. */
+const moreClients = (total: number): { options_note?: string } =>
+    total > CLIENT_CHOICES
+        ? { options_note: `Nur ${CLIENT_CHOICES} von ${total} Kunden gezeigt (and ${total - CLIENT_CHOICES} more). list_clients mit search findet die übrigen.` }
+        : {};
+
 const NEW_CLIENT_HINT = "Für einen neuen Kunden werden Name, Straße und Hausnummer, Postleitzahl und Ort gebraucht (create_client).";
 
 /**
@@ -82,7 +89,7 @@ export async function resolveClient(
         Query.limit(1000),
     ]);
     const clients = res.documents as Doc[];
-    const existing = clients.slice(0, 8).map(clientChoice);
+    const existing = clients.slice(0, CLIENT_CHOICES).map(clientChoice);
     // Assistants often put the name where the id belongs.
     const name = (ref.client_name?.trim() || id || "").toLowerCase();
     if (!name) {
@@ -90,7 +97,7 @@ export async function resolveClient(
             missing: {
                 field: "client_name",
                 ask: clients.length > 0 ? "Für welchen Kunden?" : `Für welchen Kunden? Es ist noch kein Kunde angelegt. ${NEW_CLIENT_HINT}`,
-                ...(existing.length ? { options: existing } : {}),
+                ...(existing.length ? { options: existing, ...moreClients(clients.length) } : {}),
             },
         };
     }
@@ -104,7 +111,8 @@ export async function resolveClient(
             missing: {
                 field: "client_id",
                 ask: `Mehrere Kunden passen zu „${shown}“. Welcher ist gemeint?`,
-                options: matches.slice(0, 8).map(clientChoice),
+                options: matches.slice(0, CLIENT_CHOICES).map(clientChoice),
+                ...moreClients(matches.length),
             },
         };
     }
@@ -112,7 +120,7 @@ export async function resolveClient(
         missing: {
             field: "client_name",
             ask: `Der Kunde „${shown}“ ist noch nicht angelegt. Soll er neu angelegt werden? ${NEW_CLIENT_HINT}`,
-            ...(existing.length ? { options: existing } : {}),
+            ...(existing.length ? { options: existing, ...moreClients(clients.length) } : {}),
         },
     };
 }
@@ -129,13 +137,15 @@ export async function completeItems(
     input: DraftItemInput[] | undefined,
     defaults: AccountDefaults,
     priceMode: "net" | "gross" | undefined,
+    /** Name of the argument the lines came in, for the questions: `items` or `add_items`. */
+    argument = "items",
 ): Promise<{ items: CompleteItem[]; missing: MissingInput[]; assumptions: string[]; warnings: string[] }> {
     const missing: MissingInput[] = [];
     const assumptions: string[] = [];
     const warnings: string[] = [];
     if (!input || input.length === 0) {
         missing.push({
-            field: "items",
+            field: argument,
             ask: "Was soll berechnet werden? Bitte Beschreibung, Menge und Preis pro Einheit nennen.",
         });
         return { items: [], missing, assumptions, warnings };
@@ -157,11 +167,11 @@ export async function completeItems(
         const description = raw.description?.trim() || (product ? String(product.name ?? "").trim() : "");
         const price = raw.price ?? (product && typeof product.price === "number" ? product.price : undefined);
         if (!description) {
-            missing.push({ field: `items[${index}].description`, ask: `Position ${index + 1}: Was wurde geliefert oder geleistet?` });
+            missing.push({ field: `${argument}[${index}].description`, ask: `Position ${index + 1}: Was wurde geliefert oder geleistet?` });
         }
         if (price === undefined) {
             missing.push({
-                field: `items[${index}].price`,
+                field: `${argument}[${index}].price`,
                 ask: `Position ${index + 1}${description ? ` („${description.slice(0, 60)}“)` : ""}: Welcher Preis pro Einheit in Euro, netto oder brutto?`,
             });
         }
@@ -207,6 +217,32 @@ export async function completeItems(
         );
     }
     return { items, missing, assumptions, warnings };
+}
+
+const dayNumber = (isoDate: string) => Date.parse(`${isoDate}T00:00:00Z`) / 86_400_000;
+
+/**
+ * Dates that are allowed but usually a slip: due before the document date,
+ * a document dated ahead, a year typed wrong. The document is still saved;
+ * the assistant has to tell the user.
+ */
+export function dateWarnings(dates: { issueDate?: string; dueDate?: string; validUntil?: string; today: string; document?: "Rechnung" | "Angebot" }): string[] {
+    const warnings: string[] = [];
+    const { issueDate, dueDate, validUntil, today } = dates;
+    const label = dates.document === "Angebot" ? "Angebotsdatum" : "Rechnungsdatum";
+    if (issueDate && dueDate && dueDate < issueDate) {
+        warnings.push(`Das Fälligkeitsdatum ${dueDate} liegt vor dem ${label} ${issueDate}. Bitte mit dem Nutzer klären, ob das so gewollt ist.`);
+    }
+    if (issueDate && validUntil && validUntil < issueDate) {
+        warnings.push(`„Gültig bis“ ${validUntil} liegt vor dem ${label} ${issueDate}. Bitte mit dem Nutzer klären, ob das so gewollt ist.`);
+    }
+    if (issueDate && issueDate > today) {
+        warnings.push(`Das ${label} ${issueDate} liegt in der Zukunft (heute ist ${today}). Bitte mit dem Nutzer klären, ob das so gewollt ist.`);
+    }
+    if (issueDate && dayNumber(today) - dayNumber(issueDate) > 366) {
+        warnings.push(`Das ${label} ${issueDate} liegt mehr als ein Jahr zurück (heute ist ${today}). Bitte das Jahr mit dem Nutzer prüfen.`);
+    }
+    return warnings;
 }
 
 /** Same request, same key: a repeated call finds the first draft instead of creating a second. */

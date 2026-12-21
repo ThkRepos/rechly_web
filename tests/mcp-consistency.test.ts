@@ -83,7 +83,7 @@ describe("MCP invoice consistency (what an agent relies on)", () => {
                 { description: "Workshop", quantity: 1, price: 333.33, tax_rate_percent: 19, discount_percent: 10 },
             ],
         }));
-        invoiceId = created.invoiceId ?? created.id;
+        invoiceId = created.invoice_id ?? created.id;
     });
 
     const invoice = async () => ok(await callTool("get_invoice", { invoice_id: invoiceId }));
@@ -132,7 +132,7 @@ describe("MCP invoice consistency (what an agent relies on)", () => {
         const second = ok(await callTool("create_invoice", {
             client_id: "cl", items: [{ description: "Support", quantity: 1, price: 120, tax_rate_percent: 19 }],
         }));
-        const secondId = second.invoiceId ?? second.id;
+        const secondId = second.invoice_id ?? second.id;
         ok(await callTool("set_invoice_status", { invoice_id: secondId, status: "paid", confirm: true }));
         ok(await callTool("create_invoice", { client_id: "cl", items: [{ description: "Entwurf", quantity: 1, price: 10, tax_rate_percent: 19 }] }));
 

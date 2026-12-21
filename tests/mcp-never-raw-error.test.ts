@@ -147,7 +147,7 @@ describe("MCP create_invoice: asks instead of failing", () => {
             issue_date: "2026-12-01",
         }));
         assert.equal(result.status, "draft");
-        assert.match(result.invoiceNumber, /^RE-/);
+        assert.match(result.invoice_number, /^RE-/);
         assert.equal(result.total_gross, 119);
         assert.equal(result.items[0].quantity, 1);
         assert.equal(result.due_date, "2026-12-15");
@@ -200,6 +200,32 @@ describe("MCP create_invoice: asks instead of failing", () => {
         }));
         assert.equal(odd.total_gross, 54.87);
         assert.equal(Math.round((odd.subtotal + odd.total_vat) * 100) / 100, 54.87);
+        // The net unit price is shown readable; the entered gross price exactly.
+        const shown = ok(await callTool("get_invoice", { invoice_id: odd.id }));
+        assert.equal(shown.items[0].price, 8.395);
+        assert.equal(shown.items[0].price_gross, 9.99);
+        assert.equal(shown.items[1].price, 23.271);
+        assert.equal(shown.items[1].price_gross, 24.9);
+    });
+
+    it("shows gross prices on a quote the same way as on an invoice", async () => {
+        const offer = ok(await callTool("create_offer", {
+            client_id: "c-baecker", price_mode: "gross", allow_duplicate: true,
+            items: [{ description: "Ticket", price: 9.99, quantity: 3 }],
+        }));
+        const shown = ok(await callTool("get_offer", { offer_id: offer.id }));
+        assert.equal(shown.price_mode, "gross");
+        assert.equal(shown.items[0].price, 8.395);
+        assert.equal(shown.items[0].price_gross, 9.99);
+        assert.equal(shown.total_gross, 29.97);
+        // Net documents keep the entered price and get no gross fields.
+        const net = ok(await callTool("create_offer", {
+            client_id: "c-baecker", allow_duplicate: true, items: [{ description: "Beratung", price: 80.125 }],
+        }));
+        const netShown = ok(await callTool("get_offer", { offer_id: net.id }));
+        assert.equal(netShown.items[0].price, 80.125);
+        assert.equal("price_gross" in netShown.items[0], false);
+        assert.equal("price_mode" in netShown, false);
     });
 
     it("returns the first draft for a repeated request and a second one only on purpose", async () => {
@@ -207,12 +233,12 @@ describe("MCP create_invoice: asks instead of failing", () => {
         const first = ok(await callTool("create_invoice", args));
         const again = ok(await callTool("create_invoice", args));
         assert.equal(again.id, first.id);
-        assert.equal(again.invoiceNumber, first.invoiceNumber);
+        assert.equal(again.invoice_number, first.invoice_number);
         assert.equal(again.repeated, true);
         assert.match(again.note, /allow_duplicate/);
         const second = ok(await callTool("create_invoice", { ...args, allow_duplicate: true }));
         assert.notEqual(second.id, first.id);
-        assert.notEqual(second.invoiceNumber, first.invoiceNumber);
+        assert.notEqual(second.invoice_number, first.invoice_number);
     });
 
     it("treats the same request as a new invoice once the first one was changed", async () => {
@@ -238,13 +264,13 @@ describe("MCP create_invoice: asks instead of failing", () => {
         const empty = ok(await callTool("create_offer"));
         assert.equal(empty.status, "needs_input");
         const offer = ok(await callTool("create_offer", { client_name: "Sonnenschein", items: [{ description: "Beratung", price: 100 }] }));
-        assert.equal(offer.totalGross, 119);
+        assert.equal(offer.total_gross, 119);
         assert.ok(offer.assumptions.length >= 2);
     });
 });
 
 describe("MCP two-step changes need the code of their own preview", () => {
-    let invoice: { id: string; invoiceNumber: string };
+    let invoice: { id: string; invoice_number: string };
     let other: { id: string };
 
     before(async () => {
@@ -273,9 +299,9 @@ describe("MCP two-step changes need the code of their own preview", () => {
     });
 
     it("applies the change with the code of its preview", async () => {
-        const preview = ok(await callTool("set_invoice_status", { invoice_id: invoice.invoiceNumber, status: "sent" }));
+        const preview = ok(await callTool("set_invoice_status", { invoice_id: invoice.invoice_number, status: "sent" }));
         assert.equal(preview.applied, false);
-        assert.equal(preview.invoiceNumber, invoice.invoiceNumber);
+        assert.equal(preview.invoice_number, invoice.invoice_number);
         const applied = ok(await callTool("set_invoice_status", {
             invoice_id: invoice.id, status: "sent", confirm: true, confirmation_code: preview.confirmation_code,
         }));
@@ -353,7 +379,7 @@ describe("MCP company data: from an empty account to a PDF inside the chat", () 
         ok(await callTool("create_client", { name: "Kunde AG", address_line1: "Weg 2", postal_code: "20095", city: "Hamburg" }, USER));
         const invoice = ok(await callTool("create_invoice", { client_name: "Kunde AG", items: [{ description: "Beratung", price: 100 }] }, USER));
         assert.deepEqual(invoice.next_steps.filter((step: string) => /Firmendaten/.test(step)), []);
-        const pdf = await callTool("get_invoice_pdf", { invoice_id: invoice.invoiceNumber }, USER);
+        const pdf = await callTool("get_invoice_pdf", { invoice_id: invoice.invoice_number }, USER);
         assert.ok(!pdf.isError, text(pdf));
         assert.ok(pdf.content.some((part) => part.type === "resource"));
     });
@@ -401,9 +427,9 @@ describe("MCP search and details", () => {
     it("finds quotes by number or client and shows one with its lines", async () => {
         const offer = ok(await callTool("create_offer", { client_id: "c-design-hh", items: [{ description: "Logo", price: 500 }, { description: "Visitenkarten", price: 80, quantity: 2 }] }));
         const byClient = ok(await callTool("list_offers", { query: "design gmbh" }));
-        assert.ok(JSON.stringify(byClient).includes(offer.offerNumber));
-        assert.ok(!JSON.stringify(ok(await callTool("list_offers", { query: "sonnenschein-gibt-es-nicht" }))).includes(offer.offerNumber));
-        const detail = ok(await callTool("get_offer", { offer_id: offer.offerNumber }));
+        assert.ok(JSON.stringify(byClient).includes(offer.offer_number));
+        assert.ok(!JSON.stringify(ok(await callTool("list_offers", { query: "sonnenschein-gibt-es-nicht" }))).includes(offer.offer_number));
+        const detail = ok(await callTool("get_offer", { offer_id: offer.offer_number }));
         assert.equal(detail.items.length, 2);
         assert.equal(detail.items[1].quantity, 2);
         const missing = await callTool("get_offer", { offer_id: "AN-209901-999" });

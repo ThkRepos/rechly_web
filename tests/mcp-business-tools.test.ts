@@ -72,16 +72,16 @@ describe("MCP business tools", () => {
 
     it("creates a quote and converts it once into a draft invoice", async () => {
         const offer = ok(await callTool("create_offer", { client_id: "user-a-client", items: [item], issue_date: "2026-12-16" }));
-        assert.match(offer.offerNumber, /^AN-202612-\d{3}$/);
-        assert.equal(offer.totalGross, 238);
+        assert.match(offer.offer_number, /^AN-202612-\d{3}$/);
+        assert.equal(offer.total_gross, 238);
         assert.equal(offer.valid_until, "2027-01-15");
-        const invoice = ok(await callTool("convert_offer_to_invoice", { offer_id: offer.offerNumber }));
-        assert.equal(invoice.alreadyConverted, false);
-        assert.ok(invoice.invoiceNumber);
+        const invoice = ok(await callTool("convert_offer_to_invoice", { offer_id: offer.offer_number }));
+        assert.equal(invoice.already_converted, false);
+        assert.ok(invoice.invoice_number);
         const again = ok(await callTool("convert_offer_to_invoice", { offer_id: offer.id }));
-        assert.equal(again.alreadyConverted, true);
-        assert.equal(again.invoiceId, invoice.invoiceId);
-        const detail = ok(await callTool("get_invoice", { invoice_id: invoice.invoiceId }));
+        assert.equal(again.already_converted, true);
+        assert.equal(again.invoice_id, invoice.invoice_id);
+        const detail = ok(await callTool("get_invoice", { invoice_id: invoice.invoice_id }));
         assert.equal(detail.status, "draft");
         assert.equal(detail.total_gross, 238);
     });
@@ -103,9 +103,9 @@ describe("MCP business tools", () => {
         const refused = await callTool("create_credit_note", { invoice_id: draft.id });
         assert.equal(refused.isError, true);
         ok(await callTool("set_invoice_status", { invoice_id: draft.id, status: "sent", confirm: true }));
-        const credit = ok(await callTool("create_credit_note", { invoice_id: draft.invoiceNumber }));
-        assert.match(credit.invoiceNumber, /^GS-\d{4}-\d{4}$/);
-        assert.equal(credit.totalGross, -238);
+        const credit = ok(await callTool("create_credit_note", { invoice_id: draft.invoice_number }));
+        assert.match(credit.invoice_number, /^GS-\d{4}-\d{4}$/);
+        assert.equal(credit.total_gross, -238);
         assert.equal(credit.status, "draft");
         assert.equal(credit.type, "credit_note");
         const original = ok(await callTool("get_invoice", { invoice_id: draft.id }));
@@ -116,11 +116,11 @@ describe("MCP business tools", () => {
         const draft = ok(await callTool("create_invoice", { client_id: "user-a-client", items: [item] }));
         assert.equal((await callTool("create_correction_invoice", { invoice_id: draft.id })).isError, true);
         ok(await callTool("set_invoice_status", { invoice_id: draft.id, status: "sent", confirm: true }));
-        const correction = ok(await callTool("create_correction_invoice", { invoice_id: draft.invoiceNumber }));
-        assert.match(correction.invoiceNumber, /^KR-/);
+        const correction = ok(await callTool("create_correction_invoice", { invoice_id: draft.invoice_number }));
+        assert.match(correction.invoice_number, /^KR-/);
         assert.equal(correction.type, "correction");
         assert.equal(correction.status, "draft");
-        assert.equal(correction.totalGross, 238);
+        assert.equal(correction.total_gross, 238);
         const original = ok(await callTool("get_invoice", { invoice_id: draft.id }));
         assert.equal(original.status, "sent");
     });

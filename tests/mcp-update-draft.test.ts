@@ -45,7 +45,7 @@ async function createDraft(userId = USER) {
         allow_duplicate: true,
     }, userId);
     assert.ok(!result.isError, JSON.stringify(result.content));
-    return json(result) as { id: string; invoiceNumber: string };
+    return json(result) as { id: string; invoice_number: string };
 }
 
 describe("MCP update_invoice_draft (B3)", () => {
@@ -75,7 +75,7 @@ describe("MCP update_invoice_draft (B3)", () => {
         assert.equal(out.subtotal, 150);
         assert.equal(out.total_vat, 22.5);
         assert.equal(out.total_gross, 172.5);
-        const invoice = json(await callTool("get_invoice", { invoice_id: draft.invoiceNumber }));
+        const invoice = json(await callTool("get_invoice", { invoice_id: draft.invoice_number }));
         assert.deepEqual(invoice.items.map((i: { line: number; description: string }) => [i.line, i.description]), [
             [1, "Beratung"],
             [2, "Übersetzung"],
@@ -89,7 +89,7 @@ describe("MCP update_invoice_draft (B3)", () => {
             add_items: [{ description: "Reisekosten", quantity: 1, price: 40, tax_rate_percent: 19 }],
         });
         const result = await callTool("update_invoice_draft", {
-            invoice_id: draft.invoiceNumber,
+            invoice_id: draft.invoice_number,
             update_items: [{ line: 2, quantity: 3 }],
             remove_lines: [1],
             due_date: "2027-01-31",
@@ -130,15 +130,19 @@ describe("MCP update_invoice_draft (B3)", () => {
         const cases: Array<[Record<string, unknown>, RegExp]> = [
             [{ remove_lines: [5] }, /line 5 does not exist/],
             [{ remove_lines: [1] }, /at least one line/],
-            [{ update_items: [{ line: 1, description: "   " }] }, /description is required/],
-            [{ due_date: "31.01.2027" }, /due_date must be YYYY-MM-DD/],
-            [{}, /Nothing to change/],
+            [{ update_items: [{ line: 1, description: "   " }] }, /is required and must not be empty/],
+            [{ due_date: "31.01.2027" }, /dates are YYYY-MM-DD/],
+            [{ due_date: "2027-02-30" }, /is not a date that exists/],
         ];
         for (const [change, message] of cases) {
             const result = await callTool("update_invoice_draft", { invoice_id: draft.id, ...change });
             assert.equal(result.isError, true, JSON.stringify(change));
             assert.match(result.content.map((c) => c.text).join(" "), message, JSON.stringify(change));
         }
+        // Nothing to change is a question, not an error.
+        const empty = await callTool("update_invoice_draft", { invoice_id: draft.id });
+        assert.notEqual(empty.isError, true);
+        assert.match(empty.content.map((c) => c.text).join(" "), /needs_input/);
         const negative = await callTool("update_invoice_draft", {
             invoice_id: draft.id,
             add_items: [{ description: "X", quantity: -1, price: 10, tax_rate_percent: 19 }],

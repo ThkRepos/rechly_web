@@ -129,6 +129,10 @@ describe("MCP public tools: switched on", () => {
         assert.equal(gross.total_gross, 148.97);
         assert.equal(gross.items[1].price_gross, 119);
         assert.equal(Math.round((gross.subtotal + gross.total_vat) * 100) / 100, 148.97);
+        // The net unit price behind 9,99 € gross is shown readable, not with 15 decimals.
+        assert.equal(gross.items[0].price, 8.395);
+        assert.equal(gross.items[0].price_gross, 9.99);
+        assert.equal(gross.items[0].total, 29.97);
         const small = await toolJson(await send(call("preview_invoice", { small_business: true, items: [{ description: "Beratung", price: 100 }] })));
         assert.equal(small.total_gross, 100);
         assert.equal(small.total_vat, 0);

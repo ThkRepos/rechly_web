@@ -253,7 +253,9 @@ describe("polish regressions (external review)", () => {
         await anyDb.createDocument("rechly-db", "invoices", "i3", { userId: "user-a", status: "paid", totalGross: 0.1 });
         await anyDb.createDocument("rechly-db", "invoices", "i4", { userId: "user-a", status: "paid", totalGross: 0.2 });
         const stats = await getStats(db, "user-a");
-        assert.equal(stats.unpaid_amount, 15.47);
+        // Drafts are not open money: they count on their own line.
+        assert.equal(stats.draft_amount, 15.47);
+        assert.equal(stats.unpaid_amount, 0);
         assert.equal(stats.paid_amount, 0.3);
     });
 
@@ -339,17 +341,18 @@ describe("signed file links", () => {
 
 describe("write tools", () => {
     it("validates product/expense inputs and computes expense VAT split", async () => {
-        const { createExpenseRecord, createProductRecord, McpWriteError } = await writes;
+        const { createExpenseRecord, createProductRecord } = await writes;
+        const { InvalidInputError } = await import("../src/lib/mcp/guard");
         const { db } = fakeDb();
         const anyDb = db as never;
-        await assert.rejects(() => createProductRecord(anyDb, "user-a", { name: "X", price: -1, tax_rate_percent: 19 }), McpWriteError);
+        await assert.rejects(() => createProductRecord(anyDb, "user-a", { name: "X", price: -1, tax_rate_percent: 19 }), InvalidInputError);
         const product = await createProductRecord(anyDb, "user-a", { name: "Beratung", price: 100, tax_rate_percent: 19 });
         assert.ok(product.id);
         const expense = await createExpenseRecord(anyDb, "user-a", { vendor_name: "Hetzner", amount_gross: 119, date: "2026-01-15" });
         assert.equal(expense.amount_gross, 119);
         await assert.rejects(
             () => createExpenseRecord(anyDb, "user-a", { vendor_name: "X", amount_gross: 10, date: "15.01.2026" }),
-            McpWriteError,
+            InvalidInputError,
         );
     });
 

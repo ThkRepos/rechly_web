@@ -121,8 +121,11 @@ guessing (`src/lib/mcp/guard.ts`, covered by `tests/mcp-never-raw-error.test.ts`
   argument. A call without a needed value returns
   `{"status":"needs_input","saved":false,"missing":[{"field","ask","options"}]}`
   with one German question per value. Nothing is saved.
-- **Wrong values** (text where a number belongs, an unknown status) return
-  `status: "invalid_input"` as an error that names the argument and the fix.
+- **Wrong values** (text where a number belongs, an unknown status, a date
+  that does not exist such as 2026-02-30, an amount of 0 for an expense, a
+  line number the draft does not have) return `status: "invalid_input"` as
+  an error that names the argument and the fix. A date is never moved to the
+  next valid day.
 - **Unexpected failures** are logged on the server and answered with one
   fixed sentence. Schema dumps, database messages and stacks never reach
   the chat.
@@ -133,10 +136,29 @@ guessing (`src/lib/mcp/guard.ts`, covered by `tests/mcp-never-raw-error.test.ts`
   `price_mode` is `gross`, and for invoices the due date from the account's
   payment term. The result lists these as `assumptions`, plus `warnings`
   and `next_steps` (for example company data a PDF still needs).
+  `update_invoice_draft` fills new lines (`add_items`) the same way.
+- **Warnings instead of silence:** a due date before the invoice date, an
+  invoice or expense date in the future, a second client with the name of an
+  existing one, and payment days that differ from the payment text come back
+  in `warnings`. The record is saved; the assistant tells the user.
 - **Safe repeats:** the same create request within ten minutes returns the
-  first draft (`repeated: true`) while that draft is unchanged, so a retry
-  after a timeout does not use up a second invoice number.
-  `allow_duplicate: true` creates a second one on purpose.
+  first record (`repeated: true`) while that record is unchanged, so a retry
+  after a timeout does not use up a second invoice number or leave two
+  clients, products or expenses. `allow_duplicate: true` creates a second
+  one on purpose. `create_client` also asks before it saves a client whose
+  name and postal code match an existing one, and `convert_offer_to_invoice`
+  returns the existing invoice with its number and current status when the
+  offer was converted before.
+- **Questions before unusual steps:** `create_payment_reminder` asks first
+  when the invoice is not yet due (`allow_before_due: true` after the user's
+  yes). This check lives in the MCP tool; the web app is unchanged.
+- **One key style, compact replies:** every key in a result is snake_case
+  (`invoice_number`, `total_gross`, `current_status`) and results are sent
+  as compact JSON, which keeps long chats within the context of the
+  assistant.
+- **Statistics:** `get_stats` counts only sent invoices in `unpaid_amount`;
+  drafts are in `draft_amount` and invoices past their due date in
+  `overdue` and `overdue_amount`.
 - **Two-step changes** (`set_invoice_status`, `update_company`,
   `delete_invoice_draft`, `sign_out`): the first
   call changes nothing and returns a preview with a `confirmation_code`

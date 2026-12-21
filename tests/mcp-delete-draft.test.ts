@@ -97,9 +97,9 @@ describe("MCP: delete_invoice_draft", () => {
         const preview = ok(await callTool("delete_invoice_draft", { invoice_id: invoice.id }));
         assert.equal(preview.applied, false);
         assert.equal(preview.needs_confirmation, true);
-        assert.equal(preview.invoiceId, invoice.id);
+        assert.equal(preview.invoice_id, invoice.id);
         assert.equal(preview.client, "Bäckerei Sonnenschein OHG");
-        assert.equal(preview.totalGross, 238);
+        assert.equal(preview.total_gross, 238);
         assert.equal(preview.lines, 2);
         assert.ok(preview.confirmation_code);
         assert.equal("version" in preview, false);
@@ -130,7 +130,7 @@ describe("MCP: delete_invoice_draft", () => {
         }));
         assert.equal(result.applied, true);
         assert.equal(result.deleted, true);
-        assert.equal(result.invoiceId, invoice.id);
+        assert.equal(result.invoice_id, invoice.id);
         assert.equal("version" in result, false);
         assert.equal(await exists(invoice.id), false);
         assert.equal(await lineCount(invoice.id), 0);
@@ -147,10 +147,10 @@ describe("MCP: delete_invoice_draft", () => {
     it("finds the draft by its number as well", async () => {
         const invoice = await draft();
         const loaded = ok(await callTool("get_invoice", { invoice_id: invoice.id }));
-        const number = loaded.invoice_number ?? loaded.invoiceNumber;
+        const number = loaded.invoice_number ?? loaded.invoice_number;
         assert.ok(number, "draft has a number");
         const preview = ok(await callTool("delete_invoice_draft", { invoice_id: number }));
-        assert.equal(preview.invoiceId, invoice.id);
+        assert.equal(preview.invoice_id, invoice.id);
     });
 
     it("a preview no longer applies once the draft was changed", async () => {
@@ -217,7 +217,7 @@ describe("MCP: delete_invoice_draft", () => {
             items: [{ description: "Website", quantity: 1, price: 500, tax_rate_percent: 19 }],
         }));
         const converted = ok(await callTool("convert_offer_to_invoice", { offer_id: offer.id }));
-        const invoiceId = converted.invoiceId ?? converted.invoice_id ?? converted.id;
+        const invoiceId = converted.invoice_id ?? converted.invoice_id ?? converted.id;
         assert.ok(invoiceId, JSON.stringify(converted));
         const preview = ok(await callTool("delete_invoice_draft", { invoice_id: invoiceId }));
         assert.match(preview.warning, /Angebot/);

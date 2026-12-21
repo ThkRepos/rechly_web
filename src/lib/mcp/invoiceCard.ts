@@ -205,7 +205,7 @@ export const INVOICE_CARD_HTML = `<!DOCTYPE html>
     // A question for the user: nothing was saved, so there is no invoice to show.
     if (data.status === "needs_input") { showMessage("Es fehlen noch Angaben. Es wurde nichts gespeichert."); return; }
     if (Array.isArray(data.items) && (data.invoice_number || data.preview === true)) { render(data); return; }
-    var id = data.invoiceId || data.id;
+    var id = data.invoice_id || data.invoiceId || data.id;
     if (typeof id === "string" && id) loadInvoice(id); else showMessage("");
   }
 

@@ -86,7 +86,7 @@ describe("MCP agent feedback: search, not found, partial credit, dates", () => {
                 items: [line("Beratung", 2, 100), line("Fahrtkosten", 1, 50)],
                 allow_duplicate: true,
             }));
-            numbers.push(created.invoiceNumber ?? created.invoice_number);
+            numbers.push(created.invoice_number ?? created.invoice_number);
         }
         // Someone else's invoice must never show up in results or hints.
         ok(await callTool("create_invoice", { client_id: "c-other", items: [line("X", 1, 1)] }, "user-b"));
@@ -136,14 +136,14 @@ describe("MCP agent feedback: search, not found, partial credit, dates", () => {
 
     it("accepts the invoice number for status changes", async () => {
         const preview = ok(await callTool("set_invoice_status", { invoice_id: numbers[0], status: "sent" }));
-        assert.equal(preview.invoiceNumber, numbers[0]);
+        assert.equal(preview.invoice_number, numbers[0]);
         ok(await callTool("set_invoice_status", { invoice_id: numbers[0], status: "sent", confirm: true }));
     });
 
     it("creates partial credit notes and never credits more than the invoice", async () => {
         const partial = ok(await callTool("create_credit_note", { invoice_id: numbers[0], lines: [{ line: 1, quantity: 1 }] }));
         assert.equal(partial.partial, true);
-        assert.equal(partial.totalGross, -119);
+        assert.equal(partial.total_gross, -119);
         const note = ok(await callTool("get_invoice", { invoice_id: partial.id }));
         assert.equal(note.items.length, 1);
         assert.equal(note.items[0].quantity, -1);
@@ -153,7 +153,7 @@ describe("MCP agent feedback: search, not found, partial credit, dates", () => {
         // 119 € already credited of 297.50 €: a full credit note would exceed it.
         assert.match(err(await callTool("create_credit_note", { invoice_id: numbers[0] })), /mehr gutschreiben/);
         const rest = ok(await callTool("create_credit_note", { invoice_id: numbers[0], lines: [{ line: 1, quantity: 1 }, { line: 2 }] }));
-        assert.equal(rest.totalGross, -178.5);
+        assert.equal(rest.total_gross, -178.5);
     });
 
     it("returns plain dates", async () => {
