@@ -97,8 +97,10 @@ sent or paid invoice), `create_payment_reminder` (next dunning level for
 a sent invoice; not for guests), `get_signup_link` (guests only, read-only),
 `create_invoice` (always a draft; the sequential number is allocated exactly
 as in the web UI), `create_expense`, `update_company` (company data printed
-on invoices), and `set_invoice_status`
-(draft→sent/paid/cancelled, sent→paid/cancelled; paid/cancelled are final).
+on invoices), `set_invoice_status`
+(draft→sent/paid/cancelled, sent→paid/cancelled; paid/cancelled are final),
+and `delete_invoice_draft` (drafts only, with their lines; an issued invoice
+is never deleted, the same rule as in the web UI).
 
 ### What an assistant gets back
 
@@ -125,7 +127,8 @@ guessing (`src/lib/mcp/guard.ts`, covered by `tests/mcp-never-raw-error.test.ts`
   first draft (`repeated: true`) while that draft is unchanged, so a retry
   after a timeout does not use up a second invoice number.
   `allow_duplicate: true` creates a second one on purpose.
-- **Two-step changes** (`set_invoice_status`, `update_company`): the first
+- **Two-step changes** (`set_invoice_status`, `update_company`,
+  `delete_invoice_draft`): the first
   call changes nothing and returns a preview with a `confirmation_code`
   (HMAC over user, target and change, valid 15 minutes). Only a second call
   with `confirm=true` and that code applies the change, so a model cannot

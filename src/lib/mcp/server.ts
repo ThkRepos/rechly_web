@@ -34,6 +34,7 @@ import {
     createExpenseRecord,
     createInvoiceDraft,
     createProductRecord,
+    deleteInvoiceDraft,
     McpWriteError,
     setInvoiceStatus,
     updateClientRecord,
@@ -684,6 +685,28 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
             // Previewing is a read; applying requires write scope.
             requireWrite(identity);
             return setInvoiceStatus(databases, identity.userId, preview.invoiceId, args.status, true);
+        });
+    });
+
+    registerTool("delete_invoice_draft", {
+        title: "Delete invoice draft",
+        description: "Deletes one invoice draft (Rechnungsentwurf löschen) with its lines. Only drafts: sent, paid and cancelled invoices are never deleted, they are cancelled with set_invoice_status or credited with create_credit_note. Deleting cannot be undone. Two calls: the first, without confirm, deletes nothing and returns a preview with number, client, amount and a confirmation_code. Show the preview to the user; after their explicit agreement call again with confirm=true and that confirmation_code. Never delete several drafts on one agreement: one preview and one yes per draft.",
+        inputSchema: {
+            invoice_id: z.string().min(1).max(64).describe("Draft id from list_invoices, or its number"),
+            ...CONFIRM_INPUT,
+        },
+        annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    }, async (args, extra) => {
+        const identity = identityFrom(extra);
+        return runWrite("delete_invoice_draft", identity, async () => {
+            // Also checks that the invoice exists, belongs to the user and is a draft.
+            const preview = await deleteInvoiceDraft(databases, identity.userId, args.invoice_id, false);
+            const state = confirmed(args, [identity.userId, "delete", preview.invoiceId, String(preview.totalGross), preview.version]);
+            const { version: _version, ...shown } = preview;
+            if (!state.apply) return { ...shown, ...previewFields(state, identity.scopes.includes("write")) };
+            requireWrite(identity);
+            const { version: _applied, ...result } = await deleteInvoiceDraft(databases, identity.userId, preview.invoiceId, true);
+            return result;
         });
     });
 

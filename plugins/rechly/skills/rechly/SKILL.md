@@ -100,6 +100,12 @@ Typical workflows:
   `confirmation_code` after the user explicitly agrees. Without that code
   nothing is changed; the code is valid for 15 minutes and only for the
   change that was previewed.
+- **Delete a draft (Entwurf löschen):** only when the user asks for it.
+  Call `delete_invoice_draft` WITHOUT confirm first, show number, client
+  and amount from the preview and say that deleting cannot be undone, then
+  call again with `confirm=true` and the `confirmation_code` after the
+  user's explicit yes. One draft per yes. Sent, paid and cancelled
+  invoices are never deleted: cancel them or create a credit note.
 - **Quotes (Angebote):** `list_offers` shows existing quotes (`query`
   for a number or client name) and `get_offer` one quote with its lines;
   `create_offer` creates a draft quote (same items and questions as an

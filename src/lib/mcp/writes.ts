@@ -10,6 +10,9 @@ import { writeInvoiceStatus } from "@/lib/server/invoiceStatusWrite";
 import { roundCurrency } from "@/lib/currencyUtils";
 import { berlinIsoDate } from "@/lib/localDate";
 import { productUnit } from "@/lib/units";
+import { canDeleteInvoice } from "@/lib/invoiceStatus";
+import { deleteTimeInvoice } from "@/lib/workspace/work";
+import { WorkspaceError } from "@/lib/workspace/repository";
 
 /**
  * Write-side MCP tool operations. Each mirrors the corresponding HTTP
@@ -305,6 +308,90 @@ export async function setInvoiceStatus(
     return { ...preview, applied: true };
 }
 
+export interface DraftDeletePreview {
+    invoiceId: string;
+    invoiceNumber: string | null;
+    client: string | null;
+    totalGross: number;
+    lines: number;
+    /** Changes when the draft is edited, so an old preview no longer applies. */
+    version: string;
+    warning?: string;
+}
+
+/**
+ * Deletes a draft, or describes what would be deleted. Only drafts qualify,
+ * as in the web app: an issued invoice stays on record and is cancelled or
+ * credited instead.
+ */
+export async function deleteInvoiceDraft(
+    db: Databases,
+    userId: string,
+    invoiceRef: string,
+    apply: boolean,
+): Promise<DraftDeletePreview & { applied: boolean; deleted?: true }> {
+    const doc = await loadOwnedInvoice(db, userId, invoiceRef);
+    const invoiceId = doc.$id;
+    const status = typeof doc.status === "string" ? doc.status : undefined;
+    if (!canDeleteInvoice(status as Parameters<typeof canDeleteInvoice>[0])) {
+        throw new McpWriteError(
+            status === "cancelled"
+                ? "Diese Rechnung ist storniert und bleibt aufbewahrt. Nur Entwürfe können gelöscht werden."
+                : "Nur Entwürfe können gelöscht werden. Ausgestellte Rechnungen bleiben aufbewahrt: mit set_invoice_status stornieren oder mit create_credit_note eine Gutschrift erstellen.",
+        );
+    }
+    const items = await db.listDocuments(DATABASE_ID, COLLECTIONS.INVOICE_ITEMS, [
+        Query.equal("invoiceId", invoiceId), Query.limit(200),
+    ]);
+    let client: string | null = null;
+    if (typeof doc.clientId === "string" && doc.clientId) {
+        try {
+            const clientDoc = await db.getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, doc.clientId);
+            if (clientDoc.userId === userId && typeof clientDoc.name === "string") client = clientDoc.name;
+        } catch {
+            // The name is only shown in the preview.
+        }
+    }
+    const preview: DraftDeletePreview = {
+        invoiceId,
+        invoiceNumber: typeof doc.invoiceNumber === "string" && doc.invoiceNumber ? doc.invoiceNumber : null,
+        client,
+        totalGross: roundCurrency(Number(doc.totalGross ?? 0)),
+        lines: items.documents.length,
+        version: String(doc.$updatedAt ?? ""),
+    };
+    try {
+        const offers = await db.listDocuments(DATABASE_ID, COLLECTIONS.OFFERS, [
+            Query.equal("userId", userId), Query.limit(200),
+        ]);
+        const source = offers.documents.find((offer) => offer.convertedInvoiceId === invoiceId);
+        if (source) {
+            const number = typeof source.offerNumber === "string" && source.offerNumber ? ` ${source.offerNumber}` : "";
+            preview.warning = `Dieser Entwurf wurde aus dem Angebot${number} erstellt. Das Angebot bleibt als umgewandelt markiert und kann danach nicht noch einmal umgewandelt werden.`;
+        }
+    } catch {
+        // The hint is optional; deleting does not depend on it.
+    }
+    if (!apply) return { ...preview, applied: false };
+
+    try {
+        // A draft made from tracked time releases its time entries with it.
+        if (await deleteTimeInvoice(db, userId, invoiceId)) return { ...preview, applied: true, deleted: true };
+    } catch (error) {
+        if (error instanceof WorkspaceError) throw new McpWriteError(error.message);
+        throw error;
+    }
+    let remaining = items.documents;
+    for (let round = 0; remaining.length > 0 && round < 5; round++) {
+        for (const item of remaining) await db.deleteDocument(DATABASE_ID, COLLECTIONS.INVOICE_ITEMS, item.$id);
+        remaining = (await db.listDocuments(DATABASE_ID, COLLECTIONS.INVOICE_ITEMS, [
+            Query.equal("invoiceId", invoiceId), Query.limit(200),
+        ])).documents;
+    }
+    await db.deleteDocument(DATABASE_ID, COLLECTIONS.INVOICES, invoiceId);
+    return { ...preview, applied: true, deleted: true };
+}
+
 export interface CreateExpenseInput {
     vendor_name: string;
     amount_gross: number;
@@ -427,7 +514,7 @@ export async function updateInvoiceDraft(db: Databases, userId: string, input: U
     }
     const items = [...current.filter((_, i) => !remove.has(i + 1)), ...(input.add_items ?? [])];
     if (items.length === 0)
-        throw new McpWriteError("A draft needs at least one line; remove the draft in Rechly instead.");
+        throw new McpWriteError("A draft needs at least one line. To remove the whole draft use delete_invoice_draft.");
     if (items.length > 100) throw new McpWriteError("A draft can have at most 100 lines.");
     items.forEach((item, index) => validateLineItem(item, `line ${index + 1}`));
 
