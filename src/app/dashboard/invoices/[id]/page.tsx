@@ -41,7 +41,7 @@ import { daysOverdue, canChangeInvoiceStatus, canDeleteInvoice } from "@/lib/inv
 import { ComplianceReportCard } from "@/components/dashboard/ComplianceReportCard";
 import MissingCompanyHint from "@/components/dashboard/MissingCompanyHint";
 import { runInvoiceAssistant } from "@/lib/aiService";
-import { displayUnitPrice, documentLineTotal, formatCurrency, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
+import { displayUnitPrice, documentLineTotal, documentRounding, formatCurrency, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
 import { formatDateGerman } from "@/lib/dateUtils";
 import { formatServicePeriod } from "@/lib/invoiceForm";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -605,7 +605,7 @@ export default function InvoiceDetailPage() {
                                 <li key={item.id} className="flex flex-col gap-1 py-3 first:pt-0">
                                     <span className="flex items-start justify-between gap-3">
                                         <span className="min-w-0 break-words">{item.description}</span>
-                                        <span className="shrink-0 font-medium tabular-nums">{formatCurrency(documentLineTotal(item, invoice.price_mode))}</span>
+                                        <span className="shrink-0 font-medium tabular-nums">{formatCurrency(documentLineTotal(item, invoice.price_mode, documentRounding(invoice.items ?? [], invoice, invoice.price_mode)))}</span>
                                     </span>
                                     <span className="text-xs text-muted-foreground">
                                         {formatQuantity(item.quantity)} {item.unit_of_measure} × {formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(invoice.price_mode)))}
@@ -655,7 +655,7 @@ export default function InvoiceDetailPage() {
                                             <TableCell>{item.unit_of_measure}</TableCell>
                                             <TableCell className="text-right">{formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(invoice.price_mode)))}</TableCell>
                                             <TableCell className="text-right">{item.tax_rate_percent} %</TableCell>
-                                            <TableCell className="text-right font-medium">{formatCurrency(documentLineTotal(item, invoice.price_mode))}</TableCell>
+                                            <TableCell className="text-right font-medium">{formatCurrency(documentLineTotal(item, invoice.price_mode, documentRounding(invoice.items ?? [], invoice, invoice.price_mode)))}</TableCell>
                                         </TableRow>
                                     ))
                                 )}

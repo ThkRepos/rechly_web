@@ -5,6 +5,7 @@ import { findOrCreateCustomer } from "./customers";
 import { serviceVatRate } from "./pricing";
 import { isAppwriteId } from "../server/appwriteId";
 import { dateInTz } from "./time";
+import { berlinIsoDate } from "../localDate";
 
 // Mirrors COLLECTIONS/DATABASE_ID in src/lib/appwrite-server.ts.
 const DATABASE_ID = "rechly-db";
@@ -30,7 +31,7 @@ function addDays(date: string, days: number): string {
 export async function createDraftFromAppointment(
     store: TermineStore,
     appointmentId: string,
-    today: string = new Date().toISOString().slice(0, 10),
+    today: string = berlinIsoDate(),
 ): Promise<{ invoiceId: string; invoiceNumber: string; existed: boolean }> {
     const appt = (await store.own(T.APPOINTMENTS, appointmentId)) as unknown as AppointmentRow;
     if (appt.status !== "COMPLETED")

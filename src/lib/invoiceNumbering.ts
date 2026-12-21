@@ -1,3 +1,5 @@
+import { berlinIsoDate } from "./localDate";
+
 /**
  * Sequential invoice numbering with a configurable pattern.
  *
@@ -79,7 +81,8 @@ export function validateNumberPattern(pattern: unknown): string | null {
 export function formatInvoiceNumber(options: NumberFormatOptions): string {
     const { pattern, prefix } = options;
     const seq = Math.max(0, Math.floor(options.seq));
-    const date = (options.dateISO ?? new Date().toISOString()).slice(0, 10);
+    // Without a date: today in Germany. The UTC date is still the old day (and year) until 1 or 2 a.m.
+    const date = (options.dateISO ?? berlinIsoDate()).slice(0, 10);
     const [yyyy, mm] = date.split("-");
     const out = pattern.replace(new RegExp(TOKEN_SOURCE, "g"), (_full, token: string, width?: string) => {
         switch (token) {

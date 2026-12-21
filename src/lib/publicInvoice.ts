@@ -3,7 +3,7 @@ import { createAdminClient, DATABASE_ID, COLLECTIONS } from "@/lib/appwrite-serv
 import { buildGirocodePayload } from "@/lib/girocode";
 import { isValidShareToken } from "@/lib/shareToken";
 import { isAppwriteId } from "@/lib/server/appwriteId";
-import { displayUnitPrice, documentLineTotal, normalizePriceMode, type PriceMode } from "@/lib/currencyUtils";
+import { displayUnitPrice, documentLineTotal, documentRounding, normalizePriceMode, type PriceMode } from "@/lib/currencyUtils";
 
 export interface PublicInvoice {
     invoiceNumber: string;
@@ -68,6 +68,13 @@ export async function getPublicInvoice(token: string): Promise<PublicInvoice | n
     const sellerIban: string | undefined = company?.bankIban || undefined;
     const totalGross = Number(doc.totalGross ?? 0);
     const priceMode = normalizePriceMode(doc.priceMode);
+    const lines = itemsRes.documents.map((item) => ({
+        quantity: Number(item.quantity ?? 0),
+        price: Number(item.price ?? 0),
+        tax_rate_percent: Number(item.taxRatePercent ?? 19),
+        discount_percent: Number(item.discountPercent ?? 0),
+    }));
+    const rounding = documentRounding(lines, { subtotal: doc.subtotal, total_vat: doc.totalVat, total_gross: doc.totalGross }, priceMode);
 
     return {
         invoiceNumber: doc.invoiceNumber,
@@ -83,21 +90,13 @@ export async function getPublicInvoice(token: string): Promise<PublicInvoice | n
         sellerName,
         sellerCity: company?.city || undefined,
         buyerName: (clientRes as { name?: string } | null)?.name,
-        items: itemsRes.documents.map((item) => ({
+        items: itemsRes.documents.map((item, index) => ({
             description: item.description,
             quantity: Number(item.quantity ?? 0),
             unitOfMeasure: item.unitOfMeasure || "Stück",
             price: displayUnitPrice(Number(item.price ?? 0), Number(item.taxRatePercent ?? 19), priceMode),
             taxRatePercent: Number(item.taxRatePercent ?? 19),
-            total: documentLineTotal(
-                {
-                    quantity: Number(item.quantity ?? 0),
-                    price: Number(item.price ?? 0),
-                    tax_rate_percent: Number(item.taxRatePercent ?? 19),
-                    discount_percent: Number(item.discountPercent ?? 0),
-                },
-                priceMode,
-            ),
+            total: documentLineTotal(lines[index], priceMode, rounding),
         })),
         girocodePayload:
             sellerIban && totalGross > 0 && doc.status !== "paid"

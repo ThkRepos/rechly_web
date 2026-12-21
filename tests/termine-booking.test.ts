@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -419,6 +419,21 @@ test("completed appointment creates exactly one draft invoice", async () => {
     const second = await createDraftFromAppointment(store, a.appointment.$id);
     assert.equal(second.invoiceId, first.invoiceId);
     assert.equal(second.existed, true);
+});
+
+test("an appointment invoice made just after midnight in Germany gets the German date", async () => {
+    const { user, store, settings } = await fixture();
+    const a = await createBooking(store, settings, book(user, slot("09:00")));
+    await db.updateDocument(DB, T.APPOINTMENTS, a.appointment.$id, { status: "COMPLETED" });
+    // 00:30 on 1 January 2027 in Berlin is still 31 December 2026 in UTC.
+    mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T23:30:00Z") });
+    try {
+        const draft = await createDraftFromAppointment(store, a.appointment.$id);
+        const invoice = await db.getDocument(DB, "invoices", draft.invoiceId);
+        assert.equal(String(invoice.issueDate).slice(0, 10), "2027-01-01");
+    } finally {
+        mock.timers.reset();
+    }
 });
 
 test("confirmation email and ICS are well-formed", () => {

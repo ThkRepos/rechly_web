@@ -4,7 +4,7 @@ import { parseEInvoiceData, parseGTIN, type PartyIdentifier } from "./identifier
  */
 
 import type { InvoiceWithDetails, UserCompany } from "@/types";
-import { calculateLineItemTotals, normalizePriceMode } from "@/lib/currencyUtils";
+import { calculateLineItemTotals, documentRounding, normalizePriceMode } from "@/lib/currencyUtils";
 
 export function escapeXml(str: string): string {
     return String(str)
@@ -179,6 +179,9 @@ export function generateXRechnungXML(
     // both price modes; in gross mode the line net amounts are derived from
     // the gross line totals, exactly as when the invoice totals were stored.
     const priceMode = normalizePriceMode(invoice.price_mode);
+    // Same rounding rule as the stored header totals, so BR-CO-14 holds for
+    // documents saved before the rounding fix too.
+    const rounding = documentRounding(invoice.items, invoice, priceMode);
     const lineCalcs = invoice.items.map((item) =>
         calculateLineItemTotals(
             item.quantity,
@@ -186,6 +189,7 @@ export function generateXRechnungXML(
             item.tax_rate_percent,
             item.discount_percent || 0,
             priceMode,
+            rounding,
         ),
     );
 

@@ -14,7 +14,7 @@ import {
     deleteOffer,
     convertOfferToInvoice,
 } from "@/lib/offerService";
-import { displayUnitPrice, documentLineTotal, formatCurrency, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
+import { displayUnitPrice, documentLineTotal, documentRounding, formatCurrency, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
 import { formatDateGerman } from "@/lib/dateUtils";
 import type { OfferWithDetails, OfferStatus } from "@/types";
 import { Badge } from "@/components/ui/badge";
@@ -325,7 +325,7 @@ export default function OfferDetailPage() {
                                             {formatQuantity(item.quantity)} × {formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(offer.price_mode)))} · MwSt. {item.tax_rate_percent} %
                                         </span>
                                     </span>
-                                    <span className="shrink-0 text-sm font-medium tabular-nums">{formatCurrency(documentLineTotal(item, offer.price_mode))}</span>
+                                    <span className="shrink-0 text-sm font-medium tabular-nums">{formatCurrency(documentLineTotal(item, offer.price_mode, documentRounding(offer.items ?? [], offer, offer.price_mode)))}</span>
                                 </li>
                             ))}
                         </ul>
@@ -348,7 +348,7 @@ export default function OfferDetailPage() {
                                             <TableCell className="text-right tabular-nums">{formatQuantity(item.quantity)}</TableCell>
                                             <TableCell className="text-right tabular-nums">{formatCurrency(displayUnitPrice(item.price, item.tax_rate_percent, normalizePriceMode(offer.price_mode)))}</TableCell>
                                             <TableCell className="text-right tabular-nums">{item.tax_rate_percent} %</TableCell>
-                                            <TableCell className="text-right tabular-nums">{formatCurrency(documentLineTotal(item, offer.price_mode))}</TableCell>
+                                            <TableCell className="text-right tabular-nums">{formatCurrency(documentLineTotal(item, offer.price_mode, documentRounding(offer.items ?? [], offer, offer.price_mode)))}</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>

@@ -29,7 +29,7 @@ import QRCode from "qrcode";
 import { buildGirocodePayload } from "@/lib/girocode";
 import { getInvoiceById } from "@/lib/invoiceService";
 import { getCompanyInfo } from "@/lib/companyService";
-import { displayUnitPrice, documentLineTotal, formatCurrency, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
+import { displayUnitPrice, documentLineTotal, documentRounding, formatCurrency, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
 import { formatDateGerman } from "@/lib/dateUtils";
 import { formatServicePeriod, hasItemServicePeriod } from "@/lib/invoiceForm";
 import { rechlyCreditText, resolveAccentColor, resolveDocumentTexts } from "@/lib/documentStyle";
@@ -486,7 +486,7 @@ const InvoicePDF = ({
                                     {item.tax_rate_percent} %
                                 </Text>
                                 <Text style={styles.colTotal}>
-                                    {formatCurrency(documentLineTotal(item, invoice.price_mode))}
+                                    {formatCurrency(documentLineTotal(item, invoice.price_mode, documentRounding(invoice.items ?? [], invoice, invoice.price_mode)))}
                                 </Text>
                             </View>
                         )

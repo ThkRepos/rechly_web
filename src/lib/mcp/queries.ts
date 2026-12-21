@@ -1,5 +1,6 @@
 import { Query, type Databases, type Models } from "node-appwrite";
 import { roundCurrency } from "@/lib/currencyUtils";
+import { berlinIsoDate } from "@/lib/localDate";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 
 // Local copies (must match src/lib/appwrite-server.ts) so this module stays
@@ -107,7 +108,7 @@ export async function listInvoicesPage(db: McpQueryDatabase, userId: string, opt
     // Overdue: sent (open) and the due date has passed.
     if (opts.overdue) {
         if (!opts.status) filters.push(Query.equal("status", "sent"));
-        filters.push(Query.lessThan("dueDate", opts.today ?? new Date().toISOString().slice(0, 10)));
+        filters.push(Query.lessThan("dueDate", opts.today ?? berlinIsoDate()));
     }
     const names = await clientNames(db, userId);
     let docs: Doc[];

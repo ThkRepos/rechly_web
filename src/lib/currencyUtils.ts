@@ -92,11 +92,35 @@ export const calculateVAT = (netAmount: number, vatRate: number): number => {
 };
 
 /**
- * Round to 2 decimal places (for currency)
+ * Round to whole cents, kaufmännisch: half a cent rounds away from zero, so
+ * 0.285 -> 0.29 and -0.285 -> -0.29. A credit note (negated quantities) thus
+ * mirrors its invoice to the cent.
+ *
+ * `amount * 100` is first cut to 15 significant digits: binary floats store
+ * e.g. 42.50 * 0.19 = 8.075 as 8.07499999..., which plain Math.round would
+ * round down.
  */
 export const roundCurrency = (amount: number): number => {
-    return Math.round(amount * 100) / 100;
+    const cents = Math.round(Number((Math.abs(amount) * 100).toPrecision(15)));
+    return amount < 0 ? -cents / 100 : cents / 100;
 };
+
+/**
+ * The rule used until Dec 2026: Math.round on the float. It rounds some half
+ * cents down (8.075 -> 8.07) and negative half cents toward zero
+ * (-1.995 -> -1.99). Kept only to rebuild documents saved with it.
+ */
+const legacyRoundCurrency = (amount: number): number => Math.round(amount * 100) / 100;
+
+/**
+ * Which rounding rule built a document's stored totals: "commercial" (the
+ * current one) or "legacy" (documents saved before the fix). See
+ * `documentRounding`.
+ */
+export type CurrencyRounding = "commercial" | "legacy";
+
+const rounder = (rounding: CurrencyRounding) =>
+    rounding === "legacy" ? legacyRoundCurrency : roundCurrency;
 
 /**
  * How unit prices are entered and shown on a document.
@@ -159,20 +183,22 @@ export const calculateLineItemTotals = (
     price: number,
     taxRate: number,
     discountPercent: number = 0,
-    mode: PriceMode = "net"
+    mode: PriceMode = "net",
+    rounding: CurrencyRounding = "commercial"
 ): LineItemTotals => {
+    const round = rounder(rounding);
     if (mode === "gross") {
         const factor = 1 + taxRate / 100;
         const unitGross = grossUnitPrice(price, taxRate);
-        const grossSubtotal = roundCurrency(quantity * unitGross);
-        const grossDiscount = roundCurrency(
+        const grossSubtotal = round(quantity * unitGross);
+        const grossDiscount = round(
             calculatePercentage(grossSubtotal, discountPercent)
         );
-        const total = roundCurrency(grossSubtotal - grossDiscount);
-        const netAfterDiscount = roundCurrency(total / factor);
-        const taxAmount = roundCurrency(total - netAfterDiscount);
-        const subtotal = roundCurrency(grossSubtotal / factor);
-        const discountAmount = roundCurrency(subtotal - netAfterDiscount);
+        const total = round(grossSubtotal - grossDiscount);
+        const netAfterDiscount = round(total / factor);
+        const taxAmount = round(total - netAfterDiscount);
+        const subtotal = round(grossSubtotal / factor);
+        const discountAmount = round(subtotal - netAfterDiscount);
         return {
             subtotal,
             discountAmount,
@@ -184,13 +210,13 @@ export const calculateLineItemTotals = (
         };
     }
 
-    const subtotal = roundCurrency(quantity * price);
-    const discountAmount = roundCurrency(
+    const subtotal = round(quantity * price);
+    const discountAmount = round(
         calculatePercentage(subtotal, discountPercent)
     );
-    const netAfterDiscount = roundCurrency(subtotal - discountAmount);
-    const taxAmount = roundCurrency(calculateVAT(netAfterDiscount, taxRate));
-    const total = roundCurrency(netAfterDiscount + taxAmount);
+    const netAfterDiscount = round(subtotal - discountAmount);
+    const taxAmount = round(calculateVAT(netAfterDiscount, taxRate));
+    const total = round(netAfterDiscount + taxAmount);
 
     return {
         subtotal,
@@ -215,14 +241,16 @@ export const documentLineTotal = (
         tax_rate_percent?: number | null;
         discount_percent?: number | null;
     },
-    mode: unknown = "net"
+    mode: unknown = "net",
+    rounding: CurrencyRounding = "commercial"
 ): number =>
     calculateLineItemTotals(
         Number(item.quantity ?? 0) || 0,
         Number(item.price ?? 0) || 0,
         Number(item.tax_rate_percent ?? 0) || 0,
         Number(item.discount_percent ?? 0) || 0,
-        normalizePriceMode(mode)
+        normalizePriceMode(mode),
+        rounding
     ).displayTotal;
 
 /**
@@ -245,8 +273,10 @@ export const calculateInvoiceTotals = (
         tax_rate_percent: number;
         discount_percent: number;
     }>,
-    mode: PriceMode = "net"
+    mode: PriceMode = "net",
+    rounding: CurrencyRounding = "commercial"
 ): InvoiceTotals => {
+    const round = rounder(rounding);
     let subtotal = 0;
     let totalDiscount = 0;
     let netAfterDiscount = 0;
@@ -258,7 +288,8 @@ export const calculateInvoiceTotals = (
             item.price,
             item.tax_rate_percent,
             item.discount_percent,
-            mode
+            mode,
+            rounding
         );
 
         subtotal += itemCalc.subtotal;
@@ -277,23 +308,58 @@ export const calculateInvoiceTotals = (
     const vatBreakdown = Array.from(vatByRate.entries())
         .map(([rate, sums]) => ({
             rate,
-            amount: roundCurrency(sums.amount),
-            net: roundCurrency(sums.net),
+            amount: round(sums.amount),
+            net: round(sums.net),
         }))
         .sort((a, b) => b.rate - a.rate);
 
-    const totalVAT = roundCurrency(
+    const totalVAT = round(
         vatBreakdown.reduce((sum, item) => sum + item.amount, 0)
     );
 
-    const totalGross = roundCurrency(netAfterDiscount + totalVAT);
+    const totalGross = round(netAfterDiscount + totalVAT);
 
     return {
-        subtotal: roundCurrency(subtotal),
-        totalDiscount: roundCurrency(totalDiscount),
-        netAfterDiscount: roundCurrency(netAfterDiscount),
+        subtotal: round(subtotal),
+        totalDiscount: round(totalDiscount),
+        netAfterDiscount: round(netAfterDiscount),
         vatBreakdown,
         totalVAT,
         totalGross,
     };
+};
+
+type RoundingItem = {
+    quantity?: number | null;
+    price?: number | null;
+    tax_rate_percent?: number | null;
+    discount_percent?: number | null;
+};
+
+/**
+ * The rounding rule that matches a saved document's stored totals, so a PDF,
+ * XRechnung or credit note rebuilt from its lines shows the amounts that were
+ * issued. Only documents whose stored totals match the old rule and not the
+ * current one count as "legacy"; everything else (and every new document)
+ * uses the current rule.
+ */
+export const documentRounding = (
+    items: RoundingItem[],
+    stored: { subtotal?: unknown; total_vat?: unknown; total_gross?: unknown },
+    mode: unknown = "net"
+): CurrencyRounding => {
+    const lines = items.map((item) => ({
+        quantity: Number(item.quantity ?? 0) || 0,
+        price: Number(item.price ?? 0) || 0,
+        tax_rate_percent: Number(item.tax_rate_percent ?? 0) || 0,
+        discount_percent: Number(item.discount_percent ?? 0) || 0,
+    }));
+    const priceMode = normalizePriceMode(mode);
+    const cents = (value: unknown) => Math.round(Number(value) * 100);
+    const matches = (totals: InvoiceTotals) =>
+        cents(totals.netAfterDiscount) === cents(stored.subtotal) &&
+        cents(totals.totalVAT) === cents(stored.total_vat) &&
+        cents(totals.totalGross) === cents(stored.total_gross);
+    if (matches(calculateInvoiceTotals(lines, priceMode))) return "commercial";
+    return matches(calculateInvoiceTotals(lines, priceMode, "legacy")) ? "legacy" : "commercial";
 };

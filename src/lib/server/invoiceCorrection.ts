@@ -1,6 +1,6 @@
 import { ID, Permission, Query, Role, type Databases } from "node-appwrite";
 import { COLLECTIONS, DATABASE_ID } from "@/lib/appwrite-server";
-import { calculateLineItemTotals, normalizePriceMode, roundCurrency } from "@/lib/currencyUtils";
+import { calculateLineItemTotals, documentRounding, normalizePriceMode, roundCurrency } from "@/lib/currencyUtils";
 import { berlinIsoDate } from "@/lib/localDate";
 import { nextPrefixedNumber } from "@/lib/server/invoiceWrite";
 import { findOwnDocument, idempotentId, untouchedSinceCreation } from "@/lib/server/idempotency";
@@ -121,6 +121,17 @@ export async function createCorrectionRecord(
     // Recalculate totals with negated quantities (same rounding and
     // price mode as the original, so a credit note mirrors it exactly).
     const priceMode = normalizePriceMode(original.priceMode);
+    // An invoice saved before the rounding fix keeps its old cents: its credit note must cancel exactly those.
+    const rounding = documentRounding(
+        itemsRes.documents.map((item) => ({
+            quantity: item.quantity,
+            price: item.price,
+            tax_rate_percent: item.taxRatePercent ?? 19,
+            discount_percent: item.discountPercent ?? 0,
+        })),
+        { subtotal: original.subtotal, total_vat: original.totalVat, total_gross: original.totalGross },
+        priceMode,
+    );
     let subtotal = 0;
     let totalVat = 0;
     let totalGross = 0;
@@ -128,7 +139,15 @@ export async function createCorrectionRecord(
     const clonedItems = sourceItems.map((item) => {
         const qty = item.quantity * quantityMultiplier;
         const taxRate = item.taxRatePercent ?? 19;
-        const calc = calculateLineItemTotals(qty, item.price, taxRate, item.discountPercent ?? 0, priceMode);
+        // The original line's amounts times ±1: the old rule did not round
+        // negative half cents like positive ones, so negate after rounding.
+        const line = calculateLineItemTotals(item.quantity, item.price, taxRate, item.discountPercent ?? 0, priceMode, rounding);
+        const calc = {
+            subtotal: line.subtotal * quantityMultiplier,
+            netAfterDiscount: line.netAfterDiscount * quantityMultiplier,
+            taxAmount: line.taxAmount * quantityMultiplier,
+            total: line.total * quantityMultiplier,
+        };
         subtotal += calc.netAfterDiscount;
         totalVat += calc.taxAmount;
         totalGross += calc.total;

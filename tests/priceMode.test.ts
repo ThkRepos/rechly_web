@@ -22,6 +22,12 @@ const writeLib = import("../src/lib/server/invoiceWrite");
 
 const cents = (n: number) => Math.round(n * 100);
 
+/**
+ * Gross line total in cents, rounded kaufmännisch in whole-cent integers
+ * (2.5 × 33.33 € = 83.325 € -> 83.33 €; float math would give 83.32 €).
+ */
+const lineCents = (l: { quantity: number; gross: number }) => Math.round(l.quantity * Math.round(l.gross * 100));
+
 /** Gross unit prices a user would type, with awkward VAT fractions. */
 const grossLines = [
     { quantity: 3, gross: 10, rate: 19 },
@@ -81,7 +87,7 @@ test("net mode keeps the previous rounding", () => {
 
 test("gross document total equals the sum of entered gross line totals", () => {
     const totals = calculateInvoiceTotals(asItems(), "gross");
-    const expected = grossLines.reduce((sum, l) => sum + Math.round(l.quantity * l.gross * 100), 0);
+    const expected = grossLines.reduce((sum, l) => sum + lineCents(l), 0);
     assert.equal(cents(totals.totalGross), expected);
     assert.equal(cents(totals.netAfterDiscount) + cents(totals.totalVAT), cents(totals.totalGross));
     const breakdownVat = totals.vatBreakdown.reduce((s, b) => s + cents(b.amount), 0);
@@ -166,7 +172,7 @@ test("XRechnung for a gross invoice contains only net amounts that add up (BR-CO
     assert.equal(lineNets.reduce((s, n) => s + cents(n), 0), total(sum.LineTotalAmount), "BR-CO-10");
     assert.equal(taxes.reduce((s, t) => s + cents(Number(t.CalculatedAmount)), 0), total(sum.TaxTotalAmount), "BR-CO-14");
     assert.equal(total(sum.GrandTotalAmount), cents(invoice.total_gross));
-    assert.equal(total(sum.GrandTotalAmount), grossLines.reduce((s, l) => s + Math.round(l.quantity * l.gross * 100), 0));
+    assert.equal(total(sum.GrandTotalAmount), grossLines.reduce((s, l) => s + lineCents(l), 0));
     for (const t of taxes) {
         const rate = Number(t.RateApplicablePercent);
         const lineSum = lines

@@ -11,7 +11,7 @@ import { isPdfSafeLogo } from "@/lib/companyLogo";
 import { formatServicePeriod, hasItemServicePeriod } from "@/lib/invoiceForm";
 import { rechlyCreditText, resolveAccentColor, resolveDocumentTexts } from "@/lib/documentStyle";
 import { parseEInvoiceData } from "./identifiers";
-import { calculateLineItemTotals, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
+import { calculateLineItemTotals, documentRounding, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
 import {
     formatDeliveryLocation,
     formatPartyIdentifier,
@@ -490,6 +490,8 @@ async function renderLetterheadPdf(
         // Gross mode shows the gross unit price the user entered; the
         // embedded XML stays net either way.
         const priceMode = normalizePriceMode(invoice.price_mode);
+        // Lines and VAT rows as they were issued (documents saved before the rounding fix keep their cents).
+        const rounding = documentRounding(invoice.items, invoice, priceMode);
         const col = {
             desc: { x: PAGE_MARGIN_X + 4, width: 222 },
             qty: { x: PAGE_MARGIN_X + 230, width: 64 },
@@ -539,6 +541,7 @@ async function renderLetterheadPdf(
                 item.tax_rate_percent,
                 item.discount_percent || 0,
                 priceMode,
+                rounding,
             );
             const shownUnitPrice =
                 calc.displayUnitPrice * (1 - (item.discount_percent || 0) / 100);
@@ -622,6 +625,7 @@ async function renderLetterheadPdf(
             items: invoice.items,
             isSmallBusiness: company.is_small_business,
             priceMode,
+            rounding,
             measureRowHeight: (label, value, font, fontSize) => {
                 doc.font(font === "bold" ? "Invoice-Bold" : "Invoice-Regular").fontSize(fontSize);
                 return Math.max(

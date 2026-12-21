@@ -1,7 +1,7 @@
 import QRCode from "qrcode";
 import type { InvoiceItem, InvoiceWithDetails, UserCompany } from "@/types";
 import { buildGirocodePayload } from "@/lib/girocode";
-import { calculateInvoiceTotals, type PriceMode } from "@/lib/currencyUtils";
+import { calculateInvoiceTotals, type CurrencyRounding, type PriceMode } from "@/lib/currencyUtils";
 
 export const ZUGFERD_BRAND_COLORS = {
     primary: "#2855d9",
@@ -52,6 +52,8 @@ export interface TotalsLayoutInput {
     items: Pick<InvoiceItem, "quantity" | "price" | "discount_percent" | "tax_rate_percent">[];
     isSmallBusiness?: boolean;
     priceMode?: PriceMode;
+    /** Rounding rule of the stored totals (see documentRounding). */
+    rounding?: CurrencyRounding;
     measureRowHeight: (
         label: string,
         value: string,
@@ -100,67 +102,35 @@ export function buildVatSummaryRows(
     totalVat: number,
     isSmallBusiness?: boolean,
     priceMode: PriceMode = "net",
+    rounding: CurrencyRounding = "commercial",
 ): VatRowSummary[] {
     if (isSmallBusiness) {
         return [{ rate: 0, label: "MwSt. (0 %):", amount: 0 }];
     }
 
-    if (priceMode === "gross") {
-        // Gross mode derives VAT per line from the gross line totals; use the
-        // same per-rate sums that were stored with the invoice.
-        const breakdown = calculateInvoiceTotals(
-            items.map((item) => ({
-                quantity: item.quantity,
-                price: item.price,
-                tax_rate_percent: item.tax_rate_percent ?? 0,
-                discount_percent: item.discount_percent || 0,
-            })),
-            "gross",
-        ).vatBreakdown;
-        if (breakdown.length === 0) {
-            return [{ rate: null, label: "MwSt. gesamt:", amount: totalVat }];
-        }
-        if (breakdown.length === 1) {
-            return [{ rate: breakdown[0].rate, label: `MwSt. (${formatTaxRate(breakdown[0].rate)} %):`, amount: totalVat }];
-        }
-        return breakdown.map(({ rate, amount }) => ({
-            rate,
-            label: `MwSt. (${formatTaxRate(rate)} %):`,
-            amount,
-        }));
-    }
-
-    const byRate = new Map<number, number>();
-    for (const item of items) {
-        const net =
-            item.quantity *
-            item.price *
-            (1 - (item.discount_percent || 0) / 100);
-        const rate = item.tax_rate_percent ?? 0;
-        byRate.set(rate, (byRate.get(rate) || 0) + net);
-    }
-
-    const sortedRates = Array.from(byRate.entries()).sort((a, b) => b[0] - a[0]);
-
-    if (sortedRates.length === 0) {
+    // The same per-rate sums of the rounded line VAT that were stored with the
+    // invoice and go into the XRechnung breakdown, so the rows add up to the
+    // stored total VAT.
+    const breakdown = calculateInvoiceTotals(
+        items.map((item) => ({
+            quantity: item.quantity,
+            price: item.price,
+            tax_rate_percent: item.tax_rate_percent ?? 0,
+            discount_percent: item.discount_percent || 0,
+        })),
+        priceMode,
+        rounding,
+    ).vatBreakdown;
+    if (breakdown.length === 0) {
         return [{ rate: null, label: "MwSt. gesamt:", amount: totalVat }];
     }
-
-    if (sortedRates.length === 1) {
-        const [rate] = sortedRates[0];
-        return [
-            {
-                rate,
-                label: `MwSt. (${formatTaxRate(rate)} %):`,
-                amount: totalVat,
-            },
-        ];
+    if (breakdown.length === 1) {
+        return [{ rate: breakdown[0].rate, label: `MwSt. (${formatTaxRate(breakdown[0].rate)} %):`, amount: totalVat }];
     }
-
-    return sortedRates.map(([rate, net]) => ({
+    return breakdown.map(({ rate, amount }) => ({
         rate,
         label: `MwSt. (${formatTaxRate(rate)} %):`,
-        amount: Math.round(net * rate) / 100,
+        amount,
     }));
 }
 
@@ -183,6 +153,7 @@ export function computeTotalsLayout(input: TotalsLayoutInput): TotalsLayout {
         input.totalVat,
         input.isSmallBusiness,
         input.priceMode,
+        input.rounding,
     );
 
     const rawRows: Array<{ kind: "subtotal" | "vat"; label: string; value: string; height: number }> = [
