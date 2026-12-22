@@ -14,6 +14,8 @@ export type InvoiceDoc = {
     dueDate?: string;
     totalGross?: number;
     status?: "draft" | "sent" | "paid" | "cancelled";
+    /** The day the money arrived (YYYY-MM-DD), when it was recorded. */
+    paidAt?: string | null;
     $createdAt: string;
     $updatedAt: string;
 };
@@ -24,6 +26,15 @@ export type ClientDoc = {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The day an invoice was paid: the recorded payment day, else the last change of
+ * the record (older invoices carry no payment day). Without the recorded day,
+ * any later edit of a paid invoice would look like a late payment.
+ */
+function paidDay(invoice: InvoiceDoc, fallback: Date): Date {
+    return toDate(invoice.paidAt ?? undefined) || toDate(invoice.$updatedAt) || fallback;
+}
 
 function toDate(value?: string): Date | null {
     if (!value) return null;
@@ -313,7 +324,7 @@ export function computeAnalytics(
 
         if (invoice.status === "paid" && dueDate) {
             bucket.paidWithDue += 1;
-            const paidDate = toDate(invoice.$updatedAt) || now;
+            const paidDate = paidDay(invoice, now);
             const lateDays = Math.max(
                 0,
                 Math.floor(
@@ -358,8 +369,8 @@ export function computeAnalytics(
             const aDue = startOfDay(toDate(a.dueDate) || now).getTime();
             const bDue = startOfDay(toDate(b.dueDate) || now).getTime();
             if (aDue !== bDue) return aDue - bDue;
-            const aPaid = startOfDay(toDate(a.$updatedAt) || now).getTime();
-            const bPaid = startOfDay(toDate(b.$updatedAt) || now).getTime();
+            const aPaid = startOfDay(paidDay(a, now)).getTime();
+            const bPaid = startOfDay(paidDay(b, now)).getTime();
             return aPaid - bPaid;
         });
 
@@ -371,7 +382,7 @@ export function computeAnalytics(
 
         if (!dueDate || !featureVector) continue;
 
-        const paidDate = toDate(invoice.$updatedAt) || now;
+        const paidDate = paidDay(invoice, now);
         const lateDays = Math.max(
             0,
             Math.floor(
@@ -516,8 +527,7 @@ export function computeAnalytics(
 
     for (const invoice of paidInvoices) {
         const amount = invoice.totalGross ?? 0;
-        const date =
-            toDate(invoice.$updatedAt) || toDate(invoice.issueDate) || now;
+        const date = paidDay(invoice, toDate(invoice.issueDate) || now);
         const key = startOfDay(date).toISOString().slice(0, 10);
         paidDailySeries.set(key, (paidDailySeries.get(key) || 0) + amount);
     }
@@ -846,7 +856,7 @@ export function computeAnalytics(
     const paymentDays: number[] = paidInvoices
         .map((invoice) => {
             const issueDate = toDate(invoice.issueDate);
-            const paidDate = toDate(invoice.$updatedAt);
+            const paidDate = toDate(invoice.paidAt ?? undefined) || toDate(invoice.$updatedAt);
             if (!issueDate || !paidDate) return null;
             return Math.max(
                 0,

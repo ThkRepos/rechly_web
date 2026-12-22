@@ -1018,8 +1018,8 @@ export const en = {
         "dashboard.expenses": "Expenses",
         "dashboard.reports": "Tax reports",
         "dashboard.bank": "Bank Reconciliation",
-        "dashboard.navDocuments": "DOCUMENTS",
-        "dashboard.navAccounting": "ACCOUNTING",
+        "dashboard.navDocuments": "Documents",
+        "dashboard.navAccounting": "Accounting",
 
         // Status labels
         "status.accepted": "Accepted",

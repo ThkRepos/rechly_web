@@ -1029,8 +1029,8 @@ export const de = {
         "dashboard.expenses": "Ausgaben",
         "dashboard.reports": "Steuer-Reports",
         "dashboard.bank": "Bankabgleich",
-        "dashboard.navDocuments": "DOKUMENTE",
-        "dashboard.navAccounting": "BUCHHALTUNG",
+        "dashboard.navDocuments": "Dokumente",
+        "dashboard.navAccounting": "Buchhaltung",
 
         // Status labels
         "status.accepted": "Angenommen",

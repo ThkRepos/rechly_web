@@ -3,20 +3,25 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CalendarDays, CircleCheck, Clock, FolderKanban, Plus } from "lucide-react";
+import { ArrowRight, CalendarDays, CircleCheck, Clock, FolderKanban, Plus, Tags, Wallet } from "lucide-react";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInvoiceStore, useClientStore } from "@/store";
+import { useExpenseStore } from "@/store/expenseStore";
+import { useOfferStore } from "@/store/offerStore";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { getCompanyInfo } from "@/lib/companyService";
 import { getDashboardAnalytics } from "@/lib/analyticsService";
 import { formatCurrency } from "@/lib/currencyUtils";
+import { dashboardTodos } from "@/lib/dashboardTodos";
 import { formatDateGerman } from "@/lib/dateUtils";
 import { isTermineEnabled, isWorkspaceEnabled } from "@/lib/features";
 import { daysOverdue, localDateISO, summarizeInvoices } from "@/lib/invoiceStatus";
 import type { DashboardAnalytics, UserCompany } from "@/types";
+import CashflowChart from "@/components/dashboard/CashflowChart";
 import DashboardInsights from "@/components/dashboard/DashboardInsights";
+import DashboardTodos from "@/components/dashboard/DashboardTodos";
 import InvoiceStatusBadge from "@/components/dashboard/InvoiceStatusBadge";
 import InvoiceSummaryTiles from "@/components/dashboard/InvoiceSummaryTiles";
 import McpAnnouncement from "@/components/dashboard/McpAnnouncement";
@@ -50,6 +55,9 @@ export default function DashboardPage() {
 
     const { invoices, loading: invoicesLoading, fetchInvoices } = useInvoiceStore();
     const { clients, loading: clientsLoading, fetchClients } = useClientStore();
+    // Expenses and quotes fill the chart and the to-do list; the page does not wait for them.
+    const { expenses, fetchExpenses } = useExpenseStore();
+    const { offers, fetchOffers } = useOfferStore();
 
     const loading = invoicesLoading || clientsLoading || companyLoading;
     const today = localDateISO();
@@ -59,6 +67,19 @@ export default function DashboardPage() {
         [invoices],
     );
     const money = (amount: number) => formatCurrency(amount, language);
+    const todos = useMemo(
+        () => dashboardTodos({
+            invoices,
+            offers,
+            pendingBookings: opsSummary.pendingBookings,
+            unbilledTimeValue: opsSummary.unbilledTimeValue,
+            today,
+        }),
+        [invoices, offers, opsSummary.pendingBookings, opsSummary.unbilledTimeValue, today],
+    );
+    const todayLabel = new Date().toLocaleDateString(language === "de" ? "de-DE" : "en-GB", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric",
+    });
 
     useEffect(() => {
         loadData();
@@ -66,6 +87,8 @@ export default function DashboardPage() {
     }, []);
 
     const loadData = async () => {
+        void fetchExpenses();
+        void fetchOffers();
         try {
             setCompanyLoading(true);
             await Promise.all([
@@ -181,13 +204,21 @@ export default function DashboardPage() {
                     <h2 className="text-2xl font-semibold tracking-tight">
                         {company?.name ? `${t("dashboard.welcome")}, ${company.name}` : t("dashboard.welcomeDefault")}
                     </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.subtitle")}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{invoices.length > 0 ? todayLabel : t("dashboard.subtitle")}</p>
                 </div>
                 {invoices.length > 0 && (
-                    <Button type="button" size="lg" onClick={() => router.push("/dashboard/invoices/create")}>
-                        <Plus />
-                        {t("dashboard.newInvoice")}
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button asChild variant="outline" className="max-sm:hidden">
+                            <Link href="/dashboard/expenses?new=1"><Wallet />{language === "de" ? "Ausgabe" : "Expense"}</Link>
+                        </Button>
+                        <Button asChild variant="outline" className="max-sm:hidden">
+                            <Link href="/dashboard/offers/create"><Tags />{language === "de" ? "Angebot" : "Quote"}</Link>
+                        </Button>
+                        <Button type="button" onClick={() => router.push("/dashboard/invoices/create")}>
+                            <Plus />
+                            {t("dashboard.newInvoice")}
+                        </Button>
+                    </div>
                 )}
             </section>
 
@@ -250,6 +281,13 @@ export default function DashboardPage() {
             )}
 
             {company?.is_small_business && <SmallBusinessMonitorCard />}
+
+            {invoices.length > 0 && (
+                <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
+                    <CashflowChart invoices={invoices} expenses={expenses} today={today} className="lg:col-span-2" />
+                    <DashboardTodos todos={todos} />
+                </div>
+            )}
 
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
                 {invoices.length > 0 && (

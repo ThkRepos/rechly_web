@@ -2,9 +2,9 @@
 import HelpLink from "@/components/dashboard/HelpLink";
 import { EInvoiceFieldsControlled } from "@/components/dashboard/EInvoiceFields";
 
-import { Suspense, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { ArrowLeftRight, Bot, CalendarDays, Copy, FileText, FolderKanban, Loader2, Mail, Pencil, Plus, Search, SearchX, Trash2, Users } from "lucide-react";
+import { Suspense, useEffect, useState } from "react";
+import OpenOnNewParam, { OnSearchParam } from "@/components/dashboard/OpenOnNewParam";
+import { ArrowLeftRight, Bot, CalendarDays, Copy, EllipsisVertical, Eye, FileText, FolderKanban, Loader2, Mail, Pencil, Plus, Search, SearchX, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { useClientStore } from "@/store";
@@ -42,7 +42,10 @@ import {
     Sheet, SheetContent, SheetHeader, SheetTitle,
 } from "@/components/ui/sheet";
 import {
-    Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
+    DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+    TooltipProvider,
 } from "@/components/ui/tooltip";
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -75,22 +78,6 @@ const emptyForm: ClientFormData = {
     tax_number: "",
     leitweg_id: "",
 };
-
-/**
- * "/dashboard/clients?new=1" opens the form right away. The first-steps checklist, the search
- * palette and the offer form link here so a new user does not have to find the button first.
- */
-function OpenOnNewParam({ onOpen }: { onOpen: () => void }) {
-    const wanted = useSearchParams().get("new") === "1";
-    const open = useRef(onOpen);
-    useEffect(() => { open.current = onOpen; });
-    useEffect(() => {
-        if (!wanted) return;
-        open.current();
-        window.history.replaceState(null, "", window.location.pathname);
-    }, [wanted]);
-    return null;
-}
 
 export default function ClientsPage() {
     const { t, language } = useLanguage();
@@ -176,8 +163,6 @@ export default function ClientsPage() {
     );
 
     useEffect(() => {
-        const paramId = new URLSearchParams(window.location.search).get("client");
-        if (paramId) setDetailClientId(paramId);
         fetchClients();
         loadReplyContext();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -418,6 +403,7 @@ export default function ClientsPage() {
     return (
         <TooltipProvider>
         <Suspense fallback={null}><OpenOnNewParam onOpen={openCreateModal} /></Suspense>
+        <Suspense fallback={null}><OnSearchParam name="client" onValue={setDetailClientId} /></Suspense>
         <div className="flex flex-col gap-4">
             <div><HelpLink href="/hilfe/erste-schritte#kunde" label="Kunden und Lieferadressen anlegen" /></div>
 
@@ -534,50 +520,36 @@ export default function ClientsPage() {
                                                 </div>
                                             </TableCell>
                                             <TableCell onClick={(e) => e.stopPropagation()}>
-                                                <div className="flex items-center justify-end gap-0.5">
-                                                    <Tooltip>
-                                                        <TooltipTrigger asChild>
-                                                            <Button type="button" variant="ghost" size="icon" className="hidden sm:inline-flex" asChild>
-                                                                <Link href={`/dashboard/termine/buchungen?clientId=${record.id}`} aria-label={l("Termin für Kunden buchen", "Book appointment for client")}>
-                                                                    <CalendarDays />
-                                                                </Link>
+                                                <div className="flex items-center justify-end">
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button type="button" variant="ghost" size="icon" aria-label={`${l("Aktionen", "Actions")}: ${record.name}`}>
+                                                                {draftingClientId === record.id ? <Loader2 className="animate-spin" /> : <EllipsisVertical />}
                                                             </Button>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>{l("Termin für Kunden buchen", "Book appointment for client")}</TooltipContent>
-                                                    </Tooltip>
-                                                    {getOverdueInvoicesForClient(record.id).length > 0 ? (
-                                                        <Tooltip>
-                                                            <TooltipTrigger asChild>
-                                                                <Button
-                                                                    type="button"
-                                                                    variant="ghost"
-                                                                    size="icon"
-                                                                    className="hidden sm:inline-flex"
-                                                                    onClick={() => void handleDraftOverdueReply(record)}
-                                                                    aria-label={t("clients.aiDraftTitle")}
-                                                                >
-                                                                    {draftingClientId === record.id ? <Loader2 className="animate-spin" /> : <Bot />}
-                                                                </Button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent>{t("clients.aiDraftTitle")}</TooltipContent>
-                                                        </Tooltip>
-                                                    ) : (
-                                                        // Keeps the other icons in the same column on every row
-                                                        <span aria-hidden className="hidden size-9 shrink-0 sm:inline-block" />
-                                                    )}
-                                                    <Button type="button" variant="ghost" size="icon" onClick={() => openEditModal(record)} aria-label={t("clients.editTitle")}>
-                                                        <Pencil />
-                                                    </Button>
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="text-destructive hover:text-destructive"
-                                                        onClick={() => setDeleteTarget(record.id!)}
-                                                        aria-label={t("clients.delete")}
-                                                    >
-                                                        <Trash2 />
-                                                    </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end" className="w-60">
+                                                            <DropdownMenuItem onClick={() => setDetailClientId(record.id || null)}>
+                                                                <Eye />{l("Details anzeigen", "Show details")}
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={() => openEditModal(record)}>
+                                                                <Pencil />{t("clients.editTitle")}
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem asChild>
+                                                                <Link href={`/dashboard/termine/buchungen?clientId=${record.id}`}>
+                                                                    <CalendarDays />{l("Termin für Kunden buchen", "Book appointment for client")}
+                                                                </Link>
+                                                            </DropdownMenuItem>
+                                                            {getOverdueInvoicesForClient(record.id).length > 0 && (
+                                                                <DropdownMenuItem onClick={() => void handleDraftOverdueReply(record)}>
+                                                                    <Bot />{t("clients.aiDraftTitle")}
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(record.id!)}>
+                                                                <Trash2 />{t("clients.delete")}
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
                                                 </div>
                                             </TableCell>
                                         </TableRow>

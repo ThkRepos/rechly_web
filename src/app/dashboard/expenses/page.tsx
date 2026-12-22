@@ -3,13 +3,16 @@
 import DecimalInput from "@/components/DecimalInput";
 import { VAT_RATE_OPTIONS } from "@/lib/vatDefaults";
 
-import { useEffect, useState, useCallback } from "react";
+import { Suspense, useEffect, useState, useCallback } from "react";
 import dayjs from "dayjs";
-import { Import, Loader2, Pencil, Plus, Receipt, ScanLine, Search, SearchX, Trash2, Upload } from "lucide-react";
+import { EllipsisVertical, Import, Loader2, Pencil, Plus, Receipt, ScanLine, Search, SearchX, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+    DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -28,6 +31,7 @@ import {
 import { DatePicker } from "@/components/ui/date-picker";
 import { useLanguage } from "@/contexts/LanguageContext";
 import EmptyState from "@/components/dashboard/EmptyState";
+import OpenOnNewParam from "@/components/dashboard/OpenOnNewParam";
 import StatTile from "@/components/dashboard/StatTile";
 import { formatDateGerman } from "@/lib/dateUtils";
 import { useExpenseStore } from "@/store/expenseStore";
@@ -334,13 +338,23 @@ export default function ExpensesPage() {
     );
 
     const rowActions = (record: Expense) => (
-        <div className="flex shrink-0 justify-end gap-0.5">
-            <Button type="button" variant="ghost" size="icon-sm" onClick={() => openEdit(record)} aria-label={t("expenses.editTitle")}>
-                <Pencil />
-            </Button>
-            <Button type="button" variant="ghost" size="icon-sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setDeleteTarget(record.id!)} aria-label={t("expenses.delete")}>
-                <Trash2 />
-            </Button>
+        <div className="flex shrink-0 justify-end" onClick={(event) => event.stopPropagation()}>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon" aria-label={`${language === "de" ? "Aktionen" : "Actions"}: ${record.vendor_name}`}>
+                        <EllipsisVertical />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                    <DropdownMenuItem onClick={() => openEdit(record)}>
+                        <Pencil />{t("expenses.editTitle")}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(record.id!)}>
+                        <Trash2 />{t("expenses.delete")}
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
         </div>
     );
 
@@ -349,6 +363,7 @@ export default function ExpensesPage() {
 
     return (
         <div className="flex flex-col gap-4">
+            <Suspense fallback={null}><OpenOnNewParam onOpen={openCreate} /></Suspense>
             {!hasNoExpenses && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
                 {stats.map((stat, index) => (
@@ -445,7 +460,7 @@ export default function ExpensesPage() {
                                 </TableHeader>
                                 <TableBody>
                                     {pageExpenses.map((record) => (
-                                        <TableRow key={record.id}>
+                                        <TableRow key={record.id} className="cursor-pointer" onClick={() => openEdit(record)}>
                                             <TableCell>{formatDateGerman(record.date)}</TableCell>
                                             <TableCell className="max-w-[240px] truncate font-medium">{record.vendor_name}</TableCell>
                                             <TableCell className="max-w-[280px] truncate text-muted-foreground">{record.description || "—"}</TableCell>

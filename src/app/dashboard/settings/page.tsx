@@ -708,7 +708,7 @@ export default function SettingsPage() {
             </Tabs>
 
             {(activeTab === "company" || activeTab === "design") && (
-                <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border bg-background/95 px-1 py-3 backdrop-blur">
+                <div className="sticky bottom-[var(--dash-tabbar)] z-10 -mx-1 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border bg-background/95 px-1 py-3 backdrop-blur">
                     <Button type="button" size="lg" disabled={saving || formDisabled} onClick={() => void handleSave()}>
                         {saving ? <Loader2 className="animate-spin" /> : <Save />}
                         {t("settings.save")}

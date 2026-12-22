@@ -406,3 +406,260 @@ li.is-done .dashboard-step-state {
   --text-2xl: 1.75rem;
  }
 }
+
+/* ------- Motion: one set of timings for the whole dashboard ------- */
+.dashboard-appearance {
+ --dash-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+ --dash-fast: 120ms;
+ --dash-base: 180ms;
+ --dash-slow: 420ms;
+}
+
+/* A new page settles in instead of popping: content only, the shell stays put. */
+.dashboard-page-enter {
+ animation: dashboard-page-in var(--dash-base) var(--dash-ease) both;
+}
+
+/* Buttons answer a press. */
+.dashboard-appearance [data-slot="button"] {
+ transition: background-color var(--dash-fast) ease, border-color var(--dash-fast) ease,
+  color var(--dash-fast) ease, box-shadow var(--dash-fast) ease, transform var(--dash-fast) var(--dash-ease);
+}
+.dashboard-appearance [data-slot="button"]:active:not(:disabled) {
+ transform: scale(0.975);
+}
+
+/* Rows and tiles that can be opened say so under the pointer. */
+.dashboard-appearance [data-slot="table-row"] {
+ transition: background-color var(--dash-fast) ease;
+}
+
+/* Loading placeholders shimmer in one direction instead of blinking. */
+@keyframes dashboard-shimmer {
+ from { background-position: 100% 0; }
+ to { background-position: -100% 0; }
+}
+.dashboard-appearance [data-slot="skeleton"] {
+ animation: dashboard-shimmer 1.4s linear infinite;
+ background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--dash-surface) 70%, transparent) 50%, transparent 70%);
+ background-size: 200% 100%;
+ background-color: color-mix(in srgb, var(--dash-muted) 14%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+ .dashboard-page-enter,
+ .cashflow-bar,
+ .dashboard-appearance [data-slot="skeleton"] {
+  animation: none !important;
+ }
+ .dashboard-appearance [data-slot="button"],
+ .dashboard-appearance [data-slot="button"]:active:not(:disabled),
+ .dashboard-sidebar,
+ .dashboard-main {
+  transition: none !important;
+  transform: none !important;
+ }
+}
+
+/* ------- Income and expenses chart (start page) ------- */
+.cashflow {
+ /* Checked for colour-blind separation and contrast on both card surfaces. */
+ --cashflow-income: #365fd6;
+ --cashflow-expenses: #c9741a;
+ --cashflow-grid: var(--dash-border);
+}
+.dashboard-appearance[data-appearance="dark"] .cashflow {
+ --cashflow-income: #5b82ee;
+ --cashflow-expenses: #cf8a36;
+}
+.cashflow-swatch {
+ display: inline-block;
+ flex: 0 0 auto;
+ width: 10px;
+ height: 10px;
+ border-radius: 3px;
+}
+.cashflow-swatch-income { background: var(--cashflow-income); }
+.cashflow-swatch-expenses { background: var(--cashflow-expenses); }
+
+.cashflow-plot {
+ display: grid;
+ grid-template-columns: auto minmax(0, 1fr);
+ grid-template-rows: 190px auto;
+ column-gap: 10px;
+ row-gap: 8px;
+}
+.cashflow-axis {
+ position: relative;
+ min-width: 30px;
+ color: var(--dash-muted);
+ font-size: 11px;
+ font-variant-numeric: tabular-nums;
+}
+.cashflow-axis span {
+ position: absolute;
+ right: 0;
+ transform: translateY(50%);
+ line-height: 1;
+ white-space: nowrap;
+}
+/* The axis reserves the width of its longest label. */
+.cashflow-axis::before {
+ content: "00.000";
+ visibility: hidden;
+ font-size: 11px;
+}
+.cashflow-area {
+ position: relative;
+}
+.cashflow-grid {
+ position: absolute;
+ inset-inline: 0;
+ height: 1px;
+ background: var(--cashflow-grid);
+}
+.cashflow-bands {
+ position: absolute;
+ inset: 0;
+ display: grid;
+ grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.cashflow-band {
+ display: flex;
+ align-items: flex-end;
+ justify-content: center;
+ gap: 2px;
+ min-width: 0;
+ padding: 0 2px;
+ border-radius: 6px 6px 0 0;
+ cursor: default;
+ transition: background-color var(--dash-fast) ease;
+}
+.cashflow-band.is-active {
+ background: color-mix(in srgb, var(--dash-muted) 10%, transparent);
+}
+.cashflow-bar {
+ width: min(14px, 42%);
+ min-height: 0;
+ border-radius: 4px 4px 0 0;
+ transform-origin: bottom;
+ animation: cashflow-grow var(--dash-slow) var(--dash-ease) both;
+}
+.cashflow-bar-income { background: var(--cashflow-income); }
+.cashflow-bar-expenses { background: var(--cashflow-expenses); }
+@keyframes cashflow-grow {
+ from { transform: scaleY(0); }
+ to { transform: scaleY(1); }
+}
+.cashflow-months {
+ grid-column: 2;
+ display: grid;
+ grid-template-columns: repeat(12, minmax(0, 1fr));
+ color: var(--dash-muted);
+ font-size: 11px;
+ line-height: 1.25;
+ text-align: center;
+}
+.cashflow-months span {
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ white-space: nowrap;
+}
+.cashflow-months span.is-active {
+ color: var(--dash-text);
+ font-weight: 600;
+}
+.cashflow-months small {
+ font-size: 10px;
+ opacity: 0.8;
+}
+.cashflow-tooltip {
+ position: absolute;
+ bottom: calc(100% - 26px);
+ z-index: 5;
+ display: grid;
+ gap: 4px;
+ min-width: 190px;
+ padding: 10px 12px;
+ border: 1px solid var(--dash-border);
+ border-radius: 10px;
+ background: var(--dash-surface);
+ box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+ color: var(--dash-text);
+ font-size: 12px;
+ pointer-events: none;
+}
+.cashflow-tooltip strong {
+ font-size: 12.5px;
+ font-weight: 650;
+}
+.cashflow-tooltip span {
+ display: flex;
+ align-items: center;
+ gap: 6px;
+ color: var(--dash-muted);
+}
+.cashflow-tooltip b {
+ margin-left: auto;
+ padding-left: 14px;
+ color: var(--dash-text);
+ font-weight: 600;
+ font-variant-numeric: tabular-nums;
+}
+.cashflow-tooltip-sum {
+ margin-top: 2px;
+ padding-top: 6px;
+ border-top: 1px solid var(--dash-border);
+}
+@media (max-width: 480px) {
+ .cashflow-plot { grid-template-rows: 160px auto; column-gap: 6px; }
+ .cashflow-months { font-size: 10px; }
+ .cashflow-months span:nth-child(even) { visibility: hidden; }
+ .cashflow-months span.is-active { visibility: visible; }
+}
+
+/* ------- Shell: sidebar, phone tab bar ------- */
+.dashboard-appearance {
+ /* Height the phone tab bar takes from the bottom of the screen; 0 on wide screens. */
+ --dash-tabbar: calc(56px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 1024px) {
+ .dashboard-appearance { --dash-tabbar: 0px; }
+}
+.dashboard-sidebar {
+ transition: width var(--dash-base) var(--dash-ease);
+}
+.dashboard-main {
+ transition: padding-left var(--dash-base) var(--dash-ease);
+}
+/* The page you are on carries a short marker on the left edge. */
+.dashboard-nav-item.is-active::before {
+ content: "";
+ position: absolute;
+ left: 0;
+ top: 8px;
+ bottom: 8px;
+ width: 3px;
+ border-radius: 0 3px 3px 0;
+ background: var(--primary);
+}
+.dashboard-tabbar {
+ height: var(--dash-tabbar);
+ padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.dashboard-tab {
+ -webkit-tap-highlight-color: transparent;
+ transition: color var(--dash-fast) ease;
+}
+.dashboard-tab svg {
+ transition: transform var(--dash-base) var(--dash-ease);
+}
+.dashboard-tab.is-active svg {
+ transform: translateY(-1px) scale(1.08);
+}
+/* Card subtitles are quiet, whatever weight the header sets. */
+.dashboard-appearance [data-slot="card-description"] {
+ font-weight: 400;
+ color: var(--dash-muted);
+}

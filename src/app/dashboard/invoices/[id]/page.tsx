@@ -46,6 +46,7 @@ import { formatDateGerman } from "@/lib/dateUtils";
 import { formatServicePeriod } from "@/lib/invoiceForm";
 import { useLanguage } from "@/contexts/LanguageContext";
 import QRCode from "qrcode";
+import { cn } from "@/lib/utils";
 import { buildGirocodePayload } from "@/lib/girocode";
 import { formatIban } from "@/lib/iban";
 import { downloadInvoiceWithFeedback } from "@/components/dashboard/eInvoiceDownloadModal";
@@ -566,6 +567,9 @@ export default function InvoiceDetailPage() {
             {/* Overdue invoices and their reminder history come first */}
             <DunningCard invoice={invoice} company={company} />
 
+            {/* Wide screens: the document on the left, payment and checks in a rail on the right */}
+            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="flex min-w-0 flex-col gap-6">
             {/* Invoice Info */}
             <Card>
                 <CardContent className="flex flex-wrap gap-8">
@@ -682,7 +686,8 @@ export default function InvoiceDetailPage() {
                 </CardContent>
             </Card>
 
-            {/* Notes */}
+            {/* Notes and payment terms share a row when both exist */}
+            <div className={cn("grid grid-cols-1 gap-6", invoice.notes && invoice.payment_terms && "md:grid-cols-2")}>
             {invoice.notes && (
                 <Card>
                     <CardHeader><CardTitle>{t("invoiceDetail.notes")}</CardTitle></CardHeader>
@@ -701,6 +706,10 @@ export default function InvoiceDetailPage() {
                 </Card>
             )}
 
+            </div>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-6">
             {/* Payment & GiroCode Card */}
             <Card>
                 <CardHeader>
@@ -742,7 +751,7 @@ export default function InvoiceDetailPage() {
                             </div>
 
                             {girocodeUrl && (
-                                <div className="rounded-lg border border-border bg-muted/40 p-4 text-center max-sm:w-full">
+                                <div className="rounded-lg border border-border bg-muted/40 p-4 text-center max-sm:w-full xl:w-full">
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img src={girocodeUrl} alt="SEPA GiroCode" className="mx-auto mb-2 block size-[140px]" />
                                     <p className="mx-auto mb-2.5 block max-w-[180px] text-[11px] text-muted-foreground">
@@ -804,6 +813,8 @@ export default function InvoiceDetailPage() {
                 hasServicePeriod={Boolean(invoice.delivery_date || invoice.delivery_date_start || invoice.delivery_date_end)}
                 hasBuyerLeitwegOrVat={Boolean(invoice.client?.leitweg_id || invoice.client?.vat_id)}
             />
+            </div>
+            </div>
 
             {/* Correction dialog */}
             <Dialog open={correctionModalOpen} onOpenChange={setCorrectionModalOpen}>
