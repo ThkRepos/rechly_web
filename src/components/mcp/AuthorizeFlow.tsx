@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { GoogleMark } from "@/components/auth/AuthFields";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import SignupPausedNotice, { useSignupStatus } from "@/components/auth/SignupPausedNotice";
 
 export interface AuthorizeRequestView {
     clientId: string;
@@ -38,6 +39,8 @@ export default function AuthorizeFlow({
 }) {
     const { login } = useAuth();
     const { t } = useLanguage();
+    const signupStatus = useSignupStatus();
+    const paused = signupStatus?.paused ?? false;
     const [mode, setMode] = useState<"login" | "register">("login");
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
@@ -139,7 +142,9 @@ export default function AuthorizeFlow({
         }
     };
 
-    const registerForm = (
+    const registerForm = paused ? (
+        <SignupPausedNotice />
+    ) : (
         <form onSubmit={handleRegister} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
                 <Label htmlFor="mcp-name">{t("mcp.name")}</Label>
@@ -228,14 +233,18 @@ export default function AuthorizeFlow({
                         {registerForm}
                     </>
                 )}
-                <Separator />
-                <div className="flex flex-col gap-2">
-                    <Button type="button" variant="ghost" disabled={busy} onClick={() => void tryAsGuest()}>
-                        <FlaskConical />
-                        {t("mcp.tryGuest")}
-                    </Button>
-                    <p className="text-center text-xs text-muted-foreground">{t("mcp.tryGuestHint")}</p>
-                </div>
+                {!signupStatus?.guestsPaused && (
+                    <>
+                        <Separator />
+                        <div className="flex flex-col gap-2">
+                            <Button type="button" variant="ghost" disabled={busy} onClick={() => void tryAsGuest()}>
+                                <FlaskConical />
+                                {t("mcp.tryGuest")}
+                            </Button>
+                            <p className="text-center text-xs text-muted-foreground">{t("mcp.tryGuestHint")}</p>
+                        </div>
+                    </>
+                )}
             </div>
         );
     }

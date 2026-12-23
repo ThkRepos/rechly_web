@@ -52,6 +52,13 @@ function LoginForm() {
             : "Signing in with Google did not work. Please try again or log in with email and password.";
         if (errorParam) {
             logger.debug("OAuth error param:", errorParam);
+            if (errorParam === "signups_paused") {
+                toast.info(language === "de"
+                    ? "Neue Registrierungen sind vorübergehend pausiert. Mit einem bestehenden Konto kannst du dich anmelden."
+                    : "New sign-ups are temporarily paused. You can still sign in with an existing account.");
+                router.replace("/login");
+                return;
+            }
             try {
                 const decodedError = decodeURIComponent(errorParam);
                 try {

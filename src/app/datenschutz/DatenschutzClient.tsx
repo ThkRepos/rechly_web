@@ -98,6 +98,12 @@ const content: Record<"de" | "en", { title: string; sections: Section[]; analyti
                     "Du kannst dein Konto und sämtliche zugehörigen Daten (Rechnungen, Angebote, Kunden, Produkte, Ausgaben, Belege und Einstellungen) jederzeit selbstständig in den Kontoeinstellungen („Einstellungen → Konto → Konto löschen“) mit einem Klick sofort und unwiderruflich löschen – ohne manuelle Prüfung oder Wartezeit.",
                 ],
             },
+            {
+                title: "11. Benachrichtigung bei pausierten Registrierungen",
+                paragraphs: [
+                    "Wenn neue Registrierungen vorübergehend pausiert sind, kannst du dich mit deiner E-Mail-Adresse eintragen, um einmalig informiert zu werden, sobald sie wieder möglich sind. Wir senden dir zuerst eine Bestätigungs-E-Mail (Double-Opt-in) über Resend (siehe Abschnitt 4). Gespeichert wird deine Adresse erst, nachdem du den Link darin geöffnet hast; ohne Bestätigung wird nichts gespeichert. Rechtsgrundlage ist deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO. Wir verwenden die Adresse nur für diese eine Benachrichtigung und löschen sie nach dem Versand dieser Benachrichtigung. Du kannst deine Einwilligung jederzeit widerrufen, über den Löschlink in der E-Mail oder per Nachricht an die im Impressum genannte Adresse; die bis dahin erfolgte Verarbeitung bleibt rechtmäßig.",
+                ],
+            },
         ],
         analytics: {
             title: "Optionale Analyse (nur auf dieser Instanz aktiviert)",
@@ -180,6 +186,12 @@ const content: Record<"de" | "en", { title: string; sections: Section[]; analyti
                     "You can immediately and permanently delete your account and all associated data (invoices, quotes, customers, products, expenses, receipts, and settings) yourself at any time in the account settings (\"Settings → Account → Delete Account\") with a single click, without manual review or waiting period.",
                 ],
             },
+            {
+                title: "11. Notification when sign-ups are paused",
+                paragraphs: [
+                    "While new sign-ups are temporarily paused, you can enter your e-mail address to be told once when they are possible again. We first send you a confirmation e-mail (double opt-in) via Resend (see section 4). Your address is stored only after you have opened the link in it; without confirmation nothing is stored. The legal basis is your consent under Art. 6(1)(a) GDPR. We use the address only for this one notification and delete it after sending that notification. You can withdraw your consent at any time using the removal link in the e-mail or by writing to the address in the imprint; processing until then remains lawful.",
+                ],
+            },
         ],
         analytics: {
             title: "Optional Analytics (enabled on this instance only)",
@@ -228,7 +240,7 @@ export default function DatenschutzClient({ operator }: { operator: Operator | n
                         </h1>
 
                         {sections.map((section) => (
-                            <section key={section.title}>
+                            <section key={section.title} id={/^11\./.test(section.title) ? "warteliste" : undefined}>
                                 <h2>{section.title}</h2>
                                 {section.paragraphs?.map((text) => (
                                     <p key={text} style={{ fontSize: 15 }}>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import type { FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Mail, User } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { authErrorKind, authErrorText, type AuthErrorKind } from "@/lib/authErro
 import AuthShell from "@/components/auth/AuthShell";
 import { FormError, GoogleMark, PasswordInput } from "@/components/auth/AuthFields";
 import Link from "next/link";
+import SignupPausedNotice, { useSignupStatus } from "@/components/auth/SignupPausedNotice";
 
 type RegisterErrors = {
     name?: string;
@@ -25,8 +26,10 @@ type RegisterErrors = {
     acceptPolicy?: string;
 };
 
-export default function RegisterPage() {
+function RegisterForm() {
     const router = useRouter();
+    const paused = useSignupStatus()?.paused ?? null;
+    const waitlistOutcome = useSearchParams().get("waitlist");
     const { register } = useAuth();
     const { t, language } = useLanguage();
     const l = (de: string, en: string) => (language === "de" ? de : en);
@@ -86,6 +89,26 @@ export default function RegisterPage() {
     const passwordHint = password.length > 0 && password.length < 8
         ? l(`Noch ${8 - password.length} Zeichen`, `${8 - password.length} more characters`)
         : l("Mindestens 8 Zeichen", "At least 8 characters");
+
+    if (paused || (paused === null && waitlistOutcome)) {
+        return (
+            <AuthShell
+                mode="register"
+                title={l("Konto erstellen", "Create your account")}
+                subtitle={l("Neue Registrierungen sind vorübergehend pausiert.", "New sign-ups are temporarily paused.")}
+                footer={
+                    <p className="mt-[22px] text-center text-sm text-[#5b6b82]">
+                        {t("auth.hasAccount")}{" "}
+                        <Link href="/login" className="font-semibold">
+                            {t("auth.signInNow")}
+                        </Link>
+                    </p>
+                }
+            >
+                <SignupPausedNotice outcome={waitlistOutcome} />
+            </AuthShell>
+        );
+    }
 
     return (
         <AuthShell
@@ -224,5 +247,13 @@ export default function RegisterPage() {
                 </>
             )}
         </AuthShell>
+    );
+}
+
+export default function RegisterPage() {
+    return (
+        <Suspense fallback={null}>
+            <RegisterForm />
+        </Suspense>
     );
 }

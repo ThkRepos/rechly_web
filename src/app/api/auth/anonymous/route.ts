@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, SESSION_COOKIE_NAME } from "@/lib/appwrite-server";
+import { guestSignupBlocked, SIGNUPS_PAUSED_MESSAGE } from "@/lib/server/signupPause";
 import { AUTH_LIMITS, clientIp, rateLimit } from "@/lib/server/security";
 
 /**
@@ -22,6 +23,13 @@ export async function POST(request: NextRequest) {
             return NextResponse.json(
                 { error: "Too many attempts. Please wait a minute and try again." },
                 { status: 429, headers: { "Retry-After": String(limit.retryAfterSec ?? 60) } },
+            );
+        }
+
+        if (guestSignupBlocked()) {
+            return NextResponse.json(
+                { error: SIGNUPS_PAUSED_MESSAGE, code: "signups_paused" },
+                { status: 503, headers: { "Retry-After": "3600" } },
             );
         }
 

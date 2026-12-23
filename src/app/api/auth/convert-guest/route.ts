@@ -3,6 +3,7 @@ import { createAdminClient, getLoggedInUser } from "@/lib/appwrite-server";
 import { getFileSigningSecret } from "@/lib/mcp/fileLinks";
 import { verifyAccountLink } from "@/lib/mcp/accountLinks";
 import { convertGuest, CONVERT_ERRORS, type GuestUsersApi } from "@/lib/server/guestAccounts";
+import { accountSignupBlocked, SIGNUPS_PAUSED_MESSAGE } from "@/lib/server/signupPause";
 import { AUTH_LIMITS, clientIp, rateLimit } from "@/lib/server/security";
 import { setSessionCookieOn, startSessionWithVerification } from "@/lib/server/sessionStart";
 
@@ -27,6 +28,14 @@ export async function POST(request: NextRequest) {
         body = (await request.json()) as Record<string, unknown>;
     } catch {
         return NextResponse.json({ error: CONVERT_ERRORS.invalid }, { status: 400 });
+    }
+
+    // Turning a guest into a permanent account is a new registration.
+    if (accountSignupBlocked(body.email)) {
+        return NextResponse.json(
+            { error: SIGNUPS_PAUSED_MESSAGE, code: "signups_paused" },
+            { status: 503, headers: { "Retry-After": "3600" } },
+        );
     }
 
     let userId: string | null = null;

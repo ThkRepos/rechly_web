@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/appwrite-server";
 import { setSessionCookieOn, startSessionWithVerification } from "@/lib/server/sessionStart";
 import { AUTH_LIMITS, clientIp, rateLimit } from "@/lib/server/security";
+import { accountSignupBlocked, SIGNUPS_PAUSED_MESSAGE } from "@/lib/server/signupPause";
 import { ID } from "node-appwrite";
 
 export async function POST(request: NextRequest) {
@@ -25,6 +26,13 @@ export async function POST(request: NextRequest) {
             return NextResponse.json(
                 { error: "Email, password, and name are required" },
                 { status: 400 }
+            );
+        }
+
+        if (accountSignupBlocked(email)) {
+            return NextResponse.json(
+                { error: SIGNUPS_PAUSED_MESSAGE, code: "signups_paused" },
+                { status: 503, headers: { "Retry-After": "3600" } }
             );
         }
 

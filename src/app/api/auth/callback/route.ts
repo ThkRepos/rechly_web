@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { AUTH_NEXT_COOKIE, safeAuthNext } from "@/lib/server/authNext";
 import {
+    createAdminClient,
     createSessionFromOAuth,
     createSessionClient,
+    deleteSessionCookie,
 } from "@/lib/appwrite-server";
+import { accountSignupBlocked, isFreshRegistration, signupPauseMode } from "@/lib/server/signupPause";
 
 /**
  * Get the actual origin (handles proxies/load balancers)
@@ -115,6 +118,29 @@ export async function GET(request: NextRequest) {
             return NextResponse.redirect(
                 `${origin}/login?error=session_creation_failed`
             );
+        }
+
+        // Sign-ups paused: Appwrite creates the user itself on the first Google
+        // login, so check here and remove an account that was created just now
+        // (an existing user's registration date is older).
+        if (signupPauseMode() !== "off") {
+            try {
+                // Look the user up with the admin key, by the id Appwrite gave us,
+                // so the check never depends on the session cookie just set.
+                const { users } = await createAdminClient();
+                const user = await users.get(userId);
+                if (isFreshRegistration(user.registration) && accountSignupBlocked(user.email)) {
+                    await users.delete(user.$id);
+                    await deleteSessionCookie();
+                    const response = NextResponse.redirect(`${origin}/login?error=signups_paused`);
+                    response.cookies.delete(AUTH_NEXT_COOKIE);
+                    return response;
+                }
+            } catch (pauseError) {
+                // Never lock out a returning user because of a failed check: let
+                // the sign-in through and log it (the pause is best effort here).
+                console.error("Sign-up pause check failed:", pauseError instanceof Error ? pauseError.message : "unknown");
+            }
         }
 
         // Google sign-in started on the AI connect page: go back to consent.

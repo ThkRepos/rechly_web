@@ -18,3 +18,11 @@ SFTP_REMOTE_DIR="appwrite-backups"
 
 # Optional push heartbeat URL (alerts if daily cron misses or fails)
 HEARTBEAT_URL=""
+
+# Optional off-server copy to Cloudflare R2 (token limited to the one bucket, Object Read & Write).
+# Enter the two secrets with set-r2-credentials.sh, not by hand, so they never land in shell history.
+R2_ENDPOINT=""          # e.g. https://<account-id>.eu.r2.cloudflarestorage.com for an EU-jurisdiction bucket
+R2_BUCKET=""
+R2_PREFIX="appwrite/"
+R2_ACCESS_KEY_ID=""
+R2_SECRET_ACCESS_KEY=""

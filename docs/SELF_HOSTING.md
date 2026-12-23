@@ -36,6 +36,7 @@ Configure your Next.js / Coolify environment variables using `deploy/self-hosted
 
 1. Generate an `age` keypair (`age-keygen`), store the private key offline in your password manager, and place **only** the public `age1...` recipient key in `/opt/appwrite/backup/backup.conf` (`chmod 600`, template in `deploy/appwrite/backup.conf.example`).
 2. Install `deploy/appwrite/backup-appwrite.sh` (`chmod 700`) and schedule it via cron. Each run creates an `age`-encrypted `.tar.age` archive containing a single-transaction `mariadb-dump`, the `appwrite-uploads` volume, and `/opt/appwrite/{docker-compose.yml,.env}`, with optional off-site SFTP upload.
+3. Prove that a restore works: run `deploy/appwrite/restore-test.sh <archive.tar.age> <age-key-file>` on a scratch machine with Docker (never on the production server). It decrypts the archive, checks the checksums, loads the dump into a throwaway MariaDB and prints user counts. Repeat the test regularly, and set `HEARTBEAT_URL` so a failed nightly run is noticed.
 
 ## 5. Migrating an Existing Project
 
