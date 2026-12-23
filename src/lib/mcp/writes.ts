@@ -10,6 +10,7 @@ import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
 import { clientNotFoundMessage, findInvoiceDoc, invoiceNotFoundMessage, skontoFields } from "./queries";
 import { NO_SKONTO_MESSAGE, writeInvoiceStatus } from "@/lib/server/invoiceStatusWrite";
 import { roundCurrency } from "@/lib/currencyUtils";
+import { isAppwriteId } from "@/lib/server/appwriteId";
 import { berlinIsoDate } from "@/lib/localDate";
 import { productUnit } from "@/lib/units";
 import { canDeleteInvoice } from "@/lib/invoiceStatus";
@@ -192,6 +193,7 @@ export type UpdateClientInput = Partial<CreateClientInput> & { client_id: string
 export async function updateClientRecord(db: Databases, userId: string, input: UpdateClientInput) {
     let doc;
     try {
+        if (!isAppwriteId(input.client_id)) throw new Error("invalid id");
         doc = await db.getDocument(DATABASE_ID, COLLECTIONS.CLIENTS, input.client_id);
     } catch {
         doc = null;

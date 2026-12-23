@@ -6,7 +6,7 @@ umask 077
 CONF="${CONF_FILE:-/opt/appwrite/backup/backup.conf}"
 [[ -f "$CONF" ]] || { echo "missing $CONF" >&2; exit 1; }
 read -rp "R2 endpoint (https://<account-id>.eu.r2.cloudflarestorage.com): " endpoint
-read -rp "Bucket name [rechly-backups]: " bucket; bucket="${bucket:-rechly-backups}"
+read -rp "Bucket name: " bucket
 read -rp "Access Key ID: " key_id
 read -rsp "Secret Access Key (hidden): " secret; echo
 for v in "$endpoint" "$bucket" "$key_id" "$secret"; do [[ -n "$v" && "$v" != *\"* && "$v" != *$'\n'* ]] || { echo "empty or invalid value" >&2; exit 1; }; done

@@ -131,7 +131,7 @@ function createMockAppwrite(initialClients: Array<Record<string, unknown>> = [])
     const deps: MigrationImportDeps = {
         createSessionClient: async () => ({
             account: {
-                get: async () => ({ $id: "user-1", email: "bohl@example.de" }),
+                get: async () => ({ $id: "user-1", email: "user@example.invalid" }),
             },
         }),
         createAdminClient: async () => ({
@@ -164,7 +164,7 @@ describe("CSV Client Migration Mapping & Route Handler", () => {
             {
                 label: "semicolon + LF",
                 bytes: new TextEncoder().encode(
-                    "Name;Straße;PLZ;Ort\nBOHL Bagger & Autokran;Neue Ziegelhütte 10;67699;Schneckenhausen",
+                    "Name;Straße;PLZ;Ort\nBeispiel Bau GmbH;Musterweg 10;12345;Musterstadt",
                 ),
             },
             {
@@ -174,20 +174,20 @@ describe("CSV Client Migration Mapping & Route Handler", () => {
                     0xbb,
                     0xbf,
                     ...new TextEncoder().encode(
-                        "Name;Straße;PLZ;Ort\r\nBOHL Bagger & Autokran;Neue Ziegelhütte 10;67699;Schneckenhausen\r\n",
+                        "Name;Straße;PLZ;Ort\r\nBeispiel Bau GmbH;Musterweg 10;12345;Musterstadt\r\n",
                     ),
                 ]),
             },
             {
                 label: "semicolon + Mac CR + Name/Firma header",
                 bytes: new TextEncoder().encode(
-                    "Name/Firma;Straße;PLZ;Ort\rBOHL Bagger & Autokran;Neue Ziegelhütte 10;67699;Schneckenhausen\r",
+                    "Name/Firma;Straße;PLZ;Ort\rBeispiel Bau GmbH;Musterweg 10;12345;Musterstadt\r",
                 ),
             },
             {
                 label: "comma + LF",
                 bytes: new TextEncoder().encode(
-                    "Name,Straße,PLZ,Ort\nBOHL Bagger & Autokran,Neue Ziegelhütte 10,67699,Schneckenhausen",
+                    "Name,Straße,PLZ,Ort\nBeispiel Bau GmbH,Musterweg 10,12345,Musterstadt",
                 ),
             },
         ];
@@ -201,10 +201,10 @@ describe("CSV Client Migration Mapping & Route Handler", () => {
 
             assert.equal(invalidRows.length, 0, label);
             assert.equal(clients.length, 1, label);
-            assert.equal(clients[0].name, "BOHL Bagger & Autokran", label);
-            assert.equal(clients[0].address_line1, "Neue Ziegelhütte 10", label);
-            assert.equal(clients[0].postal_code, "67699", label);
-            assert.equal(clients[0].city, "Schneckenhausen", label);
+            assert.equal(clients[0].name, "Beispiel Bau GmbH", label);
+            assert.equal(clients[0].address_line1, "Musterweg 10", label);
+            assert.equal(clients[0].postal_code, "12345", label);
+            assert.equal(clients[0].city, "Musterstadt", label);
             assert.equal(clients[0].country, "Deutschland", label);
             assert.equal(clients[0].client_type, "company", label);
 
@@ -238,13 +238,13 @@ describe("CSV Client Migration Mapping & Route Handler", () => {
         }
     });
 
-    it("imports minimal BOHL client via route handler with skipDuplicates on and off against Appwrite schema", async () => {
+    it("imports minimal client via route handler with skipDuplicates on and off against Appwrite schema", async () => {
         const csvBytes = new Uint8Array([
             0xef,
             0xbb,
             0xbf,
             ...new TextEncoder().encode(
-                "Name;Straße;PLZ;Ort\r\nBOHL Bagger & Autokran;Neue Ziegelhütte 10;67699;Schneckenhausen\r\n",
+                "Name;Straße;PLZ;Ort\r\nBeispiel Bau GmbH;Musterweg 10;12345;Musterstadt\r\n",
             ),
         ]);
         const parsed = parseCsvTextToRows(decodeFileBuffer(csvBytes));
@@ -290,7 +290,7 @@ describe("CSV Client Migration Mapping & Route Handler", () => {
     it("imports 2 valid rows and reports 1 failed with clear reason when a 3-row CSV has 1 nameless row", async () => {
         const csv = [
             "Name;Straße;PLZ;Ort",
-            "BOHL Bagger & Autokran;Neue Ziegelhütte 10;67699;Schneckenhausen",
+            "Beispiel Bau GmbH;Musterweg 10;12345;Musterstadt",
             ";Hauptstraße 5;67655;Kaiserslautern",
             "Muster Bau GmbH;;;",
         ].join("\r\n");

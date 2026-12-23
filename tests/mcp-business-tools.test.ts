@@ -155,6 +155,7 @@ describe("MCP business tools", () => {
         assert.equal(clients[0].postal_code, "20095");
         assert.equal((await callTool("update_client", { client_id: "user-b-client", city: "X" })).isError, true);
         assert.equal((await callTool("update_client", { client_id: "user-a-client", name: "" })).isError, true);
+        assert.equal((await callTool("update_client", { client_id: "../user-a-client", city: "X" })).isError, true);
     });
 
     it("get_stats sums issued net and VAT for a period", async () => {

@@ -2,8 +2,8 @@ name: Image
 
 # Builds the production image on GitHub and pushes it to GitHub Container
 # Registry, so the server that runs rechly.de only pulls and starts it.
-# Building on the server itself used up its memory and took every site on
-# it down. After the push, Coolify is told to deploy the new image.
+# Building on the server itself is too heavy for it. After the push,
+# Coolify is told to deploy the new image.
 
 on:
   push:
