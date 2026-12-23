@@ -1,4 +1,6 @@
-import { parseEInvoiceData, parseGTIN, type PartyIdentifier } from "./identifiers";
+import { COUNTRY_CODES, parseEInvoiceData, parseGTIN, type PartyIdentifier } from "./identifiers";
+import { effectiveZeroVat, vatCategory, type ZeroVat } from "./zeroVat";
+import { isEuCountryName } from "@/lib/euCountries";
 /**
  * XRechnung 3.0 / EN 16931 XML generation (UN/CEFACT CII D16B)
  */
@@ -30,18 +32,69 @@ export function unitCode(unit?: string): string {
     return UNIT_CODES[key] || "C62";
 }
 
-/** Country names → ISO 3166-1 alpha-2 (BR-CL-14) */
-const COUNTRY_CODES: Record<string, string> = {
-    deutschland: "DE", germany: "DE", schweiz: "CH", switzerland: "CH",
-    österreich: "AT", austria: "AT", frankreich: "FR", france: "FR",
-    luxemburg: "LU", luxembourg: "LU", niederlande: "NL", belgien: "BE",
-    italien: "IT", spanien: "ES", polen: "PL", dänemark: "DK",
-    "vereinigtes königreich": "GB", großbritannien: "GB", usa: "US",
-};
-export function countryCode(country?: string): string {
+/** Country names (German and English) → ISO 3166-1 alpha-2 (BR-CL-14) */
+let countryNames: Map<string, string> | undefined;
+function knownCountryCode(country?: string): string | undefined {
     const c = (country || "").trim();
-    if (/^[A-Za-z]{2}$/.test(c)) return c.toUpperCase();
-    return COUNTRY_CODES[c.toLowerCase()] || "DE";
+    if (/^[A-Za-z]{2}$/.test(c)) return c.toUpperCase() === "EL" ? "GR" : c.toUpperCase();
+    if (!countryNames) {
+        countryNames = new Map([["großbritannien", "GB"], ["england", "GB"], ["usa", "US"], ["holland", "NL"], ["tschechische republik", "CZ"]]);
+        for (const language of ["de", "en"]) {
+            const names = new Intl.DisplayNames([language], { type: "region" });
+            for (const code of COUNTRY_CODES) countryNames.set((names.of(code) ?? code).toLowerCase(), code);
+        }
+    }
+    return countryNames.get(c.toLowerCase());
+}
+export function countryCode(country?: string): string {
+    return knownCountryCode(country) ?? "DE";
+}
+
+/**
+ * What the chosen reason for 0 % VAT requires. Checked before the export, so
+ * the user reads which field is missing instead of a rejected file.
+ */
+function validateZeroVat(zeroVat: ZeroVat, invoice: InvoiceWithDetails, company: UserCompany): string[] {
+    const errors: string[] = [];
+    const client = invoice.client;
+    const buyerVatId = (client?.vat_id || "").replace(/\s+/g, "").toUpperCase();
+    const buyerCountry = knownCountryCode(client?.country || "DE");
+    const foreign = zeroVat.reason === "intra_eu_supply" || zeroVat.reason === "export" || zeroVat.reason === "outside_scope";
+    if (client && !buyerCountry && (foreign || zeroVat.reason === "reverse_charge"))
+        errors.push(`Land des Kunden „${client.country}“ ist unbekannt. Bitte beim Kunden ein Land auswählen`);
+
+    if (zeroVat.reason === "reverse_charge" || zeroVat.reason === "intra_eu_supply") {
+        const label = zeroVat.reason === "reverse_charge" ? "Steuerschuldnerschaft des Leistungsempfängers" : "eine innergemeinschaftliche Lieferung";
+        // BR-AE-02, BR-IC-02; BR-CO-09 for the country prefix.
+        if (!buyerVatId) errors.push(`USt-IdNr. des Kunden fehlt (nötig für ${label})`);
+        else if (!/^[A-Z]{2}/.test(buyerVatId)) errors.push("USt-IdNr. des Kunden muss mit dem Länderkürzel beginnen (z. B. ATU12345678)");
+    }
+    if (zeroVat.reason === "reverse_charge") {
+        // § 14a Abs. 1 UStG: both VAT IDs for services taxed in another EU country.
+        if (!company.vat_id && buyerCountry && buyerCountry !== "DE" && isEuCountryName(buyerCountry))
+            errors.push("USt-IdNr. der Firma fehlt (nötig für Leistungen an Unternehmen im EU-Ausland)");
+    }
+    if (zeroVat.reason === "intra_eu_supply") {
+        // BR-IC-02
+        if (!company.vat_id) errors.push("USt-IdNr. der Firma fehlt (nötig für eine innergemeinschaftliche Lieferung)");
+        if (buyerVatId.startsWith("DE"))
+            errors.push("Eine innergemeinschaftliche Lieferung braucht eine USt-IdNr. des Kunden aus einem anderen EU-Land");
+        // BR-IC-12: the country the goods went to
+        const delivery = invoice.e_invoice?.delivery?.country ?? buyerCountry;
+        if (delivery === "DE")
+            errors.push("Eine innergemeinschaftliche Lieferung geht in ein anderes EU-Land. Bitte das Land des Kunden oder den Lieferort prüfen");
+    }
+    // BR-G-02
+    if (zeroVat.reason === "export" && !company.vat_id) errors.push("USt-IdNr. der Firma fehlt (nötig für eine Ausfuhrlieferung)");
+    if (zeroVat.reason === "outside_scope") {
+        // BR-O-11/12: this category cannot be combined with taxed lines.
+        if (invoice.items.some((item) => item.tax_rate_percent !== 0))
+            errors.push("Nicht steuerbare Leistungen brauchen eine eigene Rechnung ohne Positionen mit Umsatzsteuer");
+        // BR-O-02 forbids the VAT IDs in the XML, so BR-CO-26 needs another seller id.
+        if (!company.tax_number)
+            errors.push("Steuernummer der Firma fehlt (nötig für nicht steuerbare Leistungen)");
+    }
+    return errors;
 }
 
 /**
@@ -110,6 +163,8 @@ export function validateXRechnung(
     try {
         parseEInvoiceData(invoice.e_invoice);
         for (const item of invoice.items || []) parseGTIN(item.gtin);
+        const zeroVat = effectiveZeroVat(invoice.items, company.is_small_business, parseEInvoiceData(invoice.e_invoice).zero_vat);
+        if (zeroVat) errors.push(...validateZeroVat(zeroVat, invoice, company));
     } catch (error) { errors.push(error instanceof Error ? error.message : "Ungültige Kennung"); }
     return errors;
 }
@@ -138,8 +193,23 @@ export function generateXRechnungXML(
     const partyId = (id?: PartyIdentifier) => !id ? "" : id.scheme
         ? `<ram:GlobalID schemeID="${id.scheme}">${escapeXml(id.value)}</ram:GlobalID>`
         : `<ram:ID>${escapeXml(id.value)}</ram:ID>`;
-    const delivery = identifiers.delivery;
     const client = invoice.client!;
+    const categoryOf = (rate: number) => vatCategory(rate, company.is_small_business, invIdentifiers.zero_vat);
+    const headerCategories = invoice.items.map((item) => categoryOf(item.tax_rate_percent).code);
+    // BR-O-02 and BR-O-05: no VAT IDs and no line rate when the supply is outside the scope of VAT.
+    const isOutsideScope = headerCategories.includes("O");
+    // BR-IC-12: an intra-Community supply states where the goods went; without
+    // a separate delivery location that is the customer's address.
+    const delivery = headerCategories.includes("K")
+        ? invIdentifiers.delivery ?? {
+              name: client.name,
+              street: client.address_line1 || "",
+              postal_code: client.postal_code || "",
+              city: client.city || "",
+              country: countryCode(client.country),
+              identifier: undefined,
+          }
+        : identifiers.delivery;
     const sellerEmail = (company.email || "").trim();
     const sellerPhone = (company.phone || "").trim();
     const clientEmail = (client.email || "").trim();
@@ -172,7 +242,7 @@ export function generateXRechnungXML(
             ? `<ram:SpecifiedTradePaymentTerms>${termsText ? `<ram:Description>${escapeXml(termsText)}</ram:Description>` : ""}${dueDate ? `<ram:DueDateDateTime><udt:DateTimeString format="102">${dueDate}</udt:DateTimeString></ram:DueDateDateTime>` : ""}</ram:SpecifiedTradePaymentTerms>`
             : "";
 
-    const sellerVatId = company.vat_id || "";
+    const sellerVatId = isOutsideScope ? "" : company.vat_id || "";
     const sellerTaxNum = company.tax_number || "";
 
     // XML amounts are always NET (EN 16931). Stored item prices are net in
@@ -207,7 +277,7 @@ export function generateXRechnungXML(
             const xmlQuantity =
                 rawNetUnitPrice < 0 ? -item.quantity : item.quantity;
             const vatRate = item.tax_rate_percent;
-            const vatCode = vatRate === 0 ? "E" : "S";
+            const vatCode = categoryOf(vatRate).code;
 
             return `
     <ram:IncludedSupplyChainTradeLineItem>
@@ -231,7 +301,7 @@ export function generateXRechnungXML(
         <ram:ApplicableTradeTax>
           <ram:TypeCode>VAT</ram:TypeCode>
           <ram:CategoryCode>${vatCode}</ram:CategoryCode>
-          <ram:RateApplicablePercent>${vatRate}</ram:RateApplicablePercent>
+          ${vatCode === "O" ? "" : `<ram:RateApplicablePercent>${vatRate}</ram:RateApplicablePercent>`}
         </ram:ApplicableTradeTax>
         <ram:SpecifiedTradeSettlementLineMonetarySummation>
           <ram:LineTotalAmount>${lineNet.toFixed(2)}</ram:LineTotalAmount>
@@ -260,23 +330,19 @@ export function generateXRechnungXML(
 
     const taxEntries = Array.from(vatBreakdown.entries())
         .map(([rate, amounts]) => {
-            const vatCode = rate === 0 ? "E" : "S";
-            // BR-E-10: an exempt (E) breakdown needs an exemption reason
-            const exemption =
-                rate === 0
-                    ? `<ram:ExemptionReason>${
-                          company.is_small_business
-                              ? "Kein Ausweis von Umsatzsteuer, da Kleinunternehmer gemäß § 19 UStG"
-                              : "Steuerbefreite Leistung"
-                      }</ram:ExemptionReason>`
-                    : "";
+            const category = categoryOf(rate);
+            // BR-E-10, BR-AE-10, BR-IC-10, BR-G-10, BR-O-10 need a reason; BR-Z-10 forbids one.
+            const exemption = category.reasonText
+                ? `<ram:ExemptionReason>${escapeXml(category.reasonText)}</ram:ExemptionReason>`
+                : "";
             return `
     <ram:ApplicableTradeTax>
       <ram:CalculatedAmount>${amounts.vat.toFixed(2)}</ram:CalculatedAmount>
       <ram:TypeCode>VAT</ram:TypeCode>
       ${exemption}
       <ram:BasisAmount>${amounts.net.toFixed(2)}</ram:BasisAmount>
-      <ram:CategoryCode>${vatCode}</ram:CategoryCode>
+      <ram:CategoryCode>${category.code}</ram:CategoryCode>
+      ${category.reasonCode ? `<ram:ExemptionReasonCode>${category.reasonCode}</ram:ExemptionReasonCode>` : ""}
       <ram:RateApplicablePercent>${rate}</ram:RateApplicablePercent>
     </ram:ApplicableTradeTax>`;
         })
@@ -350,7 +416,7 @@ export function generateXRechnungXML(
           <ram:CountryID>${countryCode(client.country)}</ram:CountryID>
         </ram:PostalTradeAddress>
         ${clientEmail ? `<ram:URIUniversalCommunication><ram:URIID schemeID="EM">${escapeXml(clientEmail)}</ram:URIID></ram:URIUniversalCommunication>` : (client.leitweg_id ? `<ram:URIUniversalCommunication><ram:URIID schemeID="0204">${escapeXml(client.leitweg_id)}</ram:URIID></ram:URIUniversalCommunication>` : "")}
-        ${client.vat_id ? `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${escapeXml(client.vat_id)}</ram:ID></ram:SpecifiedTaxRegistration>` : ""}
+        ${client.vat_id && !isOutsideScope ? `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${escapeXml(client.vat_id)}</ram:ID></ram:SpecifiedTaxRegistration>` : ""}
       </ram:BuyerTradeParty>
       ${invoice.purchase_order_ref?.trim() ? `<ram:BuyerOrderReferencedDocument><ram:IssuerAssignedID>${escapeXml(invoice.purchase_order_ref.trim())}</ram:IssuerAssignedID></ram:BuyerOrderReferencedDocument>` : ""}
     </ram:ApplicableHeaderTradeAgreement>

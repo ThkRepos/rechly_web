@@ -16,6 +16,11 @@ required.
   enter an invoice-specific delivery address. No branch is selected automatically.
 - Each invoice line has a collapsed optional EAN / GTIN field. Leading zeros
   are retained. GTIN-8, -12, -13 and -14 require a valid check digit.
+- 0% VAT: a new invoice with a 0% line asks for the reason (reverse charge,
+  intra-Community supply, export, not taxable in Germany, photovoltaics, other
+  exemption). It decides the VAT category in the XML and the note on the PDF. A
+  customer can carry a default. Stored as `zero_vat` in `eInvoiceData`, so no
+  migration is needed. Not shown for small businesses (§ 19 UStG).
 - Choose GLN / `0088` for a 13-digit identifier with a valid GS1 check digit, or
   leave the scheme empty for an internal identifier. Other schemes are rejected.
 

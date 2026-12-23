@@ -1,3 +1,4 @@
+import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
 import { Query, type Databases, type Models } from "node-appwrite";
 import { grossUnitPrice, roundCurrency } from "@/lib/currencyUtils";
 import { berlinIsoDate } from "@/lib/localDate";
@@ -259,6 +260,7 @@ export async function getInvoice(db: McpQueryDatabase, userId: string, invoiceRe
         clientNames(db, userId),
     ]);
     const gross = doc.priceMode === "gross";
+    const zeroVat = readEInvoiceData(doc.eInvoiceData).zero_vat;
     return {
         id: doc.$id,
         invoice_number: doc.invoiceNumber,
@@ -271,6 +273,7 @@ export async function getInvoice(db: McpQueryDatabase, userId: string, invoiceRe
         total_vat: doc.totalVat ?? 0,
         total_gross: doc.totalGross ?? 0,
         notes: doc.notes ?? null,
+        ...(zeroVat ? { zero_vat_reason: zeroVat.reason, ...(zeroVat.note ? { zero_vat_note: zeroVat.note } : {}) } : {}),
         // Only on documents written with gross prices. `price` stays the net
         // unit price everywhere; `price_gross` is what the user entered.
         ...(gross ? { price_mode: "gross" as const } : {}),

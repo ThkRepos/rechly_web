@@ -219,6 +219,9 @@ export async function completeItems(
     return { items, missing, assumptions, warnings };
 }
 
+export const ZERO_VAT_REASON_WARNING =
+    "Mindestens eine Position hat 0 % Umsatzsteuer, aber der Grund ist nicht angegeben (zum Beispiel Reverse Charge oder innergemeinschaftliche Lieferung). Davon hängt die Steuerkategorie der E-Rechnung ab. Bitte den Nutzer fragen und mit update_invoice_draft (zero_vat_reason) nachtragen oder beim Entwurf in Rechly auswählen, bevor er versendet wird.";
+
 const dayNumber = (isoDate: string) => Date.parse(`${isoDate}T00:00:00Z`) / 86_400_000;
 
 /**

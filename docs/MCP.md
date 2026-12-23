@@ -134,7 +134,9 @@ guessing (`src/lib/mcp/guard.ts`, covered by `tests/mcp-never-raw-error.test.ts`
   candidates), quantity 1, the VAT rate of the account (0 for
   Kleinunternehmer, else the product's rate or 19), net prices unless
   `price_mode` is `gross`, and for invoices the due date from the account's
-  payment term. The result lists these as `assumptions`, plus `warnings`
+  payment term. Lines with 0 % need a reason (`zero_vat_reason`), because it
+  decides the VAT category of the e-invoice; without one the draft is saved
+  with a warning. The result lists these as `assumptions`, plus `warnings`
   and `next_steps` (for example company data a PDF still needs).
   `update_invoice_draft` fills new lines (`add_items`) the same way.
 - **Warnings instead of silence:** a due date before the invoice date, an

@@ -1,5 +1,6 @@
 "use client";
 import HelpLink from "./HelpLink";
+import { ZeroVatReasonField } from "./ZeroVatReasonField";
 
 import { useLanguage } from "@/contexts/LanguageContext";
 import { parseIdentifier, type EInvoiceData, type PartyIdentifier, type DeliveryLocation } from "@/lib/eRechnung/identifiers";
@@ -134,6 +135,14 @@ export function EInvoiceFieldsControlled({ value, onChange, seller = false }: {
                         onChange(seller ? { ...data, seller_identifier: identifier } : { ...data, buyer_identifier: identifier })
                     }
                 />
+                {!seller && (
+                    <ZeroVatReasonField
+                        allowNone
+                        label={t("zeroVat.clientDefault")}
+                        value={data.zero_vat}
+                        onChange={(zero_vat) => onChange({ ...data, zero_vat })}
+                    />
+                )}
                 {!seller && (
                     <div className="flex flex-col gap-4">
                         {locations.map((location, index) => (

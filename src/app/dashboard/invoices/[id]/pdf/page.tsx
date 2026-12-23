@@ -1,4 +1,5 @@
 "use client";
+import { effectiveZeroVat, zeroVatNotice } from "@/lib/eRechnung/zeroVat";
 import {
     formatDeliveryLocation,
     formatPartyIdentifier,
@@ -293,6 +294,7 @@ const InvoicePDF = ({
     const deliveryLine = formatDeliveryLocation(
         invoice.e_invoice?.delivery || company?.e_invoice?.delivery,
     );
+    const zeroVatText = zeroVatNotice(effectiveZeroVat(invoice.items, company?.is_small_business, invoice.e_invoice?.zero_vat), language);
     const accent = resolveAccentColor(company);
     const documentTexts = resolveDocumentTexts(company, invoice.correction_type ? "correction" : "invoice");
     const creditText = rechlyCreditText(company, language);
@@ -341,6 +343,11 @@ const InvoicePDF = ({
                         {invoice.client?.email && (
                             <Text style={styles.addressText}>
                                 {invoice.client.email}
+                            </Text>
+                        )}
+                        {invoice.client?.vat_id && (
+                            <Text style={styles.addressText}>
+                                {language === "en" ? "VAT ID" : "USt-IdNr."}: {invoice.client.vat_id}
                             </Text>
                         )}
                         {buyerIdLine && (
@@ -533,6 +540,13 @@ const InvoicePDF = ({
                                 ? "No VAT is charged according to § 19 UStG (small business regulation)."
                                 : "Gemäß §19 UStG wird keine Umsatzsteuer berechnet."}
                         </Text>
+                    </View>
+                )}
+
+                {/* Reason for 0 % VAT (§ 14 Abs. 4 Nr. 8, § 14a UStG) */}
+                {zeroVatText && (
+                    <View style={styles.paymentTerms}>
+                        <Text>{zeroVatText}</Text>
                     </View>
                 )}
 

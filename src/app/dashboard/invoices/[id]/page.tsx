@@ -38,6 +38,7 @@ import { getCompanyInfo } from "@/lib/companyService";
 import DunningCard from "@/components/DunningCard";
 import InvoiceStatusBadge from "@/components/dashboard/InvoiceStatusBadge";
 import { daysOverdue, canChangeInvoiceStatus, canDeleteInvoice } from "@/lib/invoiceStatus";
+import { hasZeroVatLine } from "@/lib/eRechnung/zeroVat";
 import { ComplianceReportCard } from "@/components/dashboard/ComplianceReportCard";
 import MissingCompanyHint from "@/components/dashboard/MissingCompanyHint";
 import { runInvoiceAssistant } from "@/lib/aiService";
@@ -811,6 +812,7 @@ export default function InvoiceDetailPage() {
                 lineCount={invoice.items?.length ?? 0}
                 isSmallBusiness={Boolean(company?.is_small_business)}
                 hasServicePeriod={Boolean(invoice.delivery_date || invoice.delivery_date_start || invoice.delivery_date_end)}
+                hasZeroVatReason={!company?.is_small_business && hasZeroVatLine(invoice.items) ? Boolean(invoice.e_invoice?.zero_vat) : undefined}
                 hasBuyerLeitwegOrVat={Boolean(invoice.client?.leitweg_id || invoice.client?.vat_id)}
             />
             </div>

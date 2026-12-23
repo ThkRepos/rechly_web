@@ -102,6 +102,39 @@ describe("MCP update_invoice_draft (B3)", () => {
         assert.equal(String(doc.dueDate).slice(0, 10), "2027-01-31");
     });
 
+    it("0 % lines: warns without a reason, stores the reason and keeps it on later edits", async () => {
+        const items = [{ description: "Softwareentwicklung", quantity: 1, price: 100, tax_rate_percent: 0 }];
+        const draft = json(await callTool("create_invoice", { client_id: `${USER}-client`, items, allow_duplicate: true }));
+        assert.match(draft.warnings.join(" "), /zero_vat_reason/);
+        assert.equal("zero_vat_reason" in draft, false);
+
+        const changed = json(await callTool("update_invoice_draft", { invoice_id: draft.id, zero_vat_reason: "reverse_charge" }));
+        assert.equal(changed.warnings, undefined);
+        // Another edit, and one from a client that sends no e_invoice, keep the reason.
+        await callTool("update_invoice_draft", { invoice_id: draft.id, notes: "Danke" });
+        const { updateDraftInvoiceRecord } = await import("../src/lib/server/invoiceWrite");
+        await updateDraftInvoiceRecord(db, USER, await db.getDocument("rechly-db", "invoices", draft.id) as never, { client_id: `${USER}-client`, items });
+        assert.equal(json(await callTool("get_invoice", { invoice_id: draft.id })).zero_vat_reason, "reverse_charge");
+
+        const exempt = json(await callTool("create_invoice", {
+            client_id: `${USER}-client`, items, zero_vat_reason: "exempt", zero_vat_note: "Steuerfrei nach § 4 Nr. 21 UStG", allow_duplicate: true,
+        }));
+        assert.equal(exempt.zero_vat_note, "Steuerfrei nach § 4 Nr. 21 UStG");
+        assert.doesNotMatch(exempt.warnings.join(" "), /zero_vat_reason/);
+    });
+
+    it("0 % lines: the customer's default reason applies to new invoices", async () => {
+        await db.createDocument("rechly-db", "clients", `${USER}-austria`, {
+            userId: USER, name: "Muster Software GmbH", addressLine1: "Beispielgasse 5", postalCode: "1010", city: "Wien", country: "Österreich",
+            vatId: "ATU12345678", eInvoiceData: JSON.stringify({ zero_vat: { reason: "reverse_charge" } }),
+        });
+        const draft = json(await callTool("create_invoice", {
+            client_id: `${USER}-austria`, items: [{ description: "Beratung", quantity: 1, price: 100, tax_rate_percent: 0 }],
+        }));
+        assert.equal(draft.zero_vat_reason, "reverse_charge");
+        assert.doesNotMatch(draft.warnings.join(" "), /zero_vat_reason/);
+    });
+
     it("refuses issued invoices (GoBD)", async () => {
         const draft = await createDraft();
         await db.updateDocument("rechly-db", "invoices", draft.id, { status: "sent" });

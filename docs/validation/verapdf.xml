@@ -7,73 +7,172 @@
   </buildInformation>
   <jobs>
     <job>
-      <item size="34815">
-        <name>/tmp/rechly-compliance/verified/identifiers.pdf</name>
+      <item size="40013">
+        <name>/tmp/rechly-compliance/identifiers.pdf</name>
       </item>
       <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
-        <details passedRules="146" failedRules="0" passedChecks="2199" failedChecks="0"></details>
+        <details passedRules="146" failedRules="0" passedChecks="6116" failedChecks="0"></details>
       </validationReport>
-      <duration start="1793132205357" finish="1793132206324">00:00:00.967</duration>
+      <duration start="1797981397384" finish="1797981397958">00:00:00.574</duration>
     </job>
     <job>
-      <item size="32297">
-        <name>/tmp/rechly-compliance/verified/legacy.pdf</name>
+      <item size="39547">
+        <name>/tmp/rechly-compliance/legacy.pdf</name>
       </item>
       <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
-        <details passedRules="146" failedRules="0" passedChecks="1879" failedChecks="0"></details>
+        <details passedRules="146" failedRules="0" passedChecks="5985" failedChecks="0"></details>
       </validationReport>
-      <duration start="1793132206368" finish="1793132206474">00:00:00.106</duration>
+      <duration start="1797981397989" finish="1797981398091">00:00:00.102</duration>
     </job>
     <job>
-      <item size="34568">
-        <name>/tmp/rechly-compliance/verified/exempt.pdf</name>
+      <item size="40501">
+        <name>/tmp/rechly-compliance/exempt.pdf</name>
       </item>
       <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
-        <details passedRules="146" failedRules="0" passedChecks="2174" failedChecks="0"></details>
+        <details passedRules="146" failedRules="0" passedChecks="6274" failedChecks="0"></details>
       </validationReport>
-      <duration start="1793132206482" finish="1793132206590">00:00:00.108</duration>
+      <duration start="1797981398098" finish="1797981398193">00:00:00.095</duration>
     </job>
     <job>
-      <item size="34983">
-        <name>/tmp/rechly-compliance/verified/mixed.pdf</name>
+      <item size="39967">
+        <name>/tmp/rechly-compliance/mixed.pdf</name>
       </item>
       <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
-        <details passedRules="146" failedRules="0" passedChecks="2352" failedChecks="0"></details>
+        <details passedRules="146" failedRules="0" passedChecks="6273" failedChecks="0"></details>
       </validationReport>
-      <duration start="1793132206607" finish="1793132206728">00:00:00.121</duration>
+      <duration start="1797981398204" finish="1797981398264">00:00:00.060</duration>
     </job>
     <job>
-      <item size="34991">
-        <name>/tmp/rechly-compliance/verified/discount.pdf</name>
+      <item size="40411">
+        <name>/tmp/rechly-compliance/foreignRate.pdf</name>
       </item>
       <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
-        <details passedRules="146" failedRules="0" passedChecks="2215" failedChecks="0"></details>
+        <details passedRules="146" failedRules="0" passedChecks="6382" failedChecks="0"></details>
       </validationReport>
-      <duration start="1793132206754" finish="1793132206808">00:00:00.054</duration>
+      <duration start="1797981398271" finish="1797981398337">00:00:00.066</duration>
     </job>
     <job>
-      <item size="34891">
-        <name>/tmp/rechly-compliance/verified/credit.pdf</name>
+      <item size="39918">
+        <name>/tmp/rechly-compliance/discount.pdf</name>
       </item>
       <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
-        <details passedRules="146" failedRules="0" passedChecks="2204" failedChecks="0"></details>
+        <details passedRules="146" failedRules="0" passedChecks="6155" failedChecks="0"></details>
       </validationReport>
-      <duration start="1793132206820" finish="1793132206873">00:00:00.053</duration>
+      <duration start="1797981398344" finish="1797981398392">00:00:00.048</duration>
     </job>
     <job>
-      <item size="38555">
-        <name>/tmp/rechly-compliance/verified/multipage.pdf</name>
+      <item size="37603">
+        <name>/tmp/rechly-compliance/credit.pdf</name>
       </item>
       <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
-        <details passedRules="146" failedRules="0" passedChecks="8634" failedChecks="0"></details>
+        <details passedRules="146" failedRules="0" passedChecks="2851" failedChecks="0"></details>
       </validationReport>
-      <duration start="1793132206888" finish="1793132207803">00:00:00.915</duration>
+      <duration start="1797981398399" finish="1797981398429">00:00:00.030</duration>
+    </job>
+    <job>
+      <item size="45223">
+        <name>/tmp/rechly-compliance/multipage.pdf</name>
+      </item>
+      <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
+        <details passedRules="146" failedRules="0" passedChecks="13125" failedChecks="0"></details>
+      </validationReport>
+      <duration start="1797981398436" finish="1797981398504">00:00:00.068</duration>
+    </job>
+    <job>
+      <item size="39408">
+        <name>/tmp/rechly-compliance/reverseCharge.pdf</name>
+      </item>
+      <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
+        <details passedRules="146" failedRules="0" passedChecks="6174" failedChecks="0"></details>
+      </validationReport>
+      <duration start="1797981398511" finish="1797981398552">00:00:00.041</duration>
+    </job>
+    <job>
+      <item size="39596">
+        <name>/tmp/rechly-compliance/reverseChargeEu.pdf</name>
+      </item>
+      <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
+        <details passedRules="146" failedRules="0" passedChecks="6179" failedChecks="0"></details>
+      </validationReport>
+      <duration start="1797981398558" finish="1797981398605">00:00:00.047</duration>
+    </job>
+    <job>
+      <item size="39649">
+        <name>/tmp/rechly-compliance/reverseChargeMixed.pdf</name>
+      </item>
+      <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
+        <details passedRules="146" failedRules="0" passedChecks="6256" failedChecks="0"></details>
+      </validationReport>
+      <duration start="1797981398611" finish="1797981398647">00:00:00.036</duration>
+    </job>
+    <job>
+      <item size="37062">
+        <name>/tmp/rechly-compliance/reverseChargeCredit.pdf</name>
+      </item>
+      <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
+        <details passedRules="146" failedRules="0" passedChecks="2792" failedChecks="0"></details>
+      </validationReport>
+      <duration start="1797981398653" finish="1797981398684">00:00:00.031</duration>
+    </job>
+    <job>
+      <item size="39823">
+        <name>/tmp/rechly-compliance/intraEu.pdf</name>
+      </item>
+      <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
+        <details passedRules="146" failedRules="0" passedChecks="6199" failedChecks="0"></details>
+      </validationReport>
+      <duration start="1797981398690" finish="1797981398720">00:00:00.030</duration>
+    </job>
+    <job>
+      <item size="40019">
+        <name>/tmp/rechly-compliance/intraEuDelivery.pdf</name>
+      </item>
+      <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
+        <details passedRules="146" failedRules="0" passedChecks="6233" failedChecks="0"></details>
+      </validationReport>
+      <duration start="1797981398726" finish="1797981398755">00:00:00.029</duration>
+    </job>
+    <job>
+      <item size="39732">
+        <name>/tmp/rechly-compliance/exportGoods.pdf</name>
+      </item>
+      <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
+        <details passedRules="146" failedRules="0" passedChecks="6151" failedChecks="0"></details>
+      </validationReport>
+      <duration start="1797981398760" finish="1797981398789">00:00:00.029</duration>
+    </job>
+    <job>
+      <item size="39493">
+        <name>/tmp/rechly-compliance/outsideScope.pdf</name>
+      </item>
+      <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
+        <details passedRules="146" failedRules="0" passedChecks="6174" failedChecks="0"></details>
+      </validationReport>
+      <duration start="1797981398795" finish="1797981398821">00:00:00.026</duration>
+    </job>
+    <job>
+      <item size="40214">
+        <name>/tmp/rechly-compliance/zeroRated.pdf</name>
+      </item>
+      <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
+        <details passedRules="146" failedRules="0" passedChecks="6220" failedChecks="0"></details>
+      </validationReport>
+      <duration start="1797981398826" finish="1797981398852">00:00:00.026</duration>
+    </job>
+    <job>
+      <item size="39801">
+        <name>/tmp/rechly-compliance/exemptReason.pdf</name>
+      </item>
+      <validationReport jobEndStatus="normal" profileName="PDF/A-3b validation profile" statement="PDF file is compliant with Validation Profile requirements." isCompliant="true">
+        <details passedRules="146" failedRules="0" passedChecks="6133" failedChecks="0"></details>
+      </validationReport>
+      <duration start="1797981398856" finish="1797981398877">00:00:00.021</duration>
     </job>
   </jobs>
-  <batchSummary totalJobs="7" failedToParse="0" encrypted="0" outOfMemory="0" veraExceptions="0">
-    <validationReports compliant="7" nonCompliant="0" failedJobs="0">7</validationReports>
+  <batchSummary totalJobs="18" failedToParse="0" encrypted="0" outOfMemory="0" veraExceptions="0">
+    <validationReports compliant="18" nonCompliant="0" failedJobs="0">18</validationReports>
     <featureReports failedJobs="0">0</featureReports>
     <repairReports failedJobs="0">0</repairReports>
-    <duration start="1793132205263" finish="1793132207904">00:00:02.641</duration>
+    <duration start="1797981397314" finish="1797981398882">00:00:01.568</duration>
   </batchSummary>
 </report>

@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-27T20:18:20.665Z",
+  "date": "2026-12-22T23:17:46.273Z",
   "tools": {
     "kositSha256": "799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9",
     "scenariosSha256": "3e8161a39dfaa6aea4d990b279aab848be4f4c6169e820f354a159bda7693fb0",
@@ -13,8 +13,8 @@
       "pdfa3b": "compliant",
       "mustang": "valid",
       "embeddedXmlMatches": true,
-      "pdfSha256": "4484a45c8deaea4f7dded9c3806a05150b738db979c5ac6b4f807ec5cc8008ac",
-      "xrechnungSha256": "ad47a0652b2749f238c951d0a8a394b5d3a91506b66d75406edaffde9adf5372",
+      "pdfSha256": "7526d5fd16138591655cc90f8f6a4191492714bc1fad773fd464d273c2c1f2aa",
+      "xrechnungSha256": "f51573d9e5958b7ee17160fdbc8d10294254e0204762832ece39dfb336dfbc7b",
       "notices": [
         "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
       ]
@@ -25,8 +25,8 @@
       "pdfa3b": "compliant",
       "mustang": "valid",
       "embeddedXmlMatches": true,
-      "pdfSha256": "69dbec4387e68bfa6e268d04bed8a0a5350bd5b9660a87b57a8c403cf0e9f90e",
-      "xrechnungSha256": "ffc4d4f89f5b9b3355dc2f5ec3a4981df8c7c7b0a0dce63dca8b43af67244444",
+      "pdfSha256": "2c784e1c1d506c2216ba123231b9ffb3b7d38bf5189a1de5423bc474a4b12b46",
+      "xrechnungSha256": "9585ee992d60da73c538f177de149ec1945ec22d235eabe90fdcf2372d427dc2",
       "notices": [
         "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
       ]
@@ -37,8 +37,8 @@
       "pdfa3b": "compliant",
       "mustang": "valid",
       "embeddedXmlMatches": true,
-      "pdfSha256": "d86ca4fac4fd1bfc591bb6a405483e112acd1465514b9df04aa0414a685dfb03",
-      "xrechnungSha256": "fe91f30ac4c003babc4e374e72552bd3e3a4917c4a1f5f124afe22addec9405e",
+      "pdfSha256": "5a9c07a63fa775f94794d9100ea9ac938126cf74596af5227055061250c137ae",
+      "xrechnungSha256": "04465ea78ba26190c81d40372f7059bf395c8782bdc695a6e9faa8327f63c609",
       "notices": [
         "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
       ]
@@ -49,8 +49,20 @@
       "pdfa3b": "compliant",
       "mustang": "valid",
       "embeddedXmlMatches": true,
-      "pdfSha256": "290f95e8f5661c34427f58303417377d463ec07da5a15f1519fabf03832f7c80",
-      "xrechnungSha256": "25277971c988a3ff74acae93f6a592c3ec66803dcb2344c02d535860e09d0b9e",
+      "pdfSha256": "e69ffffa11d6debca7d4fea576945cba62ed1f86be7651eeba89d568663f0e9b",
+      "xrechnungSha256": "881fef6f3403b6e3f0ec01c735fbd47dd4fda4d61337d0af9febeafb0476c2fe",
+      "notices": [
+        "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
+      ]
+    },
+    {
+      "name": "foreignRate",
+      "kosit": "valid and accepted",
+      "pdfa3b": "compliant",
+      "mustang": "valid",
+      "embeddedXmlMatches": true,
+      "pdfSha256": "c8f8798e6def85dc0950d091203b2b495c30dba6493791df2b9e189e135d9350",
+      "xrechnungSha256": "2a120bc87401cdb647498ed84e0e37bbbedc6d344184d16442ad5081013a98f3",
       "notices": [
         "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
       ]
@@ -61,8 +73,8 @@
       "pdfa3b": "compliant",
       "mustang": "valid",
       "embeddedXmlMatches": true,
-      "pdfSha256": "7728c199bea8cd29c822e8f2a8239ae391571f1b0eb713b9b70f191f129abedd",
-      "xrechnungSha256": "104b60fc96d062a89a4dc3330231bd2f7694e0e2b3c7f459dccaa7fc7d14d534",
+      "pdfSha256": "b8976fb38200a6bb4c246f7a36e25aee00c7dd9a908614b4da39e97205053e95",
+      "xrechnungSha256": "d570d885a6ec1f85f410aa83c2757a656a54d9020e7fb0e8c6e83bc92bc58b5e",
       "notices": [
         "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
       ]
@@ -73,8 +85,8 @@
       "pdfa3b": "compliant",
       "mustang": "valid",
       "embeddedXmlMatches": true,
-      "pdfSha256": "4e00a24fb0a1efab75b7c5d7c43e06ca3d1f2cbc748b0221a492bf3357723023",
-      "xrechnungSha256": "e459de1b2290bc5c80e583c895e4bbe283f63d0670ed6bc8e2724f892c7122f8",
+      "pdfSha256": "08bdbb7ef589c0aab2ccd396e057a7f6e758043346b273697bfe2d8617230c57",
+      "xrechnungSha256": "dd98a813d7ac3493ca1d0037687d8f377cbfa5c1aeb9a2e2163b32d2b08eb65c",
       "notices": [
         "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
       ]
@@ -85,8 +97,128 @@
       "pdfa3b": "compliant",
       "mustang": "valid",
       "embeddedXmlMatches": true,
-      "pdfSha256": "84e01724e666bc9cd3b6422c645c3aad88c6cf72e2585a931855e78f3cf05604",
-      "xrechnungSha256": "ac58fc7d8b4bb21fd6bd0a1f91011fc5ef3d86fab174668b3a74e7389082b2e3",
+      "pdfSha256": "7369d8c2f47e5c9d2f2d4b7ebe6a50d002adc9a63068f53b5feb807022228b65",
+      "xrechnungSha256": "a2611db5e7eb129ddc21fdb1e30519159fcfd36159adb7947ecafa3b694466e0",
+      "notices": [
+        "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
+      ]
+    },
+    {
+      "name": "reverseCharge",
+      "kosit": "valid and accepted",
+      "pdfa3b": "compliant",
+      "mustang": "valid",
+      "embeddedXmlMatches": true,
+      "pdfSha256": "6a8c6339a30e24539a86b572a6bb15b1ad4d73e2f7f255c695f9e3007ec8db94",
+      "xrechnungSha256": "fe504c1511d9f1734edbaaa08f5bd6965852e3296e9588a38127f6b95cc42816",
+      "notices": [
+        "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
+      ]
+    },
+    {
+      "name": "reverseChargeEu",
+      "kosit": "valid and accepted",
+      "pdfa3b": "compliant",
+      "mustang": "valid",
+      "embeddedXmlMatches": true,
+      "pdfSha256": "dda854a222edc2fff0280450a836025da94a34568ed0f8ab49c1b3ca10748677",
+      "xrechnungSha256": "9818acbcffd7c4ddd484fc2d6ff17aa80a0940a1b94e1e51a23c53712e7293b4",
+      "notices": [
+        "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
+      ]
+    },
+    {
+      "name": "reverseChargeMixed",
+      "kosit": "valid and accepted",
+      "pdfa3b": "compliant",
+      "mustang": "valid",
+      "embeddedXmlMatches": true,
+      "pdfSha256": "15e20e5c39102a746e73b47a6ba182680601db78652df49e0117847ab6eb1b38",
+      "xrechnungSha256": "1c7be1ab8c56a8fcf26dcc622331cc4336d5f0a52cfd735925f79f50616cb89d",
+      "notices": [
+        "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
+      ]
+    },
+    {
+      "name": "reverseChargeCredit",
+      "kosit": "valid and accepted",
+      "pdfa3b": "compliant",
+      "mustang": "valid",
+      "embeddedXmlMatches": true,
+      "pdfSha256": "2d76777654eb7795fbdbc1e8138d7c7ca9f87937e1c2fd8cd7b5c3e02c6159af",
+      "xrechnungSha256": "5633f56377142fc4d5564c45298a1359b232b04bf56ae2d5eea7a4d10887cbce",
+      "notices": [
+        "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
+      ]
+    },
+    {
+      "name": "intraEu",
+      "kosit": "valid and accepted",
+      "pdfa3b": "compliant",
+      "mustang": "valid",
+      "embeddedXmlMatches": true,
+      "pdfSha256": "41b382be710c065f7e0911358f2903dd2dc1591446b801ca7de1416d57f3e376",
+      "xrechnungSha256": "5d2a5ae184029f91c36f70ebefae0c3f5da04ef33f2418775e5d8a656042f3f2",
+      "notices": [
+        "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
+      ]
+    },
+    {
+      "name": "intraEuDelivery",
+      "kosit": "valid and accepted",
+      "pdfa3b": "compliant",
+      "mustang": "valid",
+      "embeddedXmlMatches": true,
+      "pdfSha256": "c4665fc065a875edef543400bd2afb036d690627a66e1b57afdfff3f5ed99cf5",
+      "xrechnungSha256": "2164edf3f2088c04673f0b71c6d6f58768aba01ee454245d28c324c29acdd362",
+      "notices": [
+        "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
+      ]
+    },
+    {
+      "name": "exportGoods",
+      "kosit": "valid and accepted",
+      "pdfa3b": "compliant",
+      "mustang": "valid",
+      "embeddedXmlMatches": true,
+      "pdfSha256": "7e5947cc93aecec6e03f49695e302e38aa37ae7d212f87213388277eb24b3ea4",
+      "xrechnungSha256": "b21dda4c687f728fa7172888b0392da1ddf53b243027686221daed2f444b11a3",
+      "notices": [
+        "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
+      ]
+    },
+    {
+      "name": "outsideScope",
+      "kosit": "valid and accepted",
+      "pdfa3b": "compliant",
+      "mustang": "valid",
+      "embeddedXmlMatches": true,
+      "pdfSha256": "9c3cac122174ab7b5d158d666811ddee8241eabb1c0b6e1c496d7d0c684ddd70",
+      "xrechnungSha256": "d545624da54d46b6011e1337f20fd6a871cde3eec3b3816c21c65ee8b9116e79",
+      "notices": [
+        "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
+      ]
+    },
+    {
+      "name": "zeroRated",
+      "kosit": "valid and accepted",
+      "pdfa3b": "compliant",
+      "mustang": "valid",
+      "embeddedXmlMatches": true,
+      "pdfSha256": "20640a461402ca2b7a10ed82dcbff3cfa2ef326b0a4db4bf4952d6692cbbc3bb",
+      "xrechnungSha256": "108be2308f5e41a82ecda5dc1b750fc1b4c7b5b29169836997427f356c9218b4",
+      "notices": [
+        "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
+      ]
+    },
+    {
+      "name": "exemptReason",
+      "kosit": "valid and accepted",
+      "pdfa3b": "compliant",
+      "mustang": "valid",
+      "embeddedXmlMatches": true,
+      "pdfSha256": "634a0131dfccbbb07bd047a16436f1566a6c58fbbcad785940776bf7f5ac531a",
+      "xrechnungSha256": "0ba9662f0ffea7b471fd3aab9deda8426acfa420971018e62a2a1e18b270e770",
       "notices": [
         "[BR-DE-21] Das Element \"Specification identifier\" (BT-24) soll syntaktisch der Kennung des Standards XRechnung entsprechen. [ID BR-DE-21] from /xslt/XR_30/XRechnung-CII-validation.xslt)"
       ]

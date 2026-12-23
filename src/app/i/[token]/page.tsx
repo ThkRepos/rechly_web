@@ -191,6 +191,10 @@ export default async function PublicInvoicePage({
                     <p style={{ marginTop: 20, fontSize: 14, lineHeight: 1.65, color: "#526174" }}>{invoice.notes}</p>
                 )}
 
+                {invoice.zeroVatNotice && (
+                    <p style={{ marginTop: 20, fontSize: 14, lineHeight: 1.65, color: "#526174" }}>{invoice.zeroVatNotice}</p>
+                )}
+
                 <footer style={{ marginTop: 28, paddingTop: 16, borderTop: "1px solid #e3e9f1", fontSize: 12.5, color: "#8494ab" }}>
                     Bereitgestellt über Rechly — kostenlose Open-Source-Rechnungssoftware.
                 </footer>

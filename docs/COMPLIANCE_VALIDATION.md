@@ -1,4 +1,4 @@
-# Invoice export validation — 2026-10-27
+# Invoice export validation — 2026-12-22
 
 The generated test corpus is validated with the full KoSIT XRechnung scenario,
 veraPDF's PDF/A-3b profile and Mustang's PDF/Factur-X validator. This verifies
@@ -18,20 +18,44 @@ signature conformance is claimed. UBL is not generated or covered.
 
 ## Results
 
-The corpus in `tests/fixtures/compliance-cases.ts` contains seven synthetic cases:
+The corpus in `tests/fixtures/compliance-cases.ts` contains 18 synthetic cases:
 identifiers/delivery/GTIN, absent identifiers (legacy), small-business VAT
-exemption, mixed 19%/7% VAT, 10% line discount, a negative-quantity credit, and
-40 lines across multiple pages with German characters. The credit case retains
-the application's existing negative invoice representation (CII type 380); this
-is not a test of a separate type-381 credit-note exporter.
+exemption, mixed 19%/7% VAT, a foreign 20% rate, 10% line discount, a
+negative-quantity credit note (type 381), 40 lines across multiple pages with
+German characters, and the ten 0% VAT cases below.
+
+### 0% VAT: one category per reason
+
+A validator accepts category `E` for any 0% line, so passing KoSIT alone does
+not show that the category is right. `tests/zero-vat.test.ts` therefore also
+checks the category, reason text and reason code of each case.
+
+| Case | Situation | Category | BT-121 | Rules that need more data |
+| --- | --- | --- | --- | --- |
+| `reverseCharge` | Construction work, both parties in Germany (§ 13b UStG) | `AE` | `VATEX-EU-AE` | BR-AE-02: buyer VAT ID |
+| `reverseChargeEu` | Service to a business in Austria | `AE` | `VATEX-EU-AE` | BR-AE-02; § 14a UStG: both VAT IDs |
+| `reverseChargeMixed` | `AE` line next to a 19% line | `AE` + `S` | `VATEX-EU-AE` | |
+| `reverseChargeCredit` | Credit note for `reverseChargeEu` | `AE` | `VATEX-EU-AE` | |
+| `intraEu` | Goods to a business in the Netherlands | `K` | `VATEX-EU-IC` | BR-IC-02: both VAT IDs; BR-IC-12: delivery country |
+| `intraEuDelivery` | Greek buyer, goods delivered to Bulgaria | `K` | `VATEX-EU-IC` | |
+| `exportGoods` | Goods to Switzerland | `G` | `VATEX-EU-G` | BR-G-02: seller VAT ID |
+| `outsideScope` | Service to a Swiss business | `O` | `VATEX-EU-O` | BR-O-02: no VAT IDs in the XML; BR-O-11: no other category |
+| `zeroRated` | Photovoltaics (§ 12 Abs. 3 UStG) next to a 19% line | `Z` + `S` | none (BR-Z-10) | |
+| `exemptReason` | Other exemption with its legal basis as text | `E` | none | BR-E-10: reason text |
+
+Small businesses (§ 19 UStG, case `exempt`) always use `E` with the § 19 text.
+The user picks the reason in the invoice form, or as a default on the customer.
+Invoices saved before that field existed keep `E` with a general text. Which
+reason applies is a tax question that the validators cannot answer.
 
 See [machine-readable results](validation/summary.json),
 [veraPDF report](validation/verapdf.xml),
 [KoSIT example report](validation/kosit-identifiers.xml),
 [Mustang example report](validation/mustang-identifiers.xml), and the
-[validated example PDF](validation/identifiers.pdf).
+[validated example PDF](validation/identifiers.pdf). The generated XRechnung
+files of the ten 0% cases are in [validation/zero-vat](validation/zero-vat).
 
-The repeatable runner requires all seven cases to pass all checks. It requires
+The repeatable runner requires all cases to pass all checks. It requires
 KoSIT `valid="true"` **and** acceptance: a zero process exit status or
 `ACCEPTABLE` alone is insufficient because KoSIT can accept warning-level rule
 failures. It also deliberately removes BT-10 and generates a non-archival PDF,

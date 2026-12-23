@@ -1,3 +1,5 @@
+import { isZeroVatReason, type ZeroVat } from "./zeroVat";
+
 export interface PartyIdentifier { value: string; scheme?: "0088" }
 export interface DeliveryLocation {
     name: string;
@@ -12,6 +14,8 @@ export interface EInvoiceData {
     seller_identifier?: PartyIdentifier;
     delivery_locations?: DeliveryLocation[];
     delivery?: DeliveryLocation;
+    /** Why lines carry 0 % VAT. On a customer: the default for new invoices. */
+    zero_vat?: ZeroVat;
 }
 
 export class IdentifierValidationError extends Error {}
@@ -56,6 +60,9 @@ export function parseIdentifier(value: unknown): PartyIdentifier | undefined {
     }
     return { value: id, ...(scheme ? { scheme: "0088" as const } : {}) };
 }
+/** ISO 3166-1 alpha-2 */
+export const COUNTRY_CODES: readonly string[] = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+
 function parseDelivery(value: unknown): DeliveryLocation {
     const data = object(value);
     const location = {
@@ -63,11 +70,17 @@ function parseDelivery(value: unknown): DeliveryLocation {
         city: string(data.city), country: string(data.country, 2).toUpperCase(),
         identifier: parseIdentifier(data.identifier),
     };
-    const countries = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+    const countries = COUNTRY_CODES;
     if (!location.name || !location.street || !location.postal_code || !location.city || !countries.includes(location.country)) {
         throw new IdentifierValidationError("Lieferort: Name, Straße, PLZ, Ort und zweistelliges Länderkürzel erforderlich.");
     }
     return location;
+}
+function parseZeroVat(value: unknown): ZeroVat {
+    const data = object(value);
+    if (!isZeroVatReason(data.reason)) throw new IdentifierValidationError("Ungültiger Grund für 0 % Umsatzsteuer.");
+    const note = data.reason === "exempt" ? string(data.note) : "";
+    return { reason: data.reason, ...(note ? { note } : {}) };
 }
 export function parseEInvoiceData(value: unknown): EInvoiceData {
     if (value === undefined || value === null) return {};
@@ -77,6 +90,7 @@ export function parseEInvoiceData(value: unknown): EInvoiceData {
     const seller = parseIdentifier(data.seller_identifier);
     if (buyer) result.buyer_identifier = buyer;
     if (seller) result.seller_identifier = seller;
+    if (data.zero_vat != null) result.zero_vat = parseZeroVat(data.zero_vat);
     if (data.delivery != null) result.delivery = parseDelivery(data.delivery);
     if (data.delivery_locations != null) {
         if (!Array.isArray(data.delivery_locations)) throw new IdentifierValidationError("Lieferorte müssen eine Liste sein.");
@@ -100,5 +114,6 @@ export function snapshotIdentifiers(client: EInvoiceData, company: EInvoiceData,
         buyer_identifier: Object.hasOwn(supplied, "buyer_identifier") ? supplied.buyer_identifier : client.buyer_identifier,
         seller_identifier: company.seller_identifier,
         delivery: supplied.delivery,
+        zero_vat: Object.hasOwn(supplied, "zero_vat") ? supplied.zero_vat : client.zero_vat,
     });
 }

@@ -1,3 +1,5 @@
+import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
+import { isZeroVatReasonMissing, ZERO_VAT_REASONS, zeroVatInput } from "@/lib/eRechnung/zeroVat";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { EmbeddedResource, ResourceLink, TextContent } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -21,7 +23,7 @@ import {
     offerNotFoundMessage,
 } from "./queries";
 import { asError, asText, guardedRegistrar, InvalidInputError, isNeedsInput, isoDate, needsInput, NeedsInputError, snakeKeys, type MissingInput } from "./guard";
-import { accountDefaults, companyGaps, completeItems, dateWarnings, requestKey, resolveClient } from "./drafting";
+import { accountDefaults, companyGaps, completeItems, dateWarnings, requestKey, resolveClient, ZERO_VAT_REASON_WARNING } from "./drafting";
 import { companyPaymentDays, standardPaymentTerms } from "@/lib/documentStyle";
 import { CONFIRMATION_TTL_MINUTES, confirmationCode, verifyConfirmationCode } from "./confirm";
 import { PUBLIC_TOOL_NAMES, registerPublicTools } from "./publicTools";
@@ -516,6 +518,10 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         payment_terms: z.string().max(500).optional(),
         allow_duplicate: z.boolean().optional().describe("true creates a second, identical document right after the first"),
     };
+    const ZERO_VAT_INPUT = {
+        zero_vat_reason: z.enum(ZERO_VAT_REASONS).optional().describe("Why lines have 0 % VAT; ask the user, never guess. reverse_charge: customer owes the VAT (services to EU businesses, § 13b UStG). intra_eu_supply: goods to an EU business. export: goods outside the EU. outside_scope: service not taxable in Germany (e.g. to a Swiss business). zero_rated: photovoltaics, § 12 Abs. 3 UStG. exempt: other exemption. Not for Kleinunternehmer"),
+        zero_vat_note: z.string().max(200).optional().describe("Only with exempt: the legal basis printed on the invoice, e.g. Steuerfrei nach § 4 Nr. 21 UStG"),
+    };
     type DraftArgs = {
         client_id?: string; client_name?: string; items?: z.infer<typeof DRAFT_ITEM>[]; price_mode?: "net" | "gross";
     };
@@ -542,7 +548,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         const nextSteps = gaps.length > 0
             ? [`Für das PDF fehlen noch Firmendaten: ${gaps.join(", ")}. Ask the user for them and save them with update_company.`]
             : [];
-        return { client: client.client, items: lines.items, assumptions, warnings: lines.warnings, nextSteps };
+        return { client: client.client, items: lines.items, isSmallBusiness: defaults.isSmallBusiness, assumptions, warnings: lines.warnings, nextSteps };
     };
 
     const REPEAT_NOTE = "Ein identischer Entwurf wurde vor wenigen Minuten angelegt; es wurde kein zweiter erstellt. allow_duplicate=true legt bewusst einen zweiten an.";
@@ -573,7 +579,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         _meta: INVOICE_CARD_META,
         title: "Create draft invoice",
         description: "Use this when the user wants to write an invoice (Rechnung schreiben, Rechnungsentwurf). Creates a DRAFT with the next sequential invoice number; nothing is sent. Give the client as client_id or client_name, and items with a description and a price per unit. Left out, quantity is 1, the VAT rate is the account's default (0 for Kleinunternehmer, else the product's rate or 19), prices are net, and the due date follows the account's payment term. If the client is unknown or ambiguous, or an item lacks its description or price, nothing is saved and the result has status needs_input with the questions for the user. The result lists the assumptions that were made and warnings, for example for a due date before the invoice date; tell the user both. The same request repeated within a few minutes returns the first draft instead of a second one, as long as that draft is unchanged.",
-        inputSchema: { ...DRAFT_INPUT, due_date: DATE.optional().describe("Default: issue date plus the account's payment term") },
+        inputSchema: { ...DRAFT_INPUT, ...ZERO_VAT_INPUT, due_date: DATE.optional().describe("Default: issue date plus the account's payment term") },
         annotations: WRITE,
     }, async (args, extra) => {
         const identity = identityFrom(extra);
@@ -585,6 +591,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
             const issueDate = args.issue_date ?? berlinIsoDate();
             const terms = await defaultPaymentTerms(databases, identity.userId, issueDate, args.payment_terms);
             const dueDate = args.due_date ?? terms.dueDate;
+            const zeroVat = zeroVatInput(args);
             const input = {
                 client_id: draft.client.$id,
                 items: draft.items,
@@ -593,7 +600,11 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
                 ...(args.notes ? { notes: args.notes } : {}),
                 ...(terms.paymentTerms ? { payment_terms: terms.paymentTerms } : {}),
                 ...(args.price_mode === "gross" ? { price_mode: "gross" as const } : {}),
+                ...(zeroVat ? { zero_vat: zeroVat } : {}),
             };
+            const zeroVatReasonMissing = isZeroVatReasonMissing(
+                draft.items, draft.isSmallBusiness, zeroVat ?? readEInvoiceData(draft.client.eInvoiceData).zero_vat,
+            );
             const created = await createInvoiceDraft(databases, identity.userId, input, {
                 idempotencyKey: await repeatKey("invoice", identity.userId, input, args.allow_duplicate),
             });
@@ -605,7 +616,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
                 url: options.issuer ? `${options.issuer}/dashboard/invoices/${created.id}` : null,
                 ...(created.repeated ? { repeated: true, note: REPEAT_NOTE } : {}),
                 assumptions: [...draft.assumptions, ...(args.due_date ? [] : [`Fällig am ${dueDate} (Zahlungsziel des Kontos, sonst 14 Tage).`])],
-                warnings: [...draft.warnings, ...dateWarnings({ issueDate, dueDate, today: berlinIsoDate() })],
+                warnings: [...draft.warnings, ...(zeroVatReasonMissing ? [ZERO_VAT_REASON_WARNING] : []), ...dateWarnings({ issueDate, dueDate, today: berlinIsoDate() })],
                 next_steps: [...draft.nextSteps, "Entwurf zeigen und prüfen lassen; get_invoice_pdf liefert das PDF, update_invoice_draft ändert den Entwurf."],
             };
         });
@@ -633,6 +644,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
             due_date: DATE.optional(),
             notes: z.string().max(2000).optional(),
             payment_terms: z.string().max(500).optional(),
+            ...ZERO_VAT_INPUT,
         },
         // Not read-only and it replaces existing lines: clients should ask before calling.
         annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },

@@ -26,6 +26,8 @@ export interface ComplianceInvoiceInput {
   isSmallBusiness?: boolean;
   hasServicePeriod?: boolean;
   hasBuyerLeitwegOrVat?: boolean;
+  /** Set only when a line has 0 % VAT: false when its reason was never chosen. */
+  hasZeroVatReason?: boolean;
 }
 
 export interface ComplianceReport {
@@ -120,6 +122,17 @@ export function buildComplianceReport(input: ComplianceInvoiceInput): Compliance
     severity: input.hasBuyerLeitwegOrVat ? "pass" : "warn",
     detail: "Für XRechnung an öffentliche Auftraggeber oft Pflicht (BT-10).",
   });
+
+  if (input.hasZeroVatReason !== undefined) {
+    checks.push({
+      id: "zero-vat",
+      label: "Grund für 0 % Umsatzsteuer",
+      severity: input.hasZeroVatReason ? "pass" : "warn",
+      detail: input.hasZeroVatReason
+        ? undefined
+        : "Nicht ausgewählt. Die E-Rechnung enthält dann nur „Steuerbefreite Leistung“; für Reverse Charge oder Lieferungen ins Ausland ist das falsch.",
+    });
+  }
 
   const fails = checks.filter((c) => c.severity === "fail").length;
   const warns = checks.filter((c) => c.severity === "warn").length;

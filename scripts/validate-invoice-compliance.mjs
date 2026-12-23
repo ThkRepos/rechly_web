@@ -1,5 +1,6 @@
 // Local tools only. Download pinned validators as documented before running.
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
+import { promisify } from "node:util";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -27,7 +28,9 @@ const run = (command, args, allowFailure = false) => {
     return result;
 };
 run(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/generate-compliance-fixtures.ts", output]);
-const names = ["identifiers", "legacy", "exempt", "mixed", "foreignRate", "discount", "credit", "multipage"];
+const names = ["identifiers", "legacy", "exempt", "mixed", "foreignRate", "discount", "credit", "multipage",
+    "reverseCharge", "reverseChargeEu", "reverseChargeMixed", "reverseChargeCredit", "intraEu", "intraEuDelivery",
+    "exportGoods", "outsideScope", "zeroRated", "exemptReason"];
 const kositArgs = ["-jar", kosit, "-s", path.join(config, "scenarios.xml"), "-r", config, "-o", output];
 const xmlFiles = names.map(name => path.join(output, `${name}-xrechnung.xml`));
 writeFileSync(path.join(output, "kosit.log"), run("java", [...kositArgs, ...xmlFiles]).stdout);
@@ -48,9 +51,18 @@ for (const job of jobs) {
     assert.equal(job.validationReport["@_profileName"], "PDF/A-3b validation profile");
 }
 const results = [];
+// Mustang starts a new JVM per file, so run a few of them side by side.
+const mustangRuns = new Map();
+const queue = [...names];
+await Promise.all(Array.from({ length: 3 }, async () => {
+    for (let name = queue.shift(); name; name = queue.shift()) {
+        const args = ["-jar", mustang, "--action", "validate", "--source", path.join(output, `${name}.pdf`), "--disable-file-logging"];
+        mustangRuns.set(name, await promisify(execFile)("java", args, { encoding: "utf8", timeout: 60000, maxBuffer: 20 * 1024 * 1024 }));
+    }
+}));
 for (const name of names) {
     const pdf = path.join(output, `${name}.pdf`);
-    const result = run("java", ["-jar", mustang, "--action", "validate", "--source", pdf, "--disable-file-logging"]);
+    const result = mustangRuns.get(name);
     writeFileSync(path.join(output, `${name}-mustang.xml`), result.stdout);
     writeFileSync(path.join(output, `${name}-mustang.log`), result.stderr);
     const validation = parser.parse(result.stdout).validation;

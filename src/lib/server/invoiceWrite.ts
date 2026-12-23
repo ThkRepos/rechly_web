@@ -506,6 +506,11 @@ export async function updateDraftInvoiceRecord(
     }
 
     const { identifiers, items } = await resolveInvoiceSource(databases, userId, body);
+    // A client that does not know e_invoice (older apps) must not lose the chosen reason for 0 %.
+    if (body.e_invoice === undefined && body.client_id === existing.clientId) {
+        const kept = readEInvoiceData(existing.eInvoiceData).zero_vat;
+        if (kept) identifiers.zero_vat = kept;
+    }
     const requestedNumber = typeof body.invoice_number === "string" ? body.invoice_number.trim() : "";
     const invoiceNumber = requestedNumber || String(existing.invoiceNumber ?? "");
     if (invoiceNumber !== existing.invoiceNumber && (await numberExists(databases, userId, invoiceNumber, id))) {

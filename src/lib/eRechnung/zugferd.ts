@@ -4,6 +4,7 @@
  * Uses pdfkit for PDF generation and embeds the CII XML as a file attachment.
  */
 
+import { effectiveZeroVat, zeroVatNotice } from "./zeroVat";
 import PDFDocument from "pdfkit";
 import path from "node:path";
 import type { InvoiceWithDetails, OfferWithDetails, UserCompany } from "@/types";
@@ -131,6 +132,7 @@ async function renderLetterheadPdf(
     }
 
     const invIdentifiers = parseEInvoiceData(invoice.e_invoice);
+    const zeroVatText = zeroVatNotice(effectiveZeroVat(invoice.items, company.is_small_business, invIdentifiers.zero_vat));
     const compIdentifiers = parseEInvoiceData(company.e_invoice);
     const sellerIdentifier =
         invIdentifiers.seller_identifier || compIdentifiers.seller_identifier;
@@ -743,7 +745,10 @@ async function renderLetterheadPdf(
                 null,
                 "Kein Ausweis von Umsatzsteuer, da Kleinunternehmer gemäß § 19 UStG.",
             );
-        } else if (company.is_flat_rate_farming) {
+        } else if (zeroVatText) {
+            appendSection(null, zeroVatText);
+        }
+        if (!company.is_small_business && company.is_flat_rate_farming) {
             appendSection(
                 null,
                 "Durchschnittssatzbesteuerung für land- und forstwirtschaftliche Betriebe gemäß § 24 UStG. Die ausgewiesene Umsatzsteuer wird nicht an das Finanzamt abgeführt.",
