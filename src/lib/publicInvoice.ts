@@ -71,6 +71,8 @@ export async function getPublicInvoice(token: string): Promise<PublicInvoice | n
     ]);
 
     const company = companyRes?.documents?.[0];
+    // A client of another account reads as absent.
+    const client = clientRes && clientRes.userId === doc.userId ? clientRes : null;
     const sellerName: string = company?.name || "Rechly-Nutzer";
     const sellerIban: string | undefined = company?.bankIban || undefined;
     const totalGross = Number(doc.totalGross ?? 0);
@@ -103,7 +105,7 @@ export async function getPublicInvoice(token: string): Promise<PublicInvoice | n
         })) || undefined,
         sellerName,
         sellerCity: company?.city || undefined,
-        buyerName: (clientRes as { name?: string } | null)?.name,
+        buyerName: (client as { name?: string } | null)?.name,
         items: itemsRes.documents.map((item, index) => ({
             description: item.description,
             quantity: Number(item.quantity ?? 0),

@@ -7,6 +7,7 @@ import {
     COLLECTIONS,
 } from "@/lib/appwrite-server";
 import { isCollectionNotFound } from "@/lib/appwrite-errors";
+import { isOwnReceiptFile } from "@/lib/server/receiptOwnership";
 import { createOnce, idempotentId, IdempotencyKeyError, readIdempotencyKey } from "@/lib/server/idempotency";
 
 export async function GET() {
@@ -90,7 +91,7 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const { databases } = await createAdminClient();
+        const { databases, storage } = await createAdminClient();
         const user = await account.get();
         const idempotencyKey = readIdempotencyKey(request);
         const body = await request.json();
@@ -100,6 +101,10 @@ export async function POST(request: NextRequest) {
         }
         if (typeof body.date !== "string" || !isIsoDate(body.date)) {
             return NextResponse.json({ error: "Datum: Bitte ein gültiges Datum angeben." }, { status: 400 });
+        }
+
+        if (body.receipt_file_id && !(await isOwnReceiptFile(storage, user.$id, body.receipt_file_id))) {
+            return NextResponse.json({ error: "Beleg: Die Datei wurde nicht gefunden." }, { status: 400 });
         }
 
         // Number() never yields null/undefined, so "??" defaults never applied and a

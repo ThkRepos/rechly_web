@@ -69,7 +69,8 @@ export async function GET(
             total_gross: doc.totalGross ?? 0,
             created_at: new Date(doc.$createdAt).getTime(),
             updated_at: new Date(doc.$updatedAt).getTime(),
-            client: clientDoc
+            // A client of another account reads as absent.
+            client: clientDoc && clientDoc.userId === doc.userId
                 ? {
                       id: clientDoc.$id,
                       name: clientDoc.name,

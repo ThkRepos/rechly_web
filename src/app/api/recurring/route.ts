@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAppwriteId } from "@/lib/server/appwriteId";
+import { findOwnedClient } from "@/lib/server/clientOwnership";
 import { INVALID_VAT_RATE_MESSAGE, isValidVatRate } from "@/lib/vatDefaults";
 import { Query } from "node-appwrite";
 import {
@@ -138,6 +139,11 @@ export async function POST(request: NextRequest) {
         // The client reference is used as a document id whenever the record is read.
         if (!isAppwriteId(body.client_id)) {
             return NextResponse.json({ error: "Invalid client" }, { status: 400 });
+        }
+
+        // A client of another account reads as not found, as for invoices.
+        if (!(await findOwnedClient(databases, user.$id, body.client_id))) {
+            return NextResponse.json({ error: "Not found" }, { status: 404 });
         }
 
         // With an Idempotency-Key a repeated request returns the recurring invoice of the first attempt.

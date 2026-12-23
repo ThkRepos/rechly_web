@@ -1,6 +1,7 @@
 import { isDocumentNotFound } from "@/lib/appwrite-errors";
 import { NextRequest, NextResponse } from "next/server";
 import { isAppwriteId } from "@/lib/server/appwriteId";
+import { isOwnReceiptFile } from "@/lib/server/receiptOwnership";
 import {
     createSessionClient,
     createAdminClient,
@@ -78,7 +79,7 @@ export async function PUT(
             );
         }
 
-        const { databases } = await createAdminClient();
+        const { databases, storage } = await createAdminClient();
         const user = await account.get();
         const body = await request.json();
 
@@ -108,8 +109,14 @@ export async function PUT(
         if (body.category !== undefined) updates.category = body.category;
         if (body.payment_method !== undefined)
             updates.paymentMethod = body.payment_method;
-        if (body.receipt_file_id !== undefined)
+        if (body.receipt_file_id !== undefined) {
+            // Keeping the stored id or clearing it is always fine; a new id has to be one of the user's own files.
+            if (body.receipt_file_id !== null && body.receipt_file_id !== "" && body.receipt_file_id !== doc.receiptFileId
+                && !(await isOwnReceiptFile(storage, user.$id, body.receipt_file_id))) {
+                return NextResponse.json({ error: "Beleg: Die Datei wurde nicht gefunden." }, { status: 400 });
+            }
             updates.receiptFileId = body.receipt_file_id;
+        }
         if (body.status !== undefined) updates.status = body.status;
 
         await databases.updateDocument(
@@ -159,7 +166,7 @@ export async function DELETE(
         }
 
         // Delete receipt from storage if present
-        if (doc.receiptFileId) {
+        if (doc.receiptFileId && (await isOwnReceiptFile(storage, user.$id, doc.receiptFileId))) {
             try {
                 await storage.deleteFile(STORAGE.RECEIPTS, doc.receiptFileId);
             } catch {

@@ -1104,7 +1104,10 @@ describe("read-only tax adviser access and Steuerberater-Paket", () => {
             // working write. The adviser changes their own expense and their own invoice with it.
             {
                 const { NextRequest } = await import("next/server");
-                const put = (path: string) => new NextRequest(`http://localhost${path}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+                // The owner's receipt file is not the adviser's to attach, so the control leaves it out.
+                const ownBody = { ...body } as Record<string, unknown>;
+                delete ownBody.receipt_file_id;
+                const put = (path: string) => new NextRequest(`http://localhost${path}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(ownBody) });
                 await create("expenses", "adv-exp", { userId: ADVISER, date: "2026-11-02", vendorName: "Eigene Ausgabe", amountNet: 1, vatAmount: 0, amountGross: 1, status: "pending" });
                 await create("invoices", "adv-inv", { userId: ADVISER, clientId: "adv-client", invoiceNumber: "K-1", issueDate: "2026-11-02", subtotal: 1, totalVat: 0, totalGross: 1, status: "sent" });
                 const expenses = await import("../src/app/api/expenses/[id]/route");

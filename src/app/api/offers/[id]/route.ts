@@ -55,6 +55,7 @@ export async function GET(
                     COLLECTIONS.CLIENTS,
                     doc.clientId,
                 );
+                if (clientDoc.userId !== doc.userId) throw new Error("Client not owned by the offer's owner");
                 client = {
                     id: clientDoc.$id,
                     name: clientDoc.name,
@@ -73,7 +74,7 @@ export async function GET(
                     updated_at: new Date(clientDoc.$updatedAt).getTime(),
                 };
             } catch {
-                // client not found
+                // client not found, or not the owner's
             }
         }
 
