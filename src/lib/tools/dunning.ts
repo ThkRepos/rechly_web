@@ -4,7 +4,7 @@
  * with precise calculation of days overdue, interest, and statutory fees.
  */
 
-import { calculateVerzugszinsen, getLatestBaseRate } from "./verzugszinsen";
+import { calculateVerzugszinsen, getBaseRateOn } from "./verzugszinsen";
 import { localIsoDate } from "@/lib/localDate";
 
 export type DunningLevel = 1 | 2 | 3;
@@ -55,8 +55,8 @@ export function calculateDunning(input: DunningInput): DunningCalculation {
 
     // Interest calculation
     let interestAmount = 0;
-    const latestBaseRate = getLatestBaseRate();
-    const interestRatePercent = latestBaseRate.rate + (input.isB2B ? 9.0 : 5.0);
+    const baseRate = getBaseRateOn(todayStr);
+    const interestRatePercent = baseRate.rate + (input.isB2B ? 9.0 : 5.0);
 
     if (daysOverdue > 0 && input.dunningLevel > 1) {
         const vz = calculateVerzugszinsen(input.amount, input.dueDate, todayStr, input.isB2B);
@@ -123,7 +123,7 @@ export function calculateDunning(input: DunningInput): DunningCalculation {
         daysOverdue,
         interestAmount,
         interestRatePercent,
-        baseRatePercent: latestBaseRate.rate,
+        baseRatePercent: baseRate.rate,
         mahngebuehr,
         statutoryLumpSum,
         totalDue,

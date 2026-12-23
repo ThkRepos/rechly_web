@@ -11,7 +11,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import dayjs from "dayjs";
-import { calculateVerzugszinsen, BUNDESBANK_BASE_RATES } from "@/lib/tools/verzugszinsen";
+import { calculateVerzugszinsen, getBaseRateOn } from "@/lib/tools/verzugszinsen";
 import Link from "next/link";
 import { formatAmountGerman } from "@/lib/currencyUtils";
 
@@ -227,7 +227,7 @@ export default function VerzugszinsenRechner() {
                                 </div>
                                 <div style={{ fontSize: 13, color: "#64748b", marginTop: 12 }}>
                                     Zinsformel nach BGB: Hauptforderung × (Basiszinssatz + {isB2B ? "9%" : "5%"}) × (Tage / 365).
-                                    Der aktuelle Bundesbank-Basiszinssatz beträgt {BUNDESBANK_BASE_RATES[0].rate.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %.
+                                    Der aktuelle Bundesbank-Basiszinssatz beträgt {getBaseRateOn(todayStr).rate.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %.
                                 </div>
                             </div>
                 </TabsContent>

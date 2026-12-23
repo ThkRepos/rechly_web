@@ -16,6 +16,7 @@ export interface BasiszinssatzPeriod {
 export const BUNDESBANK_BASE_RATES: BasiszinssatzPeriod[] = [
     // Newest first. The newest period stays open until the next value is
     // published (1 January / 1 July); see calculateVerzugszinsen.
+    { from: "2027-01-01", to: "2027-06-30", rate: 2.02 },
     { from: "2026-07-01", to: "2026-12-31", rate: 1.52 },
     { from: "2026-01-01", to: "2026-06-30", rate: 1.27 },
     { from: "2025-07-01", to: "2025-12-31", rate: 1.27 },
@@ -133,7 +134,9 @@ export function calculateVerzugszinsen(
     };
 }
 
-export function getLatestBaseRate(): BasiszinssatzPeriod {
-    return BUNDESBANK_BASE_RATES[0];
+/** The base rate in force on a day. A rate published ahead of its start date does not count yet. */
+export function getBaseRateOn(dateISO: string): BasiszinssatzPeriod {
+    const day = dateISO.slice(0, 10);
+    return BUNDESBANK_BASE_RATES.find((period) => period.from <= day) ?? BUNDESBANK_BASE_RATES[BUNDESBANK_BASE_RATES.length - 1];
 }
 
