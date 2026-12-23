@@ -32,6 +32,7 @@ import { ApiError } from "@/lib/apiClient";
 import { CamtFileError, extractCamtDocuments } from "@/lib/bank/camtFile";
 import { findAutoMatchInvoice } from "@/lib/bank/autoMatch";
 import { formatCurrency } from "@/lib/currencyUtils";
+import { invoiceSkonto } from "@/lib/skonto";
 import type { BankTransaction, InvoiceWithClient } from "@/types";
 
 const statusBadgeClass: Record<string, string> = {
@@ -434,6 +435,7 @@ export default function BankPage() {
                             {unmatchedInvoices.map((inv) => (
                                 <SelectItem key={inv.id} value={inv.id ?? ""}>
                                     {`${inv.invoice_number} — ${inv.client?.name || "?"} — ${formatCurrency(inv.total_gross)}`}
+                                    {invoiceSkonto(inv) && ` (${t("skonto.withSkontoShort")} ${formatCurrency(invoiceSkonto(inv)!.payable)})`}
                                 </SelectItem>
                             ))}
                         </SelectContent>

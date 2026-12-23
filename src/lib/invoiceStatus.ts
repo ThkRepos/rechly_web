@@ -1,4 +1,5 @@
 import type { Invoice } from "@/types";
+import { receivedAmount } from "@/lib/skonto";
 
 type OverdueFields = Pick<Invoice, "status" | "due_date" | "correction_type">;
 
@@ -52,7 +53,7 @@ export interface InvoiceSummary {
 
 /** Money overview for a list of invoices. Drafts are not counted as open: they have not been billed yet. */
 export function summarizeInvoices(
-    invoices: ReadonlyArray<OverdueFields & Pick<Invoice, "total_gross">>,
+    invoices: ReadonlyArray<OverdueFields & Pick<Invoice, "total_gross" | "skonto_taken">>,
     today: string = localDateISO(),
 ): InvoiceSummary {
     const summary: InvoiceSummary = {
@@ -68,7 +69,8 @@ export function summarizeInvoices(
                 summary.overdueCount += 1;
             }
         } else if (invoice.status === "paid") {
-            summary.paidAmount += amount;
+            // What arrived: a Skonto the customer deducted is not part of it.
+            summary.paidAmount += receivedAmount({ total_gross: amount, skonto_taken: invoice.skonto_taken });
             summary.paidCount += 1;
         } else if (invoice.status === "draft") {
             summary.draftCount += 1;

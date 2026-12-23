@@ -3,7 +3,7 @@ export interface TimeEntry { id: string; project_id: string; date: string; descr
 export interface RunningTimer { id: string; token: string; project_id: string; description: string; rate: number; cost_rate: number; billable: boolean; started_at: number }
 export interface ExpenseLink { id: string; project_id: string; expense_id: string }
 export interface TimeBilling { id: string; project_id: string; invoice_id: string; entry_ids: string[] }
-export interface WorkInvoice { id: string; invoice_number: string; project_id: string; status: string; subtotal: number; due_date: string }
+export interface WorkInvoice { id: string; invoice_number: string; project_id: string; status: string; subtotal: number; received_net?: number; due_date: string }
 export interface WorkExpense { id: string; project_id: string; date: string; vendor_name: string; description: string; amount_net: number; amount_gross: number }
 export interface ProjectReport { project: BusinessProject; minutes: number; value: number; unbilled: number; labor: number; costs: number; invoiced: number; paid: number; contribution: number; budgetRemaining: number }
 export interface WorkSnapshot { projects: BusinessProject[]; entries: TimeEntry[]; timer: RunningTimer | null; invoices: WorkInvoice[]; expenses: WorkExpense[]; reports: ProjectReport[]; smallBusiness: boolean }
@@ -20,7 +20,7 @@ export function projectReports(data: Omit<WorkSnapshot, "reports">): ProjectRepo
         return { project, minutes: time.reduce((total,e) => total + e.minutes, 0), value, labor, costs,
             unbilled: sum(time.filter(e => e.billable && !e.invoice_id).map(e => roundMoney(e.minutes * e.rate / 60))),
             invoiced: sum(invoices.filter(i => !["draft", "cancelled"].includes(i.status)).map(i => i.subtotal)),
-            paid: sum(invoices.filter(i => i.status === "paid").map(i => i.subtotal)),
+            paid: sum(invoices.filter(i => i.status === "paid").map(i => i.received_net ?? i.subtotal)),
             contribution: roundMoney(value - labor - costs), budgetRemaining: roundMoney(project.budget - labor - costs) };
     });
 }

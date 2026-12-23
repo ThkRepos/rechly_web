@@ -31,6 +31,11 @@ export function complianceCases() {
     const multipage = base();
     multipage.invoice.items = Array.from({ length: 40 }, (_, i) => ({ ...multipage.invoice.items[0], description: `Position ${i + 1}: Beratung für Müller & Söhne` }));
     Object.assign(multipage.invoice, { subtotal: 4000, total_vat: 760, total_gross: 4760 });
+    // Skonto next to free payment terms, and on its own.
+    const skonto = base();
+    Object.assign(skonto.invoice, { payment_terms: "Zahlbar innerhalb von 14 Tagen.\nBitte Rechnungsnummer angeben.", skonto_percent: 2, skonto_days: 10 });
+    const skontoOnly = base();
+    Object.assign(skontoOnly.invoice, { payment_terms: undefined, skonto_percent: 2.5, skonto_days: 7 });
 
     // 0 % VAT: one case per reason. EN 16931 has its own category for each.
     const buyers = {
@@ -75,5 +80,5 @@ export function complianceCases() {
         reverseCharge, reverseChargeEu, reverseChargeMixed, reverseChargeCredit, intraEu, intraEuDelivery,
         exportGoods, outsideScope, zeroRated, exemptReason,
     };
-    return { ...zeroVatCases, identifiers, legacy, exempt, mixed, foreignRate, discount, credit, multipage };
+    return { ...zeroVatCases, identifiers, legacy, exempt, mixed, foreignRate, discount, credit, multipage, skonto, skontoOnly };
 }

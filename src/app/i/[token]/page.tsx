@@ -183,6 +183,7 @@ export default async function PublicInvoicePage({
                                 </p>
                             )}
                             {invoice.paymentTerms && <p style={{ margin: "6px 0 0", color: "#526174" }}>{invoice.paymentTerms}</p>}
+                            {invoice.skonto && <p style={{ margin: "6px 0 0", color: "#33475e" }}>{invoice.skonto}</p>}
                         </div>
                     </section>
                 )}

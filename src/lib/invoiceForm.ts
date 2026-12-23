@@ -89,6 +89,8 @@ export interface BuildInvoiceFormDataArgs {
     dueDate: string;
     notes?: string;
     paymentTerms?: string;
+    skontoPercent?: number | null;
+    skontoDays?: number | null;
     purchaseOrderRef?: string;
     /** Optional overall service period (YYYY-MM-DD). */
     deliveryDateStart?: string;
@@ -125,6 +127,8 @@ export function buildInvoiceFormData({
     dueDate,
     notes,
     paymentTerms,
+    skontoPercent,
+    skontoDays,
     purchaseOrderRef,
     deliveryDateStart,
     deliveryDateEnd,
@@ -165,6 +169,9 @@ export function buildInvoiceFormData({
         due_date: dueDate,
         notes: notes || undefined,
         payment_terms: paymentTerms || undefined,
+        // null removes a Skonto the draft had before.
+        skonto_percent: skontoPercent ?? null,
+        skonto_days: skontoDays ?? null,
         purchase_order_ref: purchaseOrderRef?.trim() || undefined,
         ...(deliveryDateStart ? { delivery_date_start: deliveryDateStart } : {}),
         ...(deliveryDateEnd ? { delivery_date_end: deliveryDateEnd } : {}),

@@ -7,7 +7,6 @@ import {
     openAICompatibleBaseUrl,
 } from "../src/lib/server/ai";
 import type { AIProvider } from "../src/types";
-import { keepSkonto } from "../src/lib/skonto";
 
 const providers: AIProvider[] = ["openai", "anthropic", "gemini", "mistral", "xai", "openrouter", "ollama"];
 
@@ -29,14 +28,6 @@ test("suggestions contain no retired model generations", () => {
 test("Ollama suggests the fine-tuned Rechly model first and no older one", () => {
     assert.equal(AI_MODEL_PRESETS.ollama[0], "jonprompter/rechly-v6-2b");
     assert.ok(!AI_MODEL_PRESETS.ollama.some((model) => /rechly-de/i.test(model)));
-});
-
-test("an agreed Skonto survives when the model drops it", () => {
-    const prompt = "10 Std. Beratung à 120€, zahlbar in 14 Tagen mit 2% Skonto";
-    assert.equal(keepSkonto(prompt, "Zahlbar innerhalb von 14 Tagen ohne Abzug.", 14), "Zahlbar innerhalb von 14 Tagen. 2 % Skonto.");
-    assert.equal(keepSkonto(prompt, "14 Tage netto, 2 % Skonto bei 7 Tagen.", 14), "14 Tage netto, 2 % Skonto bei 7 Tagen.");
-    assert.equal(keepSkonto("5 Std. mit 3 Prozent Skonto", null, null), "3 % Skonto.");
-    assert.equal(keepSkonto("5 Std. Beratung", null, null), null);
 });
 
 test("cloud providers use their fixed OpenAI-compatible endpoints", () => {

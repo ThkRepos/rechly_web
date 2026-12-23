@@ -6,6 +6,7 @@ import {
     DATABASE_ID,
     COLLECTIONS,
 } from "@/lib/appwrite-server";
+import { isValidSkontoDays, isValidSkontoPercent } from "@/lib/skonto";
 
 const MAX_ITEMS = 100;
 
@@ -29,6 +30,8 @@ export interface InvoiceTemplatePayload {
     clientId?: string;
     notes?: string;
     paymentTerms?: string;
+    skontoPercent?: number;
+    skontoDays?: number;
     deliveryDateStart?: string;
     deliveryDateEnd?: string;
     items: Array<{
@@ -78,6 +81,9 @@ function sanitizePayload(raw: unknown): { ok: true; value: InvoiceTemplatePayloa
             ...(typeof body.clientId === "string" && body.clientId ? { clientId: body.clientId.slice(0, 64) } : {}),
             ...(cleanString(body.notes, 1000) ? { notes: cleanString(body.notes, 1000) } : {}),
             ...(cleanString(body.paymentTerms, 1000) ? { paymentTerms: cleanString(body.paymentTerms, 1000) } : {}),
+            ...(isValidSkontoPercent(body.skontoPercent) && isValidSkontoDays(body.skontoDays)
+                ? { skontoPercent: body.skontoPercent, skontoDays: body.skontoDays }
+                : {}),
             ...(validDate(body.deliveryDateStart) ? { deliveryDateStart: body.deliveryDateStart as string } : {}),
             ...(validDate(body.deliveryDateEnd) ? { deliveryDateEnd: body.deliveryDateEnd as string } : {}),
             items,

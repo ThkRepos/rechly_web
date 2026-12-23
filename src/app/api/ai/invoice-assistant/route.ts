@@ -9,7 +9,8 @@ import {
     sanitizeStoredAISettings,
 } from "@/lib/server/ai";
 import { isLocalProviderAllowed, LOCAL_AI_HOSTED_MESSAGE } from "@/lib/server/security";
-import { keepSkonto } from "@/lib/skonto";
+import { parsePaymentAgreement } from "@/lib/skonto";
+import { standardPaymentTerms } from "@/lib/documentStyle";
 import { aiVatRate } from "@/lib/vatDefaults";
 
 type AssistantAction =
@@ -115,22 +116,10 @@ function parseInvoiceDraftHeuristic(
     }
 
     // 3. Extract due days (e.g. "zahlbar in 14 Tagen", "Zahlungsziel 30 Tage")
-    let dueDays: number | null = null;
-    const dueMatch = text.match(
-        /(?:zahlbar\s+in|zahlungsziel|innerhalb\s+von|fällig\s+in)\s+(\d{1,3})\s*tagen?/i,
-    );
-    if (dueMatch?.[1]) {
-        dueDays = Number.parseInt(dueMatch[1], 10);
-    }
+    const { dueDays, skonto } = parsePaymentAgreement(text);
 
-    // 4. Extract Skonto or payment terms
-    let paymentTerms: string | null = null;
-    const skontoMatch = text.match(/(\d+(?:[.,]\d+)?)\s*%\s*skonto/i);
-    if (dueDays && skontoMatch?.[1]) {
-        paymentTerms = `Zahlbar innerhalb von ${dueDays} Tagen. ${skontoMatch[1]}% Skonto bei Zahlung innerhalb von 7 Tagen.`;
-    } else if (dueDays) {
-        paymentTerms = `Zahlbar innerhalb von ${dueDays} Tagen ohne Abzug.`;
-    }
+    // 4. Payment terms. A Skonto has its own fields and is printed from there.
+    const paymentTerms = dueDays ? standardPaymentTerms(dueDays) : null;
 
     // 5. Extract line items
     // Strip client prefix and payment suffix to isolate line item segments
@@ -197,6 +186,8 @@ function parseInvoiceDraftHeuristic(
         client_name: matchedClientName,
         due_days: dueDays,
         payment_terms: paymentTerms,
+        skonto_percent: skonto?.percent ?? null,
+        skonto_days: skonto?.days ?? null,
         notes: null,
         items,
     };
@@ -304,7 +295,7 @@ function buildPrompt(
   "client_id": "Exakte ID aus Bekannte Kunden falls passend, sonst null",
   "client_name": "Erkannter Kundenname oder null",
   "due_days": 14,
-  "payment_terms": "Formulierte Zahlungsbedingungen falls erwähnt, sonst null",
+  "payment_terms": "Formulierte Zahlungsbedingungen ohne Skonto falls erwähnt, sonst null",
   "notes": "Kurze freundliche Rechnungsnotiz passend zum Auftrag oder null",
   "items": [
     {
@@ -416,13 +407,15 @@ export async function POST(request: NextRequest) {
                                 typeof parsed.due_days === "number"
                                     ? parsed.due_days
                                     : heuristic.due_days,
-                            payment_terms: keepSkonto(
-                                promptText,
-                                parsed.payment_terms ||
-                                    heuristic.payment_terms ||
-                                    null,
-                                heuristic.due_days,
-                            ),
+                            // Models drop or garble an agreed Skonto, so it is
+                            // read from the user's own words. Their wording is only
+                            // kept when nothing could be read from there.
+                            payment_terms:
+                                parsed.payment_terms && !(heuristic.skonto_percent && /skonto/i.test(parsed.payment_terms))
+                                    ? parsed.payment_terms
+                                    : heuristic.payment_terms,
+                            skonto_percent: heuristic.skonto_percent,
+                            skonto_days: heuristic.skonto_days,
                             notes: parsed.notes || heuristic.notes || null,
                             items:
                                 Array.isArray(parsed.items) &&

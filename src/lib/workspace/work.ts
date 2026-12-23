@@ -6,6 +6,7 @@ import { projectReports, roundMoney, type TimeEntry, type RunningTimer, type Exp
 import { calculateInvoiceTotals, calculateLineItemTotals } from "../currencyUtils";
 import { allDocuments } from "../server/pagination";
 import { snapshotIdentifiers, readEInvoiceData } from "../eRechnung/identifiers";
+import { skontoFromDoc } from "../skonto";
 
 export const timerId = (user: string) => recordId(user, "timer");
 export const billingId = (user: string, invoice: string) => recordId(user, "billing:" + invoice);
@@ -23,6 +24,11 @@ function duration(value: unknown): number {
     if (!Number.isInteger(value) || Number(value) < 1 || Number(value) > 1440) throw new WorkspaceError("Die Dauer muss zwischen 1 und 1.440 Minuten liegen.");
     return Number(value);
 }
+/** Net amount that arrived when the customer deducted a Skonto. */
+function receivedNet(doc: Record<string, unknown>): { received_net?: number } {
+    const taken = skontoFromDoc(doc).skonto_taken, gross = Number(doc.totalGross || 0);
+    return taken && gross > 0 ? { received_net: roundMoney(Number(doc.subtotal || 0) * (1 - taken / gross)) } : {};
+}
 export async function readWork(store: WorkspaceStore): Promise<WorkSnapshot> {
     const rows = await store.rows();
     const values = <T>(kind: string) => rows.filter(r => r.kind === kind).map(r => JSON.parse(r.payload) as T);
@@ -30,7 +36,7 @@ export async function readWork(store: WorkspaceStore): Promise<WorkSnapshot> {
     const billings = values<TimeBilling>("billings"), links = values<ExpenseLink>("expenseLinks");
     const data = { projects: values<BusinessProject>("projects"), entries: values<TimeEntry>("timeEntries").sort((a,b) => b.date.localeCompare(a.date) || b.created_at - a.created_at), timer: values<RunningTimer>("timers")[0] || null,
         smallBusiness: Boolean(companies[0]?.isSmallBusiness),
-        invoices: invoices.map(i => ({ id: i.$id, invoice_number: String(i.invoiceNumber), project_id: billings.find(b => b.invoice_id === i.$id)?.project_id || "", status: String(i.status), subtotal: Number(i.subtotal || 0), due_date: String(i.dueDate || "") })),
+        invoices: invoices.map(i => ({ id: i.$id, invoice_number: String(i.invoiceNumber), project_id: billings.find(b => b.invoice_id === i.$id)?.project_id || "", status: String(i.status), subtotal: Number(i.subtotal || 0), ...receivedNet(i), due_date: String(i.dueDate || "") })),
         expenses: expenses.map(e => ({ id: e.$id, project_id: links.find(l => l.expense_id === e.$id)?.project_id || "", date: String(e.date || ""), vendor_name: String(e.vendorName || ""), description: String(e.description || ""), amount_net: Number(e.amountNet || 0), amount_gross: Number(e.amountGross || 0) })) };
     return { ...data, reports: projectReports(data) };
 }

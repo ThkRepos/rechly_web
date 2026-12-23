@@ -1,5 +1,6 @@
 import { normalizePriceMode } from "@/lib/currencyUtils";
 import { isoDayOrNull } from "@/lib/invoiceStatus";
+import { skontoFromDoc } from "@/lib/skonto";
 import { IdentifierValidationError } from "@/lib/eRechnung/identifiers";
 import { NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
@@ -99,6 +100,7 @@ export async function GET() {
             correction_type: doc.correctionType ?? null,
             price_mode: normalizePriceMode(doc.priceMode),
             paid_at: (doc.status === "paid" && isoDayOrNull(doc.paidAt)) || undefined,
+            ...skontoFromDoc(doc),
             corrects_invoice_id: doc.correctsInvoiceId ?? null,
             created_at: new Date(doc.$createdAt).getTime(),
             updated_at: new Date(doc.$updatedAt).getTime(),

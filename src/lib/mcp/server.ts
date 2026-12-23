@@ -518,6 +518,10 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         payment_terms: z.string().max(500).optional(),
         allow_duplicate: z.boolean().optional().describe("true creates a second, identical document right after the first"),
     };
+    const SKONTO_INPUT = {
+        skonto_percent: z.number().min(0).max(99.99).optional().describe("Skonto (early payment discount) in percent, only when the user named one; needs skonto_days. Printed on the invoice by itself, so leave it out of payment_terms"),
+        skonto_days: z.number().int().min(1).max(365).optional().describe("Days from the invoice date in which the Skonto applies; ask the user, never guess"),
+    };
     const ZERO_VAT_INPUT = {
         zero_vat_reason: z.enum(ZERO_VAT_REASONS).optional().describe("Why lines have 0 % VAT; ask the user, never guess. reverse_charge: customer owes the VAT (services to EU businesses, § 13b UStG). intra_eu_supply: goods to an EU business. export: goods outside the EU. outside_scope: service not taxable in Germany (e.g. to a Swiss business). zero_rated: photovoltaics, § 12 Abs. 3 UStG. exempt: other exemption. Not for Kleinunternehmer"),
         zero_vat_note: z.string().max(200).optional().describe("Only with exempt: the legal basis printed on the invoice, e.g. Steuerfrei nach § 4 Nr. 21 UStG"),
@@ -579,7 +583,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         _meta: INVOICE_CARD_META,
         title: "Create draft invoice",
         description: "Use this when the user wants to write an invoice (Rechnung schreiben, Rechnungsentwurf). Creates a DRAFT with the next sequential invoice number; nothing is sent. Give the client as client_id or client_name, and items with a description and a price per unit. Left out, quantity is 1, the VAT rate is the account's default (0 for Kleinunternehmer, else the product's rate or 19), prices are net, and the due date follows the account's payment term. If the client is unknown or ambiguous, or an item lacks its description or price, nothing is saved and the result has status needs_input with the questions for the user. The result lists the assumptions that were made and warnings, for example for a due date before the invoice date; tell the user both. The same request repeated within a few minutes returns the first draft instead of a second one, as long as that draft is unchanged.",
-        inputSchema: { ...DRAFT_INPUT, ...ZERO_VAT_INPUT, due_date: DATE.optional().describe("Default: issue date plus the account's payment term") },
+        inputSchema: { ...DRAFT_INPUT, ...SKONTO_INPUT, ...ZERO_VAT_INPUT, due_date: DATE.optional().describe("Default: issue date plus the account's payment term") },
         annotations: WRITE,
     }, async (args, extra) => {
         const identity = identityFrom(extra);
@@ -587,6 +591,9 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         return runWrite("create_invoice", identity, async () => {
             const draft = await prepareDraft("create_invoice", identity, args);
             if ("needs" in draft) return draft.needs;
+            if (args.skonto_percent && args.skonto_days === undefined) {
+                return needsInput("create_invoice", [{ field: "skonto_days", ask: "Innerhalb von wie vielen Tagen ab Rechnungsdatum gilt das Skonto?" }]);
+            }
             await quota(identity, "invoices");
             const issueDate = args.issue_date ?? berlinIsoDate();
             const terms = await defaultPaymentTerms(databases, identity.userId, issueDate, args.payment_terms);
@@ -599,6 +606,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
                 due_date: dueDate,
                 ...(args.notes ? { notes: args.notes } : {}),
                 ...(terms.paymentTerms ? { payment_terms: terms.paymentTerms } : {}),
+                ...(args.skonto_percent ? { skonto_percent: args.skonto_percent, skonto_days: args.skonto_days } : {}),
                 ...(args.price_mode === "gross" ? { price_mode: "gross" as const } : {}),
                 ...(zeroVat ? { zero_vat: zeroVat } : {}),
             };
@@ -625,7 +633,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
     registerTool("update_invoice_draft", {
         _meta: INVOICE_CARD_META,
         title: "Edit draft invoice",
-        description: "Changes a DRAFT invoice: add lines (add_items), change lines (update_items, by the 1-based line number from get_invoice), remove lines (remove_lines), or set issue_date, due_date, notes, payment_terms. New lines work as in create_invoice: left out, quantity is 1 and the VAT rate is the account's default; a missing description or price comes back as needs_input. Prices are net per unit unless price_mode is gross. Sent, paid or cancelled invoices are locked (GoBD) and are refused. Show the user the change first; the response returns the new totals, with assumptions and warnings to pass on.",
+        description: "Changes a DRAFT invoice: add lines (add_items), change lines (update_items, by the 1-based line number from get_invoice), remove lines (remove_lines), or set issue_date, due_date, notes, payment_terms, Skonto (skonto_percent 0 removes it). New lines work as in create_invoice: left out, quantity is 1 and the VAT rate is the account's default; a missing description or price comes back as needs_input. Prices are net per unit unless price_mode is gross. Sent, paid or cancelled invoices are locked (GoBD) and are refused. Show the user the change first; the response returns the new totals, with assumptions and warnings to pass on.",
         inputSchema: {
             invoice_id: z.string().min(1).max(64).describe("Invoice id from list_invoices, or the invoice number"),
             add_items: z.array(DRAFT_ITEM).max(100).optional(),
@@ -644,6 +652,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
             due_date: DATE.optional(),
             notes: z.string().max(2000).optional(),
             payment_terms: z.string().max(500).optional(),
+            ...SKONTO_INPUT,
             ...ZERO_VAT_INPUT,
         },
         // Not read-only and it replaces existing lines: clients should ask before calling.
@@ -687,6 +696,7 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         inputSchema: {
             invoice_id: z.string().min(1).max(64).describe("Invoice id from list_invoices, or the invoice number"),
             status: z.enum(["sent", "paid", "cancelled"]),
+            with_skonto: z.boolean().optional().describe("Only with status paid, on an invoice that grants a Skonto: true when the customer deducted it. Ask the user which amount arrived"),
             ...CONFIRM_INPUT,
         },
         annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
@@ -696,12 +706,12 @@ export function createMcpServer(databases: Databases, options: McpServerOptions 
         if (identity.isGuest && args.status === "sent") return asError(GUEST_OUTWARD_MESSAGE);
         return runWrite("set_invoice_status", identity, async () => {
             // Also checks that the invoice exists and the transition is allowed.
-            const preview = await setInvoiceStatus(databases, identity.userId, args.invoice_id, args.status, false);
-            const state = confirmed(args, [identity.userId, "status", preview.invoiceId, preview.currentStatus, args.status, String(preview.totalGross)]);
+            const preview = await setInvoiceStatus(databases, identity.userId, args.invoice_id, args.status, false, args.with_skonto);
+            const state = confirmed(args, [identity.userId, "status", preview.invoiceId, preview.currentStatus, args.status, String(preview.totalGross), ...(preview.with_skonto ? ["skonto"] : [])]);
             if (!state.apply) return { ...preview, ...previewFields(state, identity.scopes.includes("write")) };
             // Previewing is a read; applying requires write scope.
             requireWrite(identity);
-            return setInvoiceStatus(databases, identity.userId, preview.invoiceId, args.status, true);
+            return setInvoiceStatus(databases, identity.userId, preview.invoiceId, args.status, true, args.with_skonto);
         });
     });
 

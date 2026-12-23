@@ -38,6 +38,9 @@ import {
     Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { ApiError } from "@/lib/apiClient";
+import { invoiceSkonto, type PaymentInput } from "@/lib/skonto";
+import { PaymentDialog } from "@/components/dashboard/PaymentDialog";
 
 type SortKey = "invoice_number" | "issue_date" | "due_date" | "total_gross";
 type StatusFilter = "all" | "draft" | "sent" | "overdue" | "paid" | "cancelled";
@@ -62,6 +65,8 @@ function InvoicesPageContent() {
     const [reminderModalOpen, setReminderModalOpen] = useState(false);
     const [reminderDraft, setReminderDraft] = useState("");
     const [selectedInvoice, setSelectedInvoice] = useState<InvoiceWithClient | null>(null);
+    // Invoices with a Skonto ask which amount arrived.
+    const [paymentTarget, setPaymentTarget] = useState<InvoiceWithClient | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
     const [statusFilter, setStatusFilter] = useState<StatusFilter>(
         requestedStatus && statusFilters.includes(requestedStatus) ? requestedStatus : "all",
@@ -137,13 +142,15 @@ function InvoicesPageContent() {
         }
     };
 
-    const handleStatusChange = async (id: string, status: Invoice["status"]) => {
+    const handleStatusChange = async (id: string, status: Invoice["status"], payment?: PaymentInput): Promise<boolean> => {
         try {
-            await updateStatus(id, status);
+            await updateStatus(id, status, payment);
             toast.success(t("invoices.statusUpdated"));
+            return true;
         } catch (error) {
             console.error("Error updating status:", error);
-            toast.error(t("invoices.updateError"));
+            toast.error(error instanceof ApiError && error.status === 400 ? error.message : t("invoices.updateError"));
+            return false;
         }
     };
 
@@ -262,7 +269,7 @@ function InvoicesPageContent() {
                     </DropdownMenuItem>
                 )}
                 {record.status === "sent" && (
-                    <DropdownMenuItem onClick={() => void handleStatusChange(record.id!, "paid")}>
+                    <DropdownMenuItem onClick={() => invoiceSkonto(record) ? setPaymentTarget(record) : void handleStatusChange(record.id!, "paid")}>
                         <CheckCircle2 />{t("invoices.markPaid")}
                     </DropdownMenuItem>
                 )}
@@ -519,6 +526,14 @@ function InvoicesPageContent() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {paymentTarget && (
+                <PaymentDialog
+                    invoice={paymentTarget}
+                    onConfirm={(payment) => handleStatusChange(paymentTarget.id!, "paid", payment)}
+                    onClose={() => setPaymentTarget(null)}
+                />
+            )}
 
             {/* Delete confirmation */}
             <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>

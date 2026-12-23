@@ -14,7 +14,8 @@ import {
 import { isCollectionNotFound } from "@/lib/appwrite-errors";
 import { InvoiceWriteError, updateDraftInvoiceRecord } from "@/lib/server/invoiceWrite";
 import { canChangeInvoiceStatus, canDeleteInvoice, INVALID_PAID_DATE_MESSAGE, isoDayOrNull } from "@/lib/invoiceStatus";
-import { writeInvoiceStatus } from "@/lib/server/invoiceStatusWrite";
+import { docSkonto, NO_SKONTO_MESSAGE, writeInvoiceStatus } from "@/lib/server/invoiceStatusWrite";
+import { skontoFromDoc } from "@/lib/skonto";
 
 // GET single invoice with details
 export async function GET(
@@ -150,6 +151,7 @@ export async function GET(
             share_token: doc.shareToken ?? undefined,
             price_mode: normalizePriceMode(doc.priceMode),
             paid_at: (doc.status === "paid" && isoDayOrNull(doc.paidAt)) || undefined,
+            ...skontoFromDoc(doc),
             created_at: new Date(doc.$createdAt).getTime(),
             updated_at: new Date(doc.$updatedAt).getTime(),
             client,
@@ -241,7 +243,12 @@ export async function PUT(
             );
         }
         // "paid" keeps the day the money arrived: `paid_at` from the request, otherwise today.
-        const paidAt = await writeInvoiceStatus(databases, existing, body.status, body.paid_at);
+        // `with_skonto`: the customer deducted the Skonto the invoice grants.
+        const withSkonto = typeof body.with_skonto === "boolean" ? body.with_skonto : undefined;
+        if (body.status === "paid" && withSkonto && !docSkonto(existing)) {
+            return NextResponse.json({ error: NO_SKONTO_MESSAGE, field: "with_skonto" }, { status: 400 });
+        }
+        const paidAt = await writeInvoiceStatus(databases, existing, body.status, body.paid_at, withSkonto);
         if (paidAt === undefined) {
             return NextResponse.json({ error: INVALID_PAID_DATE_MESSAGE, field: "paid_at" }, { status: 400 });
         }

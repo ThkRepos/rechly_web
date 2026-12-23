@@ -9,6 +9,7 @@ import {
 } from "@/lib/appwrite-server";
 import type { RechlyBackupBundle } from "@/lib/migration/importer";
 import { berlinIsoDate } from "@/lib/localDate";
+import { skontoFromDoc } from "@/lib/skonto";
 
 export async function GET() {
     try {
@@ -167,6 +168,7 @@ export async function GET() {
                     notes: inv.notes ?? undefined,
                     purchase_order_ref: inv.purchaseOrderRef ?? undefined,
                     payment_terms: inv.paymentTerms ?? undefined,
+                    ...skontoFromDoc(inv),
                     items: itemsRes.documents.map((item) => ({
                         description: String(item.description || "Position"),
                         quantity: Number(item.quantity ?? 1),

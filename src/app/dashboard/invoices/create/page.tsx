@@ -4,6 +4,7 @@ import MissingCompanyHint from "@/components/dashboard/MissingCompanyHint";
 
 import DecimalInput from "@/components/DecimalInput";
 import { PriceModeToggle, readPreferredPriceMode } from "@/components/dashboard/PriceModeToggle";
+import { SkontoFields } from "@/components/dashboard/SkontoFields";
 import { InvoiceIdentifierEditor } from "@/components/dashboard/EInvoiceFields";
 import { type EInvoiceData } from "@/lib/eRechnung/identifiers";
 import {
@@ -27,6 +28,7 @@ import {
     getAllInvoiceTemplates,
     type InvoiceTemplate,
 } from "@/lib/invoiceTemplateService";
+import { checkSkonto } from "@/lib/skonto";
 import { defaultVatRate } from "@/lib/vatDefaults";
 import { ZeroVatReasonField } from "@/components/dashboard/ZeroVatReasonField";
 import { hasZeroVatLine, isZeroVatReasonMissing } from "@/lib/eRechnung/zeroVat";
@@ -124,6 +126,8 @@ export default function InvoiceCreatePage() {
     const [deliveryDateEnd, setDeliveryDateEnd] = useState<Dayjs | null>(null);
     const [notes, setNotes] = useState("");
     const [paymentTerms, setPaymentTerms] = useState("");
+    const [skontoPercent, setSkontoPercent] = useState<number | null>(null);
+    const [skontoDays, setSkontoDays] = useState<number | null>(null);
     const [templates, setTemplates] = useState<InvoiceTemplate[]>([]);
     const [templateModalOpen, setTemplateModalOpen] = useState(false);
     const [templateSaving, setTemplateSaving] = useState(false);
@@ -234,6 +238,8 @@ export default function InvoiceCreatePage() {
             clientId?: string;
             notes?: string;
             paymentTerms?: string;
+            skontoPercent?: number | null;
+            skontoDays?: number | null;
             purchaseOrderRef?: string;
             deliveryDateStart?: string;
             deliveryDateEnd?: string;
@@ -259,6 +265,8 @@ export default function InvoiceCreatePage() {
             setEInvoice(undefined);
             setNotes(draft.notes ?? "");
             setPaymentTerms(draft.paymentTerms ?? company?.payment_terms_default ?? "");
+            setSkontoPercent(draft.skontoPercent ?? null);
+            setSkontoDays(draft.skontoDays ?? null);
             setPurchaseOrderRef(draft.purchaseOrderRef ?? "");
             setDeliveryDateStart(draft.deliveryDateStart ? dayjs(draft.deliveryDateStart) : null);
             setDeliveryDateEnd(draft.deliveryDateEnd ? dayjs(draft.deliveryDateEnd) : null);
@@ -273,6 +281,8 @@ export default function InvoiceCreatePage() {
                 clientId: template.payload.clientId,
                 notes: template.payload.notes,
                 paymentTerms: template.payload.paymentTerms,
+                skontoPercent: template.payload.skontoPercent,
+                skontoDays: template.payload.skontoDays,
                 deliveryDateStart: template.payload.deliveryDateStart,
                 deliveryDateEnd: template.payload.deliveryDateEnd,
                 items: template.payload.items.map((item) => ({
@@ -309,6 +319,8 @@ export default function InvoiceCreatePage() {
             clientId: source.client_id,
             notes: source.notes,
             paymentTerms: source.payment_terms,
+            skontoPercent: source.skonto_percent,
+            skontoDays: source.skonto_days,
             purchaseOrderRef: source.purchase_order_ref,
             deliveryDateStart: source.delivery_date_start,
             deliveryDateEnd: source.delivery_date_end ?? source.delivery_date,
@@ -357,6 +369,8 @@ export default function InvoiceCreatePage() {
                     clientId: source.client_id,
                     notes: source.notes,
                     paymentTerms: source.payment_terms,
+                    skontoPercent: source.skonto_percent,
+                    skontoDays: source.skonto_days,
                     deliveryDateStart: source.delivery_date_start,
                     deliveryDateEnd: source.delivery_date_end ?? source.delivery_date,
                     items: source.items.map((item) => ({
@@ -481,10 +495,12 @@ export default function InvoiceCreatePage() {
             deliveryDateEnd: deliveryDateEnd?.format("YYYY-MM-DD"),
             notes,
             paymentTerms,
+            skontoPercent,
+            skontoDays,
             eInvoice,
         }),
         [currentStep, selectedClient, lineItems, priceMode, invoiceDate, dueDate, numberTouched, invoiceNumber,
-            purchaseOrderRef, deliveryDateStart, deliveryDateEnd, notes, paymentTerms, eInvoice],
+            purchaseOrderRef, deliveryDateStart, deliveryDateEnd, notes, paymentTerms, skontoPercent, skontoDays, eInvoice],
     );
     const hasUnsavedWork = !editId && !createdInvoiceId && hasDraftContent(draftSnapshot);
 
@@ -561,6 +577,8 @@ export default function InvoiceCreatePage() {
         setDeliveryDateEnd(draft.deliveryDateEnd ? dayjs(draft.deliveryDateEnd) : null);
         setNotes(draft.notes ?? "");
         setPaymentTerms(draft.paymentTerms ?? company?.payment_terms_default ?? "");
+        setSkontoPercent(draft.skontoPercent ?? null);
+        setSkontoDays(draft.skontoDays ?? null);
         setCurrentStep(draft.step);
         setShowStepErrors(false);
         setPendingDraft(null);
@@ -780,6 +798,7 @@ export default function InvoiceCreatePage() {
                     ...(selectedClient?.id ? { clientId: selectedClient.id } : {}),
                     ...(notes.trim() ? { notes: notes.trim() } : {}),
                     ...(paymentTerms.trim() ? { paymentTerms: paymentTerms.trim() } : {}),
+                    ...(skontoPercent && skontoDays ? { skontoPercent, skontoDays } : {}),
                     ...(deliveryDateStart ? { deliveryDateStart: deliveryDateStart.format("YYYY-MM-DD") } : {}),
                     ...(deliveryDateEnd ? { deliveryDateEnd: deliveryDateEnd.format("YYYY-MM-DD") } : {}),
                     items: lineItems.map((item) => ({
@@ -844,6 +863,19 @@ export default function InvoiceCreatePage() {
             return;
         }
 
+        const { problem: skontoProblem } = checkSkonto({
+            percent: skontoPercent,
+            days: skontoDays,
+            issueDate: invoiceDate.format("YYYY-MM-DD"),
+            dueDate: dueDate.format("YYYY-MM-DD"),
+        });
+        if (skontoProblem) {
+            setShowStepErrors(true);
+            setCurrentStep(2);
+            toast.error(`Skonto: ${t(`skonto.problem.${skontoProblem}`)}`);
+            return;
+        }
+
         setSaving(true);
         try {
             const invoiceData = buildInvoiceFormData({
@@ -858,6 +890,8 @@ export default function InvoiceCreatePage() {
                 dueDate: dueDate.format("YYYY-MM-DD"),
                 notes,
                 paymentTerms,
+                skontoPercent,
+                skontoDays,
                 purchaseOrderRef,
                 deliveryDateStart: deliveryDateStart?.format("YYYY-MM-DD"),
                 deliveryDateEnd: deliveryDateEnd?.format("YYYY-MM-DD"),
@@ -1064,6 +1098,11 @@ export default function InvoiceCreatePage() {
 
             if (parsed.payment_terms) {
                 setPaymentTerms(parsed.payment_terms);
+            }
+
+            if (parsed.skonto_percent) {
+                setSkontoPercent(parsed.skonto_percent);
+                setSkontoDays(parsed.skonto_days ?? null);
             }
 
             if (parsed.notes) {
@@ -1488,6 +1527,17 @@ export default function InvoiceCreatePage() {
                                     <DatePicker value={dueDate} onChange={(date) => { if (date) { dueDateChosen.current = true; setDueDate(date); } }} format="DD.MM.YYYY" />
                                 </div>
                             </div>
+
+                            <SkontoFields
+                                percent={skontoPercent}
+                                days={skontoDays}
+                                onChange={(percent, days) => { setSkontoPercent(percent); setSkontoDays(days); }}
+                                issueDate={invoiceDate.format("YYYY-MM-DD")}
+                                dueDate={dueDate.format("YYYY-MM-DD")}
+                                totalGross={totals.totalGross}
+                                paymentTerms={paymentTerms}
+                                showErrors={showStepErrors}
+                            />
 
                             <div className="flex flex-col gap-1.5">
                                 <Label htmlFor="inv-notes">{t("invoiceCreate.notesLabel")}</Label>

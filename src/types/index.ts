@@ -106,6 +106,12 @@ export interface Invoice {
     price_mode?: PriceMode;
     /** The day the money arrived (YYYY-MM-DD). Only on paid invoices, and only once the day was recorded. */
     paid_at?: string;
+    /** Skonto granted for early payment, in percent of the gross total. Set together with skonto_days. */
+    skonto_percent?: number;
+    /** Days from the invoice date in which the Skonto may be deducted. */
+    skonto_days?: number;
+    /** Gross amount the customer deducted as Skonto. Only on paid invoices. */
+    skonto_taken?: number;
     created_at: number;
     updated_at: number;
 }
@@ -216,6 +222,9 @@ export interface InvoiceFormData {
     delivery_date_start?: string;
     delivery_date_end?: string;
     payment_terms?: string;
+    /** Both set, or both null for no Skonto. */
+    skonto_percent?: number | null;
+    skonto_days?: number | null;
     /** "gross": item prices are net prices derived from entered gross prices. */
     price_mode?: PriceMode;
     items: InvoiceItemFormData[];
@@ -322,6 +331,9 @@ export interface AIInvoiceDraftParseResult {
     due_days?: number | null;
     notes?: string | null;
     payment_terms?: string | null;
+    skonto_percent?: number | null;
+    /** null when the text names a Skonto but not its days. */
+    skonto_days?: number | null;
     items: Array<{
         description: string;
         quantity: number;

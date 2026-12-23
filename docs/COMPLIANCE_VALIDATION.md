@@ -18,11 +18,12 @@ signature conformance is claimed. UBL is not generated or covered.
 
 ## Results
 
-The corpus in `tests/fixtures/compliance-cases.ts` contains 18 synthetic cases:
+The corpus in `tests/fixtures/compliance-cases.ts` contains 20 synthetic cases:
 identifiers/delivery/GTIN, absent identifiers (legacy), small-business VAT
 exemption, mixed 19%/7% VAT, a foreign 20% rate, 10% line discount, a
 negative-quantity credit note (type 381), 40 lines across multiple pages with
-German characters, and the ten 0% VAT cases below.
+German characters, two Skonto cases (with and without further payment terms), and
+the ten 0% VAT cases below.
 
 ### 0% VAT: one category per reason
 

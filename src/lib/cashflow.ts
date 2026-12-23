@@ -1,4 +1,5 @@
 import type { Expense, Invoice } from "@/types";
+import { receivedAmount } from "@/lib/skonto";
 
 /** One calendar month of money in and money out. */
 export interface CashflowMonth {
@@ -16,7 +17,7 @@ export interface Cashflow {
     balance: number;
 }
 
-type InvoiceInput = Pick<Invoice, "status" | "issue_date" | "paid_at" | "total_gross">;
+type InvoiceInput = Pick<Invoice, "status" | "issue_date" | "paid_at" | "total_gross" | "skonto_taken">;
 type ExpenseInput = Pick<Expense, "date" | "amount_gross">;
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
@@ -41,7 +42,7 @@ export function lastMonths(today: string, count: number): string[] {
  *
  * Income is what customers have paid: paid invoices count in the month the money
  * arrived (`paid_at`). Where that day was never recorded, the invoice date stands
- * in. Open, draft and cancelled invoices are not income. A paid credit note has a
+ * in. A Skonto the customer deducted is not income. Open, draft and cancelled invoices are not income. A paid credit note has a
  * negative total and lowers the month it belongs to. Expenses count by their date.
  */
 export function monthlyCashflow(
@@ -56,7 +57,7 @@ export function monthlyCashflow(
     for (const invoice of invoices) {
         if (invoice.status !== "paid") continue;
         const entry = byMonth.get(monthOf(invoice.paid_at) ?? monthOf(invoice.issue_date) ?? "");
-        if (entry && Number.isFinite(invoice.total_gross)) entry.income += invoice.total_gross;
+        if (entry && Number.isFinite(invoice.total_gross)) entry.income += receivedAmount(invoice);
     }
     for (const expense of expenses) {
         const entry = byMonth.get(monthOf(expense.date) ?? "");

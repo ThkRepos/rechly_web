@@ -13,6 +13,7 @@ import type {
     NormalizedMigrationProduct,
 } from "@/lib/migration/importer";
 import { invoiceItemUnit, productUnit } from "@/lib/units";
+import { skontoFromDoc } from "@/lib/skonto";
 
 const DEFAULT_DATABASE_ID = "rechly-db";
 const DEFAULT_COLLECTIONS = {
@@ -377,6 +378,15 @@ export async function runMigrationImport(
                 const clientId = await resolveOrCreateClientId(inv);
                 const invoiceId = ID.unique();
 
+                // Only present when the source had one, so invoices without a Skonto
+                // also import before scripts/migrate-skonto.mjs has run.
+                const skonto = skontoFromDoc({
+                    status: inv.status,
+                    skontoPercent: inv.skonto_percent,
+                    skontoDays: inv.skonto_days,
+                    skontoTaken: inv.skonto_taken,
+                });
+
                 await databases.createDocument(
                     DATABASE_ID,
                     COLLECTIONS.INVOICES,
@@ -395,6 +405,8 @@ export async function runMigrationImport(
                         notes: inv.notes || null,
                         purchaseOrderRef: inv.purchase_order_ref || null,
                         paymentTerms: inv.payment_terms || null,
+                        ...(skonto.skonto_percent ? { skontoPercent: skonto.skonto_percent, skontoDays: skonto.skonto_days } : {}),
+                        ...(skonto.skonto_taken ? { skontoTaken: skonto.skonto_taken } : {}),
                     },
                     permissions,
                 );

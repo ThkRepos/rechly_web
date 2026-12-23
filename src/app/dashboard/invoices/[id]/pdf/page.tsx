@@ -33,6 +33,7 @@ import { getCompanyInfo } from "@/lib/companyService";
 import { displayUnitPrice, documentLineTotal, documentRounding, formatCurrency, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
 import { formatDateGerman } from "@/lib/dateUtils";
 import { formatServicePeriod, hasItemServicePeriod } from "@/lib/invoiceForm";
+import { skontoSentence } from "@/lib/skonto";
 import { rechlyCreditText, resolveAccentColor, resolveDocumentTexts } from "@/lib/documentStyle";
 import { isPdfSafeLogo } from "@/lib/companyLogo";
 import { downloadInvoiceWithFeedback } from "@/components/dashboard/eInvoiceDownloadModal";
@@ -300,6 +301,7 @@ const InvoicePDF = ({
     const creditText = rechlyCreditText(company, language);
     // The invoice's own terms win over the company default (same as the e-invoice PDF).
     const paymentTermsText = invoice.payment_terms?.trim() || company?.payment_terms_default || "";
+    const skontoText = skontoSentence(invoice, language);
 
     return (
         <Document>
@@ -562,9 +564,10 @@ const InvoicePDF = ({
                 )}
 
                 {/* Payment Terms */}
-                {paymentTermsText ? (
+                {paymentTermsText || skontoText ? (
                     <View style={styles.paymentTerms}>
-                        <Text>{paymentTermsText}</Text>
+                        {paymentTermsText ? <Text>{paymentTermsText}</Text> : null}
+                        {skontoText ? <Text>{skontoText}</Text> : null}
                     </View>
                 ) : null}
 

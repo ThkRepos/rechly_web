@@ -6,6 +6,7 @@ import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
 import { generateXRechnungXML, validateXRechnung } from "@/lib/eRechnung/xrechnung";
 import { generateZUGFeRDPDF } from "@/lib/eRechnung/zugferd";
 import { documentSettingsFromDoc } from "@/lib/documentStyle";
+import { skontoFromDoc } from "@/lib/skonto";
 
 /**
  * Assembles and renders the ZUGFeRD PDF for one owned invoice. Shared by
@@ -138,6 +139,7 @@ async function loadInvoiceForExport(databases: InvoiceDatabases, userId: string,
         price_mode: normalizePriceMode(doc.priceMode),
         notes: doc.notes ?? undefined,
         payment_terms: doc.paymentTerms ?? undefined,
+        ...skontoFromDoc(doc),
         purchase_order_ref: doc.purchaseOrderRef ?? undefined,
         delivery_date: doc.deliveryDate ?? undefined,
         delivery_date_start: doc.deliveryDateStart ?? undefined,

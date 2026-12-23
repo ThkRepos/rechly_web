@@ -258,6 +258,9 @@ export interface NormalizedMigrationInvoice {
     notes?: string;
     purchase_order_ref?: string;
     payment_terms?: string;
+    skonto_percent?: number;
+    skonto_days?: number;
+    skonto_taken?: number;
     items: NormalizedMigrationInvoiceItem[];
 }
 

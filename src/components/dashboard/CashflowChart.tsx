@@ -22,7 +22,7 @@ export default function CashflowChart({
     today,
     className,
 }: {
-    invoices: ReadonlyArray<Pick<Invoice, "status" | "issue_date" | "paid_at" | "total_gross">>;
+    invoices: ReadonlyArray<Pick<Invoice, "status" | "issue_date" | "paid_at" | "total_gross" | "skonto_taken">>;
     expenses: ReadonlyArray<Pick<Expense, "date" | "amount_gross">>;
     today: string;
     className?: string;

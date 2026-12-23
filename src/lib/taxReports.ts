@@ -7,6 +7,8 @@
  *   for every issued (non-draft, non-cancelled) invoice.
  * - The EÜR is simplified: income from paid invoices by issue date
  *   (payment dates are not tracked), expenses by expense date.
+ * - A Skonto the customer deducted lowers revenue and VAT: in the UStVA in
+ *   the period of the payment, in the EÜR together with its invoice.
  * - Values are meant for transfer into ELSTER / review with a tax
  *   advisor — Rechly does not submit anything itself.
  */
@@ -21,6 +23,11 @@ export interface RevenueLineInput {
     net: number;
     /** VAT amount of the line */
     tax: number;
+    /**
+     * The day a later change of the amount took effect (a deducted Skonto).
+     * The UStVA counts it then, not in the period of the invoice (§ 17 Abs. 1 UStG).
+     */
+    changed_on?: string;
 }
 
 export interface ExpenseInput {
@@ -94,7 +101,7 @@ export const computeUstva = (
 
     for (const line of lines) {
         if (line.status === "draft" || line.status === "cancelled") continue;
-        if (!inPeriod(line.issue_date, period)) continue;
+        if (!inPeriod(line.changed_on ?? line.issue_date, period)) continue;
         if (line.tax_rate_percent === 19) {
             kz81Net += line.net;
             kz81Tax += line.tax;

@@ -9,6 +9,7 @@ import {
 } from "@/lib/invoiceService";
 import { isCacheValid } from "./cache";
 import { logger } from "@/lib/logger";
+import { paymentFields, type PaymentInput } from "@/lib/skonto";
 import type {
     InvoiceStatus,
     InvoiceWithClient,
@@ -39,7 +40,7 @@ interface InvoiceStore {
     fetchStats: (force?: boolean) => Promise<void>;
     getInvoice: (id: string) => Promise<InvoiceWithDetails | null>;
     addInvoice: (data: InvoiceFormData) => Promise<string>;
-    updateStatus: (id: string, status: InvoiceStatus) => Promise<void>;
+    updateStatus: (id: string, status: InvoiceStatus, payment?: PaymentInput) => Promise<void>;
     removeInvoice: (id: string) => Promise<void>;
     clearCache: () => void;
 }
@@ -105,14 +106,15 @@ export const useInvoiceStore = create<InvoiceStore>((set, get) => ({
         return created.id;
     },
 
-    updateStatus: async (id: string, status: InvoiceStatus) => {
-        await apiUpdateStatus(id, status);
+    updateStatus: async (id: string, status: InvoiceStatus, payment?: PaymentInput) => {
+        const { paid_at } = await apiUpdateStatus(id, status, payment);
         set((state) => ({
             invoices: state.invoices.map((inv) =>
                 inv.id === id
                     ? {
                           ...inv,
                           status,
+                          ...paymentFields(inv, status, { ...payment, paid_at }),
                       }
                     : inv,
             ),

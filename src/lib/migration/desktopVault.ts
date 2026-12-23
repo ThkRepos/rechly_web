@@ -11,6 +11,7 @@ import type {
     NormalizedMigrationProduct,
     RechlyBackupBundle,
 } from "@/lib/migration/types";
+import { skontoFromDoc } from "@/lib/skonto";
 
 export const MAX_DESKTOP_BACKUP_BYTES = 64 * 1024 * 1024;
 const MAGIC = Buffer.from("RECHLYBK\x01", "binary");
@@ -171,6 +172,7 @@ export function desktopVaultToBackupBundle(vault: unknown): RechlyBackupBundle {
                 notes: str(inv.notes) || undefined,
                 purchase_order_ref: str(inv.purchase_order_ref) || undefined,
                 payment_terms: str(inv.payment_terms) || undefined,
+                ...skontoFromDoc({ status, skontoPercent: inv.skonto_percent, skontoDays: inv.skonto_days, skontoTaken: inv.skonto_taken }),
                 items: mapItems(inv.items),
             } satisfies NormalizedMigrationInvoice;
         }),

@@ -7,8 +7,8 @@ import { writeClientWithMetadata } from "@/lib/server/clientMetadata";
 import { eInvoiceWrite } from "@/lib/eRechnung/identifiers";
 import { createInvoiceRecord, InvoiceWriteError, updateDraftInvoiceRecord } from "@/lib/server/invoiceWrite";
 import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
-import { clientNotFoundMessage, findInvoiceDoc, invoiceNotFoundMessage } from "./queries";
-import { writeInvoiceStatus } from "@/lib/server/invoiceStatusWrite";
+import { clientNotFoundMessage, findInvoiceDoc, invoiceNotFoundMessage, skontoFields } from "./queries";
+import { NO_SKONTO_MESSAGE, writeInvoiceStatus } from "@/lib/server/invoiceStatusWrite";
 import { roundCurrency } from "@/lib/currencyUtils";
 import { berlinIsoDate } from "@/lib/localDate";
 import { productUnit } from "@/lib/units";
@@ -292,6 +292,8 @@ export interface CreateInvoiceInput {
     due_date?: string;
     notes?: string;
     payment_terms?: string;
+    skonto_percent?: number;
+    skonto_days?: number;
     /** "gross" when the item prices include VAT; default net. */
     price_mode?: "net" | "gross";
     /** Why lines carry 0 % VAT; left out, the customer's default applies. */
@@ -322,6 +324,9 @@ export async function createInvoiceDraft(
         ...(input.due_date ? { due_date: input.due_date } : {}),
         ...(input.notes ? { notes: input.notes } : {}),
         ...(input.payment_terms ? { payment_terms: input.payment_terms } : {}),
+        ...(input.skonto_percent !== undefined || input.skonto_days !== undefined
+            ? { skonto_percent: input.skonto_percent, skonto_days: input.skonto_days }
+            : {}),
         ...(input.price_mode === "gross" ? { price_mode: "gross" } : {}),
         ...(input.zero_vat ? { e_invoice: { zero_vat: input.zero_vat } } : {}),
     }, options);
@@ -343,6 +348,10 @@ export interface StatusPreview {
     currentStatus: InvoiceStatus;
     requestedStatus: InvoiceStatus;
     totalGross: number;
+    /** The Skonto the invoice grants, when it is about to be marked as paid. */
+    skonto?: ReturnType<typeof skontoFields>;
+    /** true: the customer deducted the Skonto, so less money arrived. */
+    with_skonto?: boolean;
     /** § 19 UStG: set when issuing this draft crosses the 100.000 € cap. */
     warning?: string;
 }
@@ -360,6 +369,7 @@ export async function setInvoiceStatus(
     invoiceRef: string,
     requested: InvoiceStatus,
     confirm: boolean,
+    withSkonto?: boolean,
 ): Promise<StatusPreview & { applied: boolean; previousStatus?: InvoiceStatus }> {
     const doc = await loadOwnedInvoice(db, userId, invoiceRef);
     const invoiceId = doc.$id;
@@ -381,6 +391,14 @@ export async function setInvoiceStatus(
         requestedStatus: requested,
         totalGross: roundCurrency(Number(doc.totalGross ?? 0)),
     };
+    if (requested === "paid") {
+        const skonto = skontoFields(doc);
+        if (withSkonto && !skonto) throw invalid("with_skonto", NO_SKONTO_MESSAGE);
+        if (skonto) {
+            preview.skonto = skonto;
+            preview.with_skonto = withSkonto === true;
+        }
+    }
     // § 19 UStG: tell the assistant (and so the user) before a draft is
     // issued that takes the year's turnover above the 100.000 € cap.
     if (current === "draft" && requested !== "cancelled") {
@@ -398,7 +416,7 @@ export async function setInvoiceStatus(
     }
     if (!confirm) return { ...preview, applied: false };
     // "paid" records today as the paid date; other states clear it.
-    await writeInvoiceStatus(db, doc, requested);
+    await writeInvoiceStatus(db, doc, requested, undefined, preview.with_skonto);
     // After the change the invoice has the new status; the old one is named apart.
     return { ...preview, previousStatus: current, currentStatus: requested, applied: true };
 }
@@ -549,6 +567,9 @@ export interface UpdateInvoiceDraftInput {
     due_date?: string;
     notes?: string;
     payment_terms?: string;
+    /** 0 removes the Skonto. */
+    skonto_percent?: number;
+    skonto_days?: number;
     zero_vat_reason?: ZeroVatReason;
     zero_vat_note?: string;
 }
@@ -576,6 +597,8 @@ export async function updateInvoiceDraft(db: Databases, userId: string, input: U
         !input.due_date &&
         input.notes === undefined &&
         input.payment_terms === undefined &&
+        input.skonto_percent === undefined &&
+        input.skonto_days === undefined &&
         input.zero_vat_reason === undefined &&
         input.zero_vat_note === undefined
     ) {
@@ -661,6 +684,12 @@ export async function updateInvoiceDraft(db: Databases, userId: string, input: U
             delivery_date_start: keep(doc.deliveryDateStart)?.slice(0, 10),
             delivery_date_end: keep(doc.deliveryDateEnd)?.slice(0, 10),
             price_mode: doc.priceMode === "gross" ? "gross" : "net",
+            // Left out, the stored Skonto stays; one given value keeps the other.
+            ...(input.skonto_percent === 0
+                ? { skonto_percent: null, skonto_days: null }
+                : input.skonto_percent !== undefined || input.skonto_days !== undefined
+                  ? { skonto_percent: input.skonto_percent ?? doc.skontoPercent, skonto_days: input.skonto_days ?? doc.skontoDays }
+                  : {}),
             ...(doc.eInvoiceData || zeroVat ? { e_invoice: { ...readEInvoiceData(doc.eInvoiceData), ...(zeroVat ? { zero_vat: zeroVat } : {}) } } : {}),
         });
     } catch (error) {
@@ -668,6 +697,7 @@ export async function updateInvoiceDraft(db: Databases, userId: string, input: U
         throw error;
     }
     const updated = await db.getDocument(DATABASE_ID, COLLECTIONS.INVOICES, doc.$id);
+    const updatedSkonto = skontoFields(updated);
     if (hasZeroVatLine(items)) {
         const { isSmallBusiness } = await accountDefaults(db, userId);
         if (isZeroVatReasonMissing(items, isSmallBusiness, readEInvoiceData(updated.eInvoiceData).zero_vat)) warnings.push(ZERO_VAT_REASON_WARNING);
@@ -680,6 +710,7 @@ export async function updateInvoiceDraft(db: Databases, userId: string, input: U
         subtotal: updated.subtotal ?? 0,
         total_vat: updated.totalVat ?? 0,
         total_gross: updated.totalGross ?? 0,
+        ...(updatedSkonto ? { skonto: updatedSkonto } : {}),
         ...(assumptions.length ? { assumptions } : {}),
         ...(warnings.length ? { warnings } : {}),
     };

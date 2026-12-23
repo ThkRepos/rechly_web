@@ -30,7 +30,7 @@ const run = (command, args, allowFailure = false) => {
 run(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/generate-compliance-fixtures.ts", output]);
 const names = ["identifiers", "legacy", "exempt", "mixed", "foreignRate", "discount", "credit", "multipage",
     "reverseCharge", "reverseChargeEu", "reverseChargeMixed", "reverseChargeCredit", "intraEu", "intraEuDelivery",
-    "exportGoods", "outsideScope", "zeroRated", "exemptReason"];
+    "exportGoods", "outsideScope", "zeroRated", "exemptReason", "skonto", "skontoOnly"];
 const kositArgs = ["-jar", kosit, "-s", path.join(config, "scenarios.xml"), "-r", config, "-o", output];
 const xmlFiles = names.map(name => path.join(output, `${name}-xrechnung.xml`));
 writeFileSync(path.join(output, "kosit.log"), run("java", [...kositArgs, ...xmlFiles]).stdout);

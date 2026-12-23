@@ -19,6 +19,8 @@ import {
     type InboxItem,
 } from "@/lib/server/inbox";
 import { allDocuments } from "@/lib/server/pagination";
+import { skontoFromDoc } from "@/lib/skonto";
+import { formatCurrency } from "@/lib/currencyUtils";
 
 /**
  * "Steuerberater-Paket": one ZIP for a month or a date range with
@@ -41,6 +43,12 @@ export const PACKAGE_MAX_BYTES = INBOX_EXPORT_MAX_BYTES;
 const ISSUED_STATUSES = ["sent", "paid", "cancelled"];
 /** Same rule as the UStVA/EÜR report: drafts and cancelled invoices are not revenue. */
 export const PACKAGE_DATEV_STATUSES = ["sent", "paid"];
+
+/** "Mit Skonto bezahlt: 23,80 € abgezogen", for a paid invoice whose customer deducted it. */
+function skontoNote(doc: Record<string, unknown>): string {
+    const taken = doc.status === "paid" ? skontoFromDoc(doc).skonto_taken : null;
+    return taken ? `Mit Skonto bezahlt: ${formatCurrency(taken)} abgezogen.` : "";
+}
 
 export class PackageError extends Error {
     constructor(
@@ -268,7 +276,8 @@ export async function buildAdvisorPackage(backend: PackageBackend, userId: strin
             status: String(doc.status ?? ""),
             files: [],
             sha256: "",
-            note: "",
+            // The DATEV file holds the invoices, not their payments, so a deducted Skonto is named here.
+            note: skontoNote(doc),
             id: doc.$id,
         };
         try {
@@ -279,8 +288,9 @@ export async function buildAdvisorPackage(backend: PackageBackend, userId: strin
             outgoingFiles += 2;
         } catch (error) {
             if (error instanceof PackageError) throw error;
-            entry.note = "PDF und XML konnten nicht erzeugt werden (Pflichtangaben prüfen).";
-            problems.push(`Ausgangsrechnung ${entry.number || entry.id}: ${entry.note}`);
+            const problem = "PDF und XML konnten nicht erzeugt werden (Pflichtangaben prüfen).";
+            entry.note = [problem, entry.note].filter(Boolean).join(" ");
+            problems.push(`Ausgangsrechnung ${entry.number || entry.id}: ${problem}`);
         }
         index.push(entry);
     }

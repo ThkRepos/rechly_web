@@ -7,6 +7,8 @@ import {
     type RevenueLineInput,
     type ExpenseInput,
 } from "@/lib/taxReports";
+import { skontoFromDoc, splitSkonto } from "@/lib/skonto";
+import { isoDayOrNull } from "@/lib/invoiceStatus";
 
 export type TaxReportPart = number | "Q1" | "Q2" | "Q3" | "Q4";
 
@@ -37,12 +39,18 @@ export async function loadTaxReport(
     const invoiceMeta = new Map(
         invoicesRes.documents.map((doc) => [
             doc.$id,
-            { issue_date: doc.issueDate, status: doc.status },
+            {
+                issue_date: doc.issueDate,
+                status: doc.status,
+                paid_at: isoDayOrNull(doc.paidAt),
+                skonto_taken: skontoFromDoc(doc).skonto_taken,
+            },
         ])
     );
 
     // Items fetched in invoice-id chunks (Query.equal supports arrays)
     const lines: RevenueLineInput[] = [];
+    const discounted = new Map<string, RevenueLineInput[]>();
     const ids = [...invoiceMeta.keys()];
     for (let i = 0; i < ids.length; i += 100) {
         const chunk = ids.slice(i, i + 100);
@@ -54,12 +62,28 @@ export async function loadTaxReport(
         for (const item of itemsRes.documents) {
             const meta = invoiceMeta.get(item.invoiceId);
             if (!meta) continue;
-            lines.push({
+            const line: RevenueLineInput = {
                 issue_date: meta.issue_date,
                 status: meta.status,
                 tax_rate_percent: item.taxRatePercent ?? 19,
                 net: item.subtotal ?? 0,
                 tax: item.taxAmount ?? 0,
+            };
+            lines.push(line);
+            if (meta.skonto_taken) discounted.set(item.invoiceId, [...(discounted.get(item.invoiceId) ?? []), line]);
+        }
+    }
+
+    for (const [invoiceId, invoiceLines] of discounted) {
+        const meta = invoiceMeta.get(invoiceId)!;
+        for (const part of splitSkonto(invoiceLines, meta.skonto_taken!)) {
+            lines.push({
+                issue_date: meta.issue_date,
+                status: meta.status,
+                tax_rate_percent: part.tax_rate_percent,
+                net: -part.net,
+                tax: -part.tax,
+                ...(meta.paid_at ? { changed_on: meta.paid_at } : {}),
             });
         }
     }

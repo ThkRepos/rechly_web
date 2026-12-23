@@ -222,6 +222,10 @@ export async function createCorrectionRecord(
             paymentTerms: original.paymentTerms || null,
             correctionType: type,
             correctsInvoiceId: invoiceId,
+            // A corrected invoice grants the same Skonto; a credit note never does.
+            ...(type === "correction" && original.skontoPercent != null
+                ? { skontoPercent: original.skontoPercent, skontoDays: original.skontoDays }
+                : {}),
             ...(priceMode === "gross" ? { priceMode } : {}),
         },
         permissions,

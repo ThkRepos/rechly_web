@@ -6,6 +6,7 @@ import type {
 } from "@/types";
 import { apiDelete, apiFetch, apiGet, apiPost, apiPut } from "./apiClient";
 import { logger } from "./logger";
+import type { PaymentInput } from "./skonto";
 
 /**
  * Invoice Service - CRUD operations via API routes
@@ -107,9 +108,10 @@ export const updateDraftInvoice = async (
 export const updateInvoiceStatus = async (
     id: string,
     status: InvoiceStatus,
-): Promise<void> => {
+    payment: PaymentInput = {},
+): Promise<{ paid_at?: string }> => {
     try {
-        await apiPut(`/api/invoices/${id}`, { status }, "Failed to update invoice status");
+        return await apiPut<{ paid_at?: string }>(`/api/invoices/${id}`, { status, ...payment }, "Failed to update invoice status");
     } catch (error) {
         logger.error("Error updating invoice status:", error);
         throw error;

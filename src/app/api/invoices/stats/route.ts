@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { Query } from "node-appwrite";
+import { receivedAmount, skontoFromDoc } from "@/lib/skonto";
 import { roundCurrency } from "@/lib/currencyUtils";
 import {
     createSessionClient,
@@ -64,7 +65,7 @@ export async function GET() {
                     break;
                 case "paid":
                     stats.paid++;
-                    stats.paidAmount += totalGross;
+                    stats.paidAmount += receivedAmount({ total_gross: totalGross, ...skontoFromDoc(doc) });
                     break;
                 case "cancelled":
                     stats.cancelled++;

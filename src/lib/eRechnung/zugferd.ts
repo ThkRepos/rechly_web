@@ -10,6 +10,7 @@ import path from "node:path";
 import type { InvoiceWithDetails, OfferWithDetails, UserCompany } from "@/types";
 import { isPdfSafeLogo } from "@/lib/companyLogo";
 import { formatServicePeriod, hasItemServicePeriod } from "@/lib/invoiceForm";
+import { skontoSentence } from "@/lib/skonto";
 import { rechlyCreditText, resolveAccentColor, resolveDocumentTexts } from "@/lib/documentStyle";
 import { parseEInvoiceData } from "./identifiers";
 import { calculateLineItemTotals, documentRounding, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
@@ -765,8 +766,10 @@ async function renderLetterheadPdf(
             (!offer && typeof company.payment_terms_default === "string"
                 ? company.payment_terms_default
                 : "");
-        if (paymentTermsText) {
-            appendSection("Zahlungsbedingungen:", paymentTermsText);
+        const skontoText = offer ? null : skontoSentence(invoice);
+        const termsBody = [paymentTermsText, skontoText].filter(Boolean).join("\n");
+        if (termsBody) {
+            appendSection("Zahlungsbedingungen:", termsBody);
         }
 
         // ── GiroCode (vector QR, PDF/A-3b safe) + Bank Details ──────────────

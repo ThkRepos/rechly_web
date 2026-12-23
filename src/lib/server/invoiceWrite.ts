@@ -16,6 +16,7 @@ import { isAppwriteId } from "@/lib/server/appwriteId";
 import { addIsoDays, berlinIsoDate, paymentDaysFromTerms } from "@/lib/localDate";
 import { companyPaymentDays } from "@/lib/documentStyle";
 import { findOwnDocument, idempotentId, untouchedSinceCreation } from "@/lib/server/idempotency";
+import { checkSkonto, SKONTO_PROBLEM_MESSAGES } from "@/lib/skonto";
 import { invoiceItemUnit } from "@/lib/units";
 
 /**
@@ -127,6 +128,41 @@ export function buildInvoiceContent(body: Body, items: InvoiceItemInput[], ident
         ...(priceMode === "gross" ? { priceMode } : {}),
     };
     return { fields, deliveryDateStart, deliveryDateEnd, priceMode };
+}
+
+/**
+ * Skonto attributes of an invoice. A request that names neither field (an older
+ * client, e.g. the mobile app) leaves the stored Skonto of a draft as it is; empty
+ * values remove it. Without a Skonto nothing is written on create, so
+ * installations without the attributes keep working.
+ */
+export function buildSkontoFields(
+    body: Body,
+    existing: Record<string, unknown> | null,
+    issueDate: string,
+): Record<string, unknown> {
+    const given = "skonto_percent" in body || "skonto_days" in body;
+    const { terms, problem } = checkSkonto({
+        percent: given ? body.skonto_percent : existing?.skontoPercent,
+        days: given ? body.skonto_days : existing?.skontoDays,
+        issueDate,
+        dueDate: optionalDate(body.due_date),
+    });
+    if (problem) throw new InvoiceWriteError(SKONTO_PROBLEM_MESSAGES[problem]);
+    if (terms) return given ? { skontoPercent: terms.percent, skontoDays: terms.days } : {};
+    return existing && existing.skontoPercent != null ? { skontoPercent: null, skontoDays: null } : {};
+}
+
+export const SKONTO_SCHEMA_MESSAGE =
+    "Skonto ist auf dieser Installation noch nicht eingerichtet (Attribut skontoPercent fehlt). Bitte scripts/migrate-skonto.mjs ausführen oder die Rechnung ohne Skonto speichern.";
+
+/** An agreed Skonto is never dropped silently when the schema lacks its attributes. */
+function skontoSchemaError(error: unknown, skontoFields: Record<string, unknown>): unknown {
+    const msg = (error as { message?: string })?.message || "";
+    // Not a 409: the form reads that as "invoice number already taken".
+    return Object.keys(skontoFields).length && msg.includes("Unknown attribute") && msg.includes("skonto")
+        ? new InvoiceWriteError(SKONTO_SCHEMA_MESSAGE, 422)
+        : error;
 }
 
 export const PRICE_MODE_SCHEMA_MESSAGE =
@@ -334,6 +370,7 @@ export async function createInvoiceRecord(
     }
     const issueDate: string =
         typeof body.issue_date === "string" && body.issue_date ? body.issue_date : berlinIsoDate();
+    const skontoFields = buildSkontoFields(body, null, issueDate);
 
     let invoiceNumber: string = typeof body.invoice_number === "string" ? body.invoice_number.trim() : "";
     let allocatedSeq = 0;
@@ -350,6 +387,7 @@ export async function createInvoiceRecord(
     const invoiceData: Record<string, unknown> = {
         userId,
         ...fields,
+        ...skontoFields,
         invoiceNumber,
         issueDate,
         status: "draft",
@@ -379,7 +417,7 @@ export async function createInvoiceRecord(
                 try {
                     await databases.createDocument(DATABASE_ID, COLLECTIONS.INVOICES, invoiceId, invoiceData, permissions);
                 } catch (lastError) {
-                    throw priceModeSchemaError(lastError, priceMode);
+                    throw skontoSchemaError(priceModeSchemaError(lastError, priceMode), skontoFields);
                 }
             }
         } else if (errCode === 409) {
@@ -517,10 +555,13 @@ export async function updateDraftInvoiceRecord(
         throw new InvoiceWriteError(NUMBER_TAKEN_MESSAGE, 409);
     }
     const { fields, deliveryDateStart, deliveryDateEnd, priceMode } = buildInvoiceContent(body, items, identifiers);
+    const issueDate = typeof body.issue_date === "string" && body.issue_date ? body.issue_date : existing.issueDate;
+    const skontoFields = buildSkontoFields(body, existing, String(issueDate ?? ""));
     const update: Record<string, unknown> = {
         ...fields,
+        ...skontoFields,
         invoiceNumber,
-        issueDate: typeof body.issue_date === "string" && body.issue_date ? body.issue_date : existing.issueDate,
+        issueDate,
         // A removed identifier snapshot must not survive the update.
         ...(!fields.eInvoiceData && existing.eInvoiceData ? { eInvoiceData: null } : {}),
     };
@@ -537,11 +578,13 @@ export async function updateDraftInvoiceRecord(
             await databases.updateDocument(DATABASE_ID, COLLECTIONS.INVOICES, id, { ...update, ...periodAttrs });
         } catch (updateError) {
             const errMsg = (updateError as { message?: string })?.message || "";
-            if (!errMsg.includes("Unknown attribute") || !Object.keys(periodAttrs).length) throw priceModeSchemaError(updateError, priceMode);
+            if (!errMsg.includes("Unknown attribute") || !Object.keys(periodAttrs).length) {
+                throw skontoSchemaError(priceModeSchemaError(updateError, priceMode), skontoFields);
+            }
             try {
                 await databases.updateDocument(DATABASE_ID, COLLECTIONS.INVOICES, id, update);
             } catch (retryError) {
-                throw priceModeSchemaError(retryError, priceMode);
+                throw skontoSchemaError(priceModeSchemaError(retryError, priceMode), skontoFields);
             }
         }
     });

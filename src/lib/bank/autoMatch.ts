@@ -9,8 +9,10 @@
  * invoice once CAMT imports started carrying debits. Currency must be
  * EUR (invoices in this app are EUR-denominated), the amount must agree
  * to within a cent, and an amount-only match is accepted only when it
- * is unambiguous.
+ * is unambiguous. An amount reduced by the invoice's Skonto counts too, but
+ * only together with the invoice number.
  */
+import { invoiceSkonto } from "@/lib/skonto";
 
 export interface AutoMatchTransaction {
     amount: number;
@@ -24,6 +26,10 @@ export interface AutoMatchInvoice {
     status: string;
     total_gross: number;
     invoice_number?: string;
+    issue_date?: string;
+    correction_type?: string | null;
+    skonto_percent?: number;
+    skonto_days?: number;
 }
 
 const AMOUNT_TOLERANCE = 0.02;
@@ -32,6 +38,12 @@ const amountMatches = (tx: AutoMatchTransaction, inv: AutoMatchInvoice) =>
     // Signed comparison: a debit never matches a positive invoice.
     Math.sign(tx.amount) === Math.sign(inv.total_gross) &&
     Math.abs(inv.total_gross - tx.amount) < AMOUNT_TOLERANCE;
+
+/** The transaction pays the invoice less the Skonto it grants (and not simply the full amount). */
+export const paysWithSkonto = (tx: Pick<AutoMatchTransaction, "amount">, inv: AutoMatchInvoice): boolean => {
+    const skonto = invoiceSkonto(inv);
+    return !!skonto && !amountMatches(tx, inv) && Math.abs(skonto.payable - tx.amount) < AMOUNT_TOLERANCE;
+};
 
 const referenceMatches = (tx: AutoMatchTransaction, inv: AutoMatchInvoice) => {
     const needle = inv.invoice_number?.trim().toLowerCase();
@@ -57,6 +69,11 @@ export function findAutoMatchInvoice<T extends AutoMatchInvoice>(
         (inv) => amountMatches(tx, inv) && referenceMatches(tx, inv),
     );
     if (byReference.length) return byReference[0];
+
+    const bySkonto = eligible.filter(
+        (inv) => paysWithSkonto(tx, inv) && referenceMatches(tx, inv),
+    );
+    if (bySkonto.length) return bySkonto[0];
 
     // Amount alone only when exactly one open invoice fits.
     const byAmount = eligible.filter((inv) => amountMatches(tx, inv));

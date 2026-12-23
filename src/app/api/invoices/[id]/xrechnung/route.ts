@@ -1,6 +1,7 @@
 import { normalizePriceMode } from "@/lib/currencyUtils";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
+import { skontoFromDoc } from "@/lib/skonto";
 import { buildAttachmentDisposition } from "@/lib/eRechnung/disposition";
 import { NextRequest, NextResponse } from "next/server";
 import { Query } from "node-appwrite";
@@ -153,6 +154,7 @@ export async function GET(
             price_mode: normalizePriceMode(doc.priceMode),
             notes: doc.notes ?? undefined,
             payment_terms: doc.paymentTerms ?? undefined,
+            ...skontoFromDoc(doc),
             purchase_order_ref: doc.purchaseOrderRef ?? undefined,
             delivery_date: doc.deliveryDate ?? undefined,
             delivery_date_start: doc.deliveryDateStart ?? undefined,

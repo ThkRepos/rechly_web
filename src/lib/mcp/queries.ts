@@ -2,6 +2,7 @@ import { readEInvoiceData } from "@/lib/eRechnung/identifiers";
 import { Query, type Databases, type Models } from "node-appwrite";
 import { grossUnitPrice, roundCurrency } from "@/lib/currencyUtils";
 import { berlinIsoDate } from "@/lib/localDate";
+import { invoiceSkonto, receivedAmount, skontoFromDoc } from "@/lib/skonto";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 
 // Local copies (must match src/lib/appwrite-server.ts) so this module stays
@@ -193,6 +194,25 @@ export async function invoiceNotFoundMessage(db: McpQueryDatabase, userId: strin
     return parts.join(" ");
 }
 
+/** The Skonto an invoice grants and, once paid, the amount the customer deducted. */
+export function skontoFields(doc: Record<string, unknown>) {
+    const stored = skontoFromDoc(doc);
+    const skonto = invoiceSkonto({
+        issue_date: isoDay(doc.issueDate),
+        total_gross: Number(doc.totalGross ?? 0),
+        correction_type: typeof doc.correctionType === "string" ? doc.correctionType : null,
+        ...stored,
+    });
+    return skonto && {
+        percent: skonto.percent,
+        days: skonto.days,
+        until: skonto.until,
+        amount: skonto.amount,
+        payable: skonto.payable,
+        ...(stored.skonto_taken ? { deducted: stored.skonto_taken } : {}),
+    };
+}
+
 /**
  * The user's invoice by id or by invoice number. Chat assistants often pass
  * the number the user mentioned ("RE-2026-0001") instead of the internal id.
@@ -260,6 +280,7 @@ export async function getInvoice(db: McpQueryDatabase, userId: string, invoiceRe
         clientNames(db, userId),
     ]);
     const gross = doc.priceMode === "gross";
+    const skonto = skontoFields(doc);
     const zeroVat = readEInvoiceData(doc.eInvoiceData).zero_vat;
     return {
         id: doc.$id,
@@ -273,6 +294,7 @@ export async function getInvoice(db: McpQueryDatabase, userId: string, invoiceRe
         total_vat: doc.totalVat ?? 0,
         total_gross: doc.totalGross ?? 0,
         notes: doc.notes ?? null,
+        ...(skonto ? { skonto } : {}),
         ...(zeroVat ? { zero_vat_reason: zeroVat.reason, ...(zeroVat.note ? { zero_vat_note: zeroVat.note } : {}) } : {}),
         // Only on documents written with gross prices. `price` stays the net
         // unit price everywhere; `price_gross` is what the user entered.
@@ -528,7 +550,7 @@ export async function getStats(db: McpQueryDatabase, userId: string, opts: Perio
             const due = isoDay(doc.dueDate);
             if (due && due < today && !doc.correctionType) { stats.overdue += 1; stats.overdue_amount += gross; }
         }
-        else if (doc.status === "paid") { stats.paid += 1; stats.paid_amount += gross; }
+        else if (doc.status === "paid") { stats.paid += 1; stats.paid_amount += receivedAmount({ total_gross: gross, ...skontoFromDoc(doc) }); }
         else if (doc.status === "cancelled") { stats.cancelled += 1; }
         if (doc.status === "sent" || doc.status === "paid") {
             stats.issued_net += Number(doc.subtotal ?? 0);

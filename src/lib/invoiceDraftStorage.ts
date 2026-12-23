@@ -31,6 +31,8 @@ export interface StoredInvoiceDraft {
     deliveryDateEnd?: string;
     notes?: string;
     paymentTerms?: string;
+    skontoPercent?: number | null;
+    skontoDays?: number | null;
     eInvoice?: EInvoiceData;
 }
 

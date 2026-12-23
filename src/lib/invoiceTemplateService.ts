@@ -20,6 +20,8 @@ export interface InvoiceTemplate {
         clientId?: string;
         notes?: string;
         paymentTerms?: string;
+        skontoPercent?: number;
+        skontoDays?: number;
         deliveryDateStart?: string;
         deliveryDateEnd?: string;
         items: InvoiceTemplateItem[];

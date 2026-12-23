@@ -116,7 +116,7 @@ export const PLATFORM_GUIDES: HelpGuide[] = [
                 title: "3. Steuerangaben, Bankverbindung und Zahlungsbedingungen",
                 paragraphs: [
                     "Umsatzsteuer-ID, Steuernummer und Bankverbindung gehören zu den sensibelsten Stammdaten deines Unternehmens. Übertrage sie Zeichen für Zeichen aus verlässlichen Unterlagen. Die Bankverbindung erscheint auf Dokumenten und fließt in Zahlungsinformationen beziehungsweise GiroCode ein; schon eine falsche Ziffer kann Zahlungen verzögern.",
-                    "Die vorgegebene Zahlungsbedingung (Einstellungen → Rechnungsdesign) wird für neue Dokumente verwendet. Formuliere sie eindeutig, zum Beispiel Zahlungsziel, Skonto-Hinweise und den gewünschten Verwendungszweck. Bestehende Rechnungen werden durch eine spätere Änderung nicht sinnvoll rückwirkend neu geschrieben; prüfe jeden Entwurf vor der Ausgabe.",
+                    "Die vorgegebene Zahlungsbedingung (Einstellungen → Rechnungsdesign) wird für neue Dokumente verwendet. Formuliere sie eindeutig, zum Beispiel Zahlungsziel und den gewünschten Verwendungszweck. Skonto gehört nicht in diesen Text: Dafür gibt es bei jeder Rechnung zwei eigene Felder (Prozentsatz und Tage), aus denen Datum und Beträge berechnet werden. Bestehende Rechnungen werden durch eine spätere Änderung nicht sinnvoll rückwirkend neu geschrieben; prüfe jeden Entwurf vor der Ausgabe.",
                 ],
                 bullets: [
                     "Kleinunternehmer nach § 19 UStG nur aktivieren, wenn diese Regelung tatsächlich auf dein Unternehmen zutrifft.",

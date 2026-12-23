@@ -36,6 +36,7 @@ import {
 import { createInvoiceTemplate } from "@/lib/invoiceTemplateService";
 import { getCompanyInfo } from "@/lib/companyService";
 import DunningCard from "@/components/DunningCard";
+import { PaymentDialog } from "@/components/dashboard/PaymentDialog";
 import InvoiceStatusBadge from "@/components/dashboard/InvoiceStatusBadge";
 import { daysOverdue, canChangeInvoiceStatus, canDeleteInvoice } from "@/lib/invoiceStatus";
 import { hasZeroVatLine } from "@/lib/eRechnung/zeroVat";
@@ -45,6 +46,8 @@ import { runInvoiceAssistant } from "@/lib/aiService";
 import { displayUnitPrice, documentLineTotal, documentRounding, formatCurrency, normalizePriceMode, formatQuantity } from "@/lib/currencyUtils";
 import { formatDateGerman } from "@/lib/dateUtils";
 import { formatServicePeriod } from "@/lib/invoiceForm";
+import { ApiError } from "@/lib/apiClient";
+import { invoiceSkonto, paymentFields, receivedAmount, skontoSentence, type PaymentInput } from "@/lib/skonto";
 import { useLanguage } from "@/contexts/LanguageContext";
 import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
@@ -105,6 +108,9 @@ export default function InvoiceDetailPage() {
                     ...(invoice.client_id ? { clientId: invoice.client_id } : {}),
                     ...(invoice.notes?.trim() ? { notes: invoice.notes.trim() } : {}),
                     ...(invoice.payment_terms?.trim() ? { paymentTerms: invoice.payment_terms.trim() } : {}),
+                    ...(invoice.skonto_percent && invoice.skonto_days
+                        ? { skontoPercent: invoice.skonto_percent, skontoDays: invoice.skonto_days }
+                        : {}),
                     ...(invoice.delivery_date_start ? { deliveryDateStart: invoice.delivery_date_start } : {}),
                     ...(invoice.delivery_date_end ? { deliveryDateEnd: invoice.delivery_date_end } : {}),
                     items: invoice.items.map((item) => ({
@@ -303,11 +309,14 @@ export default function InvoiceDetailPage() {
         alreadyExceeded: boolean;
     } | null>(null);
 
+    const [paymentOpen, setPaymentOpen] = useState(false);
+
     const handleStatusChange = async (
         newStatus: "draft" | "sent" | "paid" | "cancelled",
         confirmed = false,
-    ) => {
-        if (!invoice || !invoice.id) return;
+        payment?: PaymentInput,
+    ): Promise<boolean> => {
+        if (!invoice || !invoice.id) return false;
 
         if (!confirmed && invoice.status === "draft" && (newStatus === "sent" || newStatus === "paid") && company?.is_small_business) {
             try {
@@ -316,20 +325,28 @@ export default function InvoiceDetailPage() {
                 const crossing = report?.crossing as { crosses: boolean; alreadyExceeded: boolean; after: number; year: number } | undefined;
                 if (crossing && (crossing.crosses || crossing.alreadyExceeded)) {
                     setLimitWarning({ status: newStatus, year: crossing.year, after: crossing.after, alreadyExceeded: crossing.alreadyExceeded });
-                    return;
+                    return false;
                 }
             } catch {
                 // The check is a warning only; a failed check must not block the status change.
             }
         }
 
+        // With a Skonto the amount that arrived is not known: ask for it.
+        if (newStatus === "paid" && !payment && invoiceSkonto(invoice)) {
+            setPaymentOpen(true);
+            return false;
+        }
+
         try {
-            await updateInvoiceStatus(invoice.id, newStatus);
-            setInvoice({ ...invoice, status: newStatus });
+            const { paid_at } = await updateInvoiceStatus(invoice.id, newStatus, payment);
+            setInvoice({ ...invoice, status: newStatus, ...paymentFields(invoice, newStatus, { ...payment, paid_at }) });
             toast.success(t("invoiceDetail.statusUpdated"));
+            return true;
         } catch (error) {
             console.error("Error updating status:", error);
-            toast.error(t("invoiceDetail.statusError"));
+            toast.error(error instanceof ApiError && error.status === 400 ? error.message : t("invoiceDetail.statusError"));
+            return false;
         }
     };
 
@@ -395,6 +412,8 @@ export default function InvoiceDetailPage() {
     }
 
     const overdueDays = daysOverdue(invoice);
+    const skonto = invoiceSkonto(invoice);
+    const skontoText = skontoSentence(invoice, language);
     const openPdf = () => router.push(`/dashboard/invoices/${invoice.id}/pdf`);
     const sendByEmail = () => {
         if (invoice.client?.email) {
@@ -435,6 +454,7 @@ export default function InvoiceDetailPage() {
         ...(invoice.purchase_order_ref?.trim()
             ? [{ label: t("invoiceDetail.purchaseOrderRef"), value: invoice.purchase_order_ref.trim() }]
             : []),
+        ...(invoice.paid_at ? [{ label: t("skonto.paidOn"), value: formatDateGerman(invoice.paid_at) }] : []),
         { label: t("invoiceDetail.currency"), value: "EUR" },
     ];
 
@@ -683,12 +703,24 @@ export default function InvoiceDetailPage() {
                             <span>{t("invoiceDetail.totalLabel")}:</span>
                             <span className="min-w-[100px] text-right">{formatCurrency(invoice.total_gross)}</span>
                         </div>
+                        {invoice.skonto_taken ? (
+                            <>
+                                <div className="flex gap-4">
+                                    <span className="text-muted-foreground">{t("skonto.deducted")}:</span>
+                                    <span className="min-w-[100px] text-right">{formatCurrency(-invoice.skonto_taken)}</span>
+                                </div>
+                                <div className="flex gap-4 font-semibold">
+                                    <span>{t("skonto.received")}:</span>
+                                    <span className="min-w-[100px] text-right">{formatCurrency(receivedAmount(invoice))}</span>
+                                </div>
+                            </>
+                        ) : null}
                     </div>
                 </CardContent>
             </Card>
 
             {/* Notes and payment terms share a row when both exist */}
-            <div className={cn("grid grid-cols-1 gap-6", invoice.notes && invoice.payment_terms && "md:grid-cols-2")}>
+            <div className={cn("grid grid-cols-1 gap-6", invoice.notes && (invoice.payment_terms || skontoText) && "md:grid-cols-2")}>
             {invoice.notes && (
                 <Card>
                     <CardHeader><CardTitle>{t("invoiceDetail.notes")}</CardTitle></CardHeader>
@@ -698,11 +730,11 @@ export default function InvoiceDetailPage() {
                 </Card>
             )}
 
-            {invoice.payment_terms && (
+            {(invoice.payment_terms || skontoText) && (
                 <Card>
                     <CardHeader><CardTitle>{t("invoiceDetail.paymentTerms")}</CardTitle></CardHeader>
                     <CardContent>
-                        <p className="text-sm whitespace-pre-line">{invoice.payment_terms}</p>
+                        <p className="text-sm whitespace-pre-line">{[invoice.payment_terms, skontoText].filter(Boolean).join("\n")}</p>
                     </CardContent>
                 </Card>
             )}
@@ -748,6 +780,12 @@ export default function InvoiceDetailPage() {
                                         <dt className="text-muted-foreground">{language === "en" ? "Amount" : "Betrag"}</dt>
                                         <dd className="text-base font-semibold text-primary">{formatCurrency(invoice.total_gross)}</dd>
                                     </div>
+                                    {skonto && invoice.status !== "paid" && (
+                                        <div className="flex items-baseline justify-between gap-4 border-t border-border py-2 text-sm">
+                                            <dt className="text-muted-foreground">{t("skonto.payableUntil").replace("{date}", formatDateGerman(skonto.until))}</dt>
+                                            <dd className="font-semibold">{formatCurrency(skonto.payable)}</dd>
+                                        </div>
+                                    )}
                                 </dl>
                             </div>
 
@@ -817,6 +855,14 @@ export default function InvoiceDetailPage() {
             />
             </div>
             </div>
+
+            {paymentOpen && (
+                <PaymentDialog
+                    invoice={invoice}
+                    onConfirm={(payment) => handleStatusChange("paid", true, payment)}
+                    onClose={() => setPaymentOpen(false)}
+                />
+            )}
 
             {/* Correction dialog */}
             <Dialog open={correctionModalOpen} onOpenChange={setCorrectionModalOpen}>
