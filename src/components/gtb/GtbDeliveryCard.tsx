@@ -44,6 +44,7 @@ const REASONS: Record<string, [string, string]> = {
     SENDER_NOT_VALID: ["Das eigene GTB-Siegel ist nicht gültig.", "Your own GTB seal is not valid."],
     CONTACT_UNKNOWN: ["Die Zuordnung des Kunden hat sich geändert.", "The assignment of the client has changed."],
     RECIPIENT_NOT_VALID: ["Das GTB-Siegel des Empfängers ist nicht gültig.", "The GTB seal of the recipient is not valid."],
+    QUOTA_EXHAUSTED: ["Das Rechnungskontingent bei GTB ist aufgebraucht.", "The invoice quota at GTB is used up."],
     CONTENT_REFUSED: ["GTB konnte die PDF nicht annehmen.", "GTB could not accept the PDF."],
     UNAVAILABLE: ["GTB war zu lange nicht verfügbar.", "GTB was unavailable for too long."],
 };

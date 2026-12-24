@@ -27,6 +27,25 @@ With the [inbox](INBOX.md) enabled, opening it fetches the invoices that other c
 
 The recipient company needs a GTB seal as well. To see received invoices in Rechly it needs its own account with step 3 and an enabled inbox.
 
+## Demo with three companies
+
+`scripts/gtb-demo.ts` creates accounts for the fictitious GTB - Global Trust Bridge GmbH, Alfa GmbH and Beta GmbH. All data is invented. The GTB GmbH bills a quota to Alfa GmbH, and Alfa GmbH sends an invoice to Beta GmbH. The order of all steps, starting with the person who registers a company at GTB, is in `infrastructure/dispatch/README.md` of the GTB repository. Its tool `testunternehmen.py` uses the same `GTB_DEMO_DIR`, which holds only public values. Use the script only on a test instance: `GTB_DEMO_CONFIRM` must name its Appwrite project.
+
+| Command | Effect |
+|---|---|
+| `setup` | Accounts, company data, clients, seal keys and one sent invoice from Alfa to Beta |
+| `prove` | Answers the check texts of the seal register |
+| `link` | Assigns the clients to their companies in GTB |
+| `bill` | Writes the invoices for the ordered quotas |
+| `reset` | Deletes the three accounts with everything in them |
+
+```bash
+GTB_DEMO_DIR=<directory> GTB_DEMO_CONFIRM=<project ID> GTB_DEMO_PASSWORD=<your choice> \
+  npx tsx --env-file=.env.local scripts/gtb-demo.ts setup
+```
+
+Sign in as `rechnung.gtb@example.test`, `rechnung.alfa@example.test` or `rechnung.beta@example.test`.
+
 ## What is stored
 
 | Where | Content |
@@ -40,12 +59,12 @@ None of them has permissions, so only the server reads and writes them. Deleting
 ## Limits
 
 - PDF up to 2 MB. Invoice numbers may contain letters, digits and hyphens, up to 32 characters.
-- GTB does not deduct a quota yet.
+- GTB deducts one prepaid invoice per delivery. Rechly shows when the quota is used up, but not the balance.
 - Nothing is sent automatically.
 - The status is updated while the invoice page is open.
 
 ## Tests
 
 ```bash
-npx tsx --test tests/gtbDelivery.test.ts tests/account-deletion.test.ts tests/schema.test.ts
+npx tsx --test tests/gtbDelivery.test.ts tests/gtbDemo.test.ts tests/account-deletion.test.ts tests/schema.test.ts
 ```
