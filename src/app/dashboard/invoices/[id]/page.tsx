@@ -36,6 +36,7 @@ import {
 import { createInvoiceTemplate } from "@/lib/invoiceTemplateService";
 import { getCompanyInfo } from "@/lib/companyService";
 import DunningCard from "@/components/DunningCard";
+import GtbDeliveryCard from "@/components/gtb/GtbDeliveryCard";
 import { PaymentDialog } from "@/components/dashboard/PaymentDialog";
 import InvoiceStatusBadge from "@/components/dashboard/InvoiceStatusBadge";
 import { daysOverdue, canChangeInvoiceStatus, canDeleteInvoice } from "@/lib/invoiceStatus";
@@ -587,6 +588,8 @@ export default function InvoiceDetailPage() {
 
             {/* Overdue invoices and their reminder history come first */}
             <DunningCard invoice={invoice} company={company} />
+
+            {(invoice.status === "sent" || invoice.status === "paid") && <GtbDeliveryCard invoiceId={invoiceId} />}
 
             {/* Wide screens: the document on the left, payment and checks in a rail on the right */}
             <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">

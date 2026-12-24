@@ -36,6 +36,7 @@ import {
     Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import GtbAccessCard from "@/components/gtb/GtbAccessCard";
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -593,6 +594,7 @@ export default function SettingsPage() {
                         </Section>
 
                     </form>
+                    <GtbAccessCard />
                 </TabsContent>
 
                 <TabsContent value="design" className="flex flex-col gap-4">

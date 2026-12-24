@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import GtbInboxFetch from "@/components/gtb/GtbInboxFetch";
 import EmptyState from "@/components/dashboard/EmptyState";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { cn } from "@/lib/utils";
@@ -188,6 +189,8 @@ export default function InboxPage() {
                 </Button>
             </div>
 
+            <GtbInboxFetch onAdded={reload} />
+
             {results.length > 0 && (
                 <Card>
                     <CardContent className="flex flex-col gap-2">
@@ -324,6 +327,7 @@ export default function InboxPage() {
                                                 <div className="flex flex-col items-start gap-1">
                                                     <span className="text-sm">{item.formatLabel}</span>
                                                     {!item.isEInvoice && <Badge variant="outline">{t("inbox.notEInvoice")}</Badge>}
+                                                    {item.source === "gtb" && <Badge variant="outline">{t("inbox.source.gtb")}</Badge>}
                                                 </div>
                                             </TableCell>
                                             <TableCell>

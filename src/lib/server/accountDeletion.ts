@@ -36,7 +36,7 @@ const collections = [
     "user_company",
 ];
 /** Rows only the server can read (no user permissions), keyed by userId. */
-const serverOnlyCollections = ["mcp_tokens", "mcp_audit"];
+const serverOnlyCollections = ["mcp_tokens", "mcp_audit", "gtb_deliveries", "gtb_access"];
 type Backend = {
     databases: Databases;
     storage: Storage;
@@ -209,6 +209,11 @@ export async function eraseAccountData({ databases, storage, users, teams, sessi
         for (const row of rows) {
             if ((row as Models.Document & { userId?: string }).userId !== userId) {
                 throw new Error("Account deletion ownership mismatch");
+            }
+            // PDFs sent through GTB. Only the server writes these rows, so the reference is trusted.
+            const fileId = (row as Models.Document & { fileId?: string }).fileId;
+            if (collection === "gtb_deliveries" && fileId) {
+                await deleteIfPresent(() => storage.deleteFile("gtb_invoices", fileId));
             }
             await deleteIfPresent(() => databases.deleteDocument(database, collection, row.$id));
         }

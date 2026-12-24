@@ -532,3 +532,48 @@ describe("e-invoice inbox and archive", () => {
         });
     });
 });
+
+describe("invoices delivered through GTB", () => {
+    const document = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    /** GTB as the recipient sees it. */
+    const gtb = (files: Array<{ id: string; right?: string; pdf: Uint8Array }>) => {
+        const opened: string[] = [];
+        return {
+            opened,
+            documents: async () => files.map(({ id, right }) => ({ document: id, number: "RE-1", partner: "Absender Test GmbH", right: right ?? "READ" })),
+            document: async (id: string) => {
+                opened.push(id);
+                return { number: "RE-1", pdf: Buffer.from(files.find((file) => file.id === id)!.pdf) };
+            },
+        };
+    };
+
+    it("archives received invoices once, with sender and invoice data", async () => {
+        const { fetchGtbInvoices } = await import("../src/lib/server/gtbInbox");
+        const user = "gtb-recipient";
+        const source = gtb([{ id: document(1), pdf: pdfWithAttachment(xrechnung) }, { id: document(2), right: "OWN", pdf: PLAIN_PDF }]);
+        assert.deepEqual(await fetchGtbInvoices(source, backend, user, null), { added: 1, refused: 0, next: null });
+        assert.deepEqual(await fetchGtbInvoices(source, backend, user, null), { added: 0, refused: 0, next: null });
+        assert.deepEqual(source.opened, [document(1)], "own invoices and archived ones are not opened");
+        const [item, ...others] = await inbox.listInbox(backend.databases, user);
+        assert.equal(others.length, 0);
+        assert.equal(item.source, "gtb");
+        assert.equal(item.invoiceNumber, "TEST-2026-001");
+        assert.equal(item.totalGross, 119);
+        assert.equal(item.note, "Über GTB signiert zugestellt von Absender Test GmbH");
+        const original = await inbox.downloadOriginal(backend, user, item.id);
+        assert.deepEqual(Buffer.from(original.bytes), Buffer.from(pdfWithAttachment(xrechnung)));
+    });
+
+    it("gets past unreadable files, a limited number per call", async () => {
+        const { fetchGtbInvoices, GTB_FETCH_MAX } = await import("../src/lib/server/gtbInbox");
+        const user = "gtb-many";
+        const many = Array.from({ length: GTB_FETCH_MAX + 2 }, (_, n) => ({ id: document(100 + n), pdf: new Uint8Array([...PLAIN_PDF, n + 65]) }));
+        for (let n = 0; n < GTB_FETCH_MAX; n++) many[n].pdf = bytes("no pdf");
+        const source = gtb(many);
+        const first = await fetchGtbInvoices(source, backend, user, null);
+        assert.deepEqual(first, { added: 0, refused: GTB_FETCH_MAX, next: document(100 + GTB_FETCH_MAX - 1) });
+        assert.equal(source.opened.length, GTB_FETCH_MAX);
+        assert.deepEqual(await fetchGtbInvoices(source, backend, user, null, first.next), { added: 2, refused: 0, next: null });
+    });
+});

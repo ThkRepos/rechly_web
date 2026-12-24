@@ -150,6 +150,11 @@ Before deploying, run the additive Appwrite migration. See
 The export test corpus passes KoSIT XRechnung 3.0.2, veraPDF PDF/A-3b and Mustang
 Factur-X checks. See [validation evidence and reproduction steps](docs/COMPLIANCE_VALIDATION.md).
 
+## Delivery Through GTB (Optional, Draft)
+
+Sends a finished invoice encrypted to the GTB queue service, which signs and
+delivers it to the recipient company. Off unless configured: [docs/GTB.md](docs/GTB.md).
+
 ## Electron Development Wrapper
 
 This repository also includes an Electron wrapper for developing the dashboard

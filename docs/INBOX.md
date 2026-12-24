@@ -79,6 +79,7 @@ sends the hash in the `X-Content-SHA256` header.
 | `PATCH /api/inbox/{id}` | `status` (`neu`, `geprueft`, `gebucht`, `bezahlt`, `abgelehnt`) and `note` only |
 | `DELETE /api/inbox/{id}` | Refused within the retention period |
 | `GET /api/inbox/{id}/file` | Original file, as a download |
+| `POST /api/inbox/gtb` | Fetch invoices delivered through GTB ([GTB.md](GTB.md)), 10 per call |
 | `POST /api/inbox/{id}/validate` | Validate again |
 | `POST /api/inbox/{id}/expense` | Create the linked, pre-filled expense (once) |
 | `GET /api/inbox/export` | ZIP with the originals and `index.csv`, same filters as the list |

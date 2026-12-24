@@ -1257,6 +1257,7 @@ export const de = {
         "inbox.receivedAt": "Eingegangen am",
         "inbox.source": "Quelle",
         "inbox.source.upload": "Upload",
+        "inbox.source.gtb": "Über GTB zugestellt",
         "inbox.source.imap": "E-Mail-Postfach",
         "inbox.retentionUntil": "Aufbewahrung bis",
         "inbox.retentionHint": "Innerhalb der Aufbewahrungsfrist von 8 Jahren kann der Eintrag nicht gelöscht werden. Setze stattdessen den Status „Abgelehnt“.",

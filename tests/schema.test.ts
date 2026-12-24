@@ -87,6 +87,13 @@ test("no table or bucket grants any-role access (Critical: unauthenticated CRUD)
     }
 });
 
+test("GTB tables and the bucket of sent PDFs are server-only", () => {
+    const buckets = (config as unknown as { buckets: Array<{ $id: string; $permissions: string[] }> }).buckets;
+    const entries = [table("gtb_access"), table("gtb_deliveries"), buckets.find((b) => b.$id === "gtb_invoices")];
+    for (const entry of entries) assert.deepEqual((entry as { $permissions?: string[] } | undefined)?.$permissions, []);
+    assert.match(readFileSync("scripts/migrate-gtb.mjs", "utf8"), /\$permissions\.length/);
+});
+
 test("core tenant tables have no collection-level permissions and row security on", () => {
     for (const id of ["user_company", "clients", "products", "invoices", "invoice_items"]) {
         const t = table(id);
