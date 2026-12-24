@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { otherSignInClosed } from "@/lib/server/gtbSignIn";
 import { logger } from "@/lib/logger";
 import { AUTH_NEXT_COOKIE, safeAuthNext } from "@/lib/server/authNext";
 import {
@@ -33,6 +34,8 @@ function getOrigin(request: NextRequest): string {
  * Creates session cookie and redirects to appropriate page
  */
 export async function GET(request: NextRequest) {
+    const closed = otherSignInClosed();
+    if (closed) return closed;
     const origin = getOrigin(request);
 
     try {

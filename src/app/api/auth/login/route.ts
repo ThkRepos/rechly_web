@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { otherSignInClosed } from "@/lib/server/gtbSignIn";
 import { createAdminClient, SESSION_COOKIE_NAME } from "@/lib/appwrite-server";
 import { AUTH_LIMITS, clientIp, rateLimit } from "@/lib/server/security";
 
 export async function POST(request: NextRequest) {
+    const closed = otherSignInClosed();
+    if (closed) return closed;
     try {
         const ip = clientIp(request);
         // Global per-IP budget plus a tighter per-account budget (added below once

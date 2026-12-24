@@ -3,13 +3,13 @@ import { type Users } from "node-appwrite";
 import { createAdminClient, createSessionClient, createLegacyAdvisorTeams, SESSION_COOKIE_NAME } from "@/lib/appwrite-server";
 import { eraseAccountData } from "@/lib/server/accountDeletion";
 import { handleAccountDeletion } from "@/lib/server/accountDeletionRequest";
-import { getSiteUrl } from "@/lib/env";
+import { siteUrlOf } from "@/lib/gtb/sites";
 
 export async function DELETE(request: NextRequest) {
     let sessionClient: Awaited<ReturnType<typeof createSessionClient>> | undefined;
     const result = await handleAccountDeletion(request, {
         desktop: process.env.RECHLY_DESKTOP === "1",
-        allowedOrigin: process.env.NODE_ENV === "production" ? new URL(getSiteUrl()).origin : request.nextUrl.origin,
+        allowedOrigin: process.env.NODE_ENV === "production" ? new URL(siteUrlOf(request)).origin : request.nextUrl.origin,
         authenticate: async () => {
             sessionClient = await createSessionClient();
             const user = await sessionClient.account.get();

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import CompanyLogin from "@/components/gtb/CompanyLogin";
+import { companySite, gtbSignInOnly } from "@/lib/gtb/sites";
 
 export const metadata: Metadata = {
     title: "Anmelden",
@@ -13,8 +16,9 @@ export const metadata: Metadata = {
     },
 };
 
-export default function LoginLayout({
+export default async function LoginLayout({
     children,
 }: Readonly<{ children: React.ReactNode }>) {
-    return children;
+    const site = companySite({ headers: await headers() });
+    return gtbSignInOnly() ? <CompanyLogin atCompany={site !== null} /> : children;
 }

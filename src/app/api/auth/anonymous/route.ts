@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { otherSignInClosed } from "@/lib/server/gtbSignIn";
 import { createAdminClient, SESSION_COOKIE_NAME } from "@/lib/appwrite-server";
 import { guestSignupBlocked, SIGNUPS_PAUSED_MESSAGE } from "@/lib/server/signupPause";
 import { AUTH_LIMITS, clientIp, rateLimit } from "@/lib/server/security";
@@ -12,6 +13,8 @@ import { AUTH_LIMITS, clientIp, rateLimit } from "@/lib/server/security";
  * every server route answers 401.)
  */
 export async function POST(request: NextRequest) {
+    const closed = otherSignInClosed();
+    if (closed) return closed;
     try {
         const ip = clientIp(request);
         const limit = rateLimit(

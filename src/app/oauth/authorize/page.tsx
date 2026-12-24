@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { gtbSignInOnly } from "@/lib/gtb/sites";
 import AuthShell from "@/components/auth/AuthShell";
 import AuthorizeFlow from "@/components/mcp/AuthorizeFlow";
 import { createAdminClient, getLoggedInUser } from "@/lib/appwrite-server";
@@ -44,6 +45,10 @@ export default async function AuthorizePage({
     }
 
     const user = invalid ? null : await getLoggedInUser();
+    // Without passwords the sign-in happens on its own page and comes back here.
+    if (!invalid && !user && gtbSignInOnly()) {
+        redirect(`/login?next=${encodeURIComponent(`/oauth/authorize?${params.toString().replaceAll("+", "%20")}`)}`);
+    }
 
     return (
         <AuthShell mode="login" title="Rechly" subtitle="">

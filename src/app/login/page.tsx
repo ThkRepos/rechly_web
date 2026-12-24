@@ -24,6 +24,7 @@ import { FormError, GoogleMark, PasswordInput } from "@/components/auth/AuthFiel
 import { authErrorKind, authErrorText, type AuthErrorKind } from "@/lib/authErrors";
 import Link from "next/link";
 import { logger } from "@/lib/logger";
+import { safeNext } from "@/lib/safeNext";
 
 function LoginForm() {
     const router = useRouter();
@@ -260,11 +261,6 @@ function LoginForm() {
             </Dialog>
         </AuthShell>
     );
-}
-
-/** Only paths inside this app (no other host, no protocol-relative URL) are followed after signing in. */
-function safeNext(value: string | null): string {
-    return value && /^\/(?!\/)[A-Za-z0-9/_\-?=&.%]*$/.test(value) && !value.includes("\\") ? value : "/dashboard";
 }
 
 export default function LoginPage() {

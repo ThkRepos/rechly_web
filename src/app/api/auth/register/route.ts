@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { otherSignInClosed } from "@/lib/server/gtbSignIn";
 import { createAdminClient } from "@/lib/appwrite-server";
 import { setSessionCookieOn, startSessionWithVerification } from "@/lib/server/sessionStart";
 import { AUTH_LIMITS, clientIp, rateLimit } from "@/lib/server/security";
@@ -6,6 +7,8 @@ import { accountSignupBlocked, SIGNUPS_PAUSED_MESSAGE } from "@/lib/server/signu
 import { ID } from "node-appwrite";
 
 export async function POST(request: NextRequest) {
+    const closed = otherSignInClosed();
+    if (closed) return closed;
     try {
         const ip = clientIp(request);
         const limit = rateLimit(

@@ -44,7 +44,7 @@ const DOCUMENT = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 const TIMEOUT_MS = 20_000;
 
-/** Origin of the GTB queue service, or null when this instance is not connected to GTB. */
+/** Origin of GTB, or null when this instance is not connected to GTB. */
 export function gtbOrigin(): string | null {
     const value = process.env.GTB_DELIVERY_ORIGIN?.trim();
     if (!value || process.env.RECHLY_DESKTOP === "1") return null;
@@ -98,24 +98,32 @@ export class GtbClient {
         return { number: answer.number, pdf: Buffer.from(answer.pdf, "base64") };
     }
 
-    private async call<T>(operation: string, claims: Record<string, unknown>): Promise<T> {
-        let response: Response;
-        try {
-            response = await this.request(`${this.origin}/delivery/v1/${operation}`, {
-                method: "POST",
-                headers: { "Content-Type": "application/jose" },
-                body: signRequest(this.access, this.origin, operation, claims),
-                redirect: "error",
-                cache: "no-store",
-                signal: AbortSignal.timeout(TIMEOUT_MS),
-            });
-            if (response.ok) return (await response.json()) as T;
-        } catch {
-            throw new GtbError("unavailable");
-        }
-        // GTB names no reason for 403: unknown or suspended seal, wrong key or a wrong clock.
-        throw new GtbError(
-            response.status === 403 ? "access" : response.status === 409 ? "conflict" : response.status === 400 ? "refused" : "unavailable",
-        );
+    private call<T>(operation: string, claims: Record<string, unknown>): Promise<T> {
+        return gtbCall<T>("delivery", this.origin, this.access, operation, claims, this.request);
     }
+}
+
+/** Both services check the same seal. Path and type keep a request for one from being valid at the other. */
+export async function gtbCall<T>(
+    service: "delivery" | "shop", origin: string, access: GtbAccess, operation: string,
+    claims: Record<string, unknown>, request: typeof fetch,
+): Promise<T> {
+    let response: Response;
+    try {
+        response = await request(`${origin}/${service}/v1/${operation}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/jose" },
+            body: signRequest(access, origin, operation, claims, undefined, `gtb-${service}+jws`),
+            redirect: "error",
+            cache: "no-store",
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        if (response.ok) return (await response.json()) as T;
+    } catch {
+        throw new GtbError("unavailable");
+    }
+    // GTB names no reason for 403: unknown or suspended seal, wrong key or a wrong clock.
+    throw new GtbError(
+        response.status === 403 ? "access" : response.status === 409 ? "conflict" : response.status === 400 ? "refused" : "unavailable",
+    );
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createSessionClient } from "../appwrite-server";
-import { getSiteUrl } from "../env";
+import { siteUrlOf } from "../gtb/sites";
 import { isWorkspaceEnabled } from "../features";
 import { WorkspaceError } from "./repository";
 export async function workspaceContext() {
@@ -14,7 +14,7 @@ export function workspaceFailure(error: unknown) {
     return NextResponse.json({ error: "Arbeitsbereich derzeit nicht verfügbar. Bitte erneut versuchen." }, { status: 503 });
 }
 export async function workspaceJson(request: NextRequest, maxBytes = 240000) {
-    const origin = request.headers.get("origin"), allowed = [new URL(getSiteUrl()).origin];
+    const origin = request.headers.get("origin"), allowed = [new URL(siteUrlOf(request)).origin];
     if (process.env.NODE_ENV !== "production" || process.env.RECHLY_DESKTOP === "1") {
         allowed.push(request.nextUrl.origin);
         const host = request.headers.get("host");

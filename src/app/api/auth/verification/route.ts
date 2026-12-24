@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSessionClient } from "@/lib/appwrite-server";
-import { getSiteUrl } from "@/lib/env";
+import { siteUrlOf } from "@/lib/gtb/sites";
 import { isDesktopRuntime } from "@/lib/runtime";
 import { AUTH_LIMITS, clientIp, isEmailVerifiedUser, rateLimit } from "@/lib/server/security";
 
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ success: true, alreadyVerified: true });
         }
 
-        await account.createEmailVerification({ url: `${getSiteUrl()}/verify` });
+        await account.createEmailVerification({ url: `${siteUrlOf(request)}/verify` });
         return NextResponse.json({ success: true });
     } catch (error) {
         console.error("Verification send error:", error);

@@ -46,6 +46,35 @@ GTB_DEMO_DIR=<directory> GTB_DEMO_CONFIRM=<project ID> \
 
 The accounts have no password. Only the GTB phone of the company opens them.
 
+## Sign-in with the GTB phone
+
+A company can have its own address, for example `gtb-alfa.gtb.zone`. Several addresses lead to the same Rechly and the same Appwrite. The sign-in page there shows **Mit GTB-Handy anmelden**: a QR code, scanned in the GTB app under **Web-Anmeldung** and confirmed on the phone.
+
+`GTB_SIGN_IN_SITES` switches this on for the whole installation. From then on there is no password any more, on no address: password, registration, password recovery, guest access, Google and the adviser access are refused by the server and gone from the pages. The general address only points to the address of the company. Without the setting Rechly works as before.
+
+1. Rechly opens a request at GTB, signed with the seal key of the company (`/shop/v1/open`, purpose `OWNER`, `employees`: `true`).
+2. GTB accepts the scan only from the person behind the seal and from employees who have the right **In Rechly anmelden**. The phone shows company and domain from the seal.
+3. On approval GTB checks the right again. Rechly then opens the account of this company for one hour, as the phone says. The limit is the lifetime of the browser cookie.
+
+The owner grants the right once per employee in GTB LAB for Windows, under **Unternehmen**, and confirms on the phone. Withdrawing it stops the next sign-in. An open session ends after an hour at the latest. GTB services without this right ignore `employees` and admit only the owner.
+
+Links in e-mails and shared invoices use the address of the company.
+
+| Setup | |
+|---|---|
+| `GTB_SIGN_IN_SITES` | `address=account ID`, separated by commas. For the demo: `gtb-accounting.gtb.zone=gtb-demo-operator,gtb-alfa.gtb.zone=gtb-demo-alfa,gtb-beta.gtb.zone=gtb-demo-beta` |
+| Seal | Must be issued for exactly this address. The phone shows the domain of the seal, and a different one would train people to ignore it |
+| DNS | A or CNAME for each address, and the TXT record of the seal under `_gtb-siegel.<address>` |
+| Proxy | HTTPS certificate for each address, `Host` passed on unchanged |
+| Appwrite | Create the accounts without a password. If its API can be reached from outside, also switch off the other sign-in methods in the project, because Rechly cannot refuse what goes past it |
+
+Limits:
+- All employees open the same account with full access. Rechly does not learn who signed in, GTB records it under a pseudonym.
+- An assistant connected in Rechly keeps its access after the right was withdrawn, until the connection is removed in the settings.
+- Without GTB nobody gets in. There is no second way.
+- A person who opens Rechly on the paired phone itself cannot scan the code.
+- A QR code can be passed on by a fraudster, so the domain on the phone has to be checked before confirming.
+
 ## What is stored
 
 | Where | Content |
@@ -66,5 +95,5 @@ None of them has permissions, so only the server reads and writes them. Deleting
 ## Tests
 
 ```bash
-npx tsx --test tests/gtbDelivery.test.ts tests/gtbDemo.test.ts tests/account-deletion.test.ts tests/schema.test.ts
+npx tsx --test tests/gtbSignIn.test.ts tests/gtbDelivery.test.ts tests/gtbDemo.test.ts tests/account-deletion.test.ts tests/schema.test.ts
 ```
