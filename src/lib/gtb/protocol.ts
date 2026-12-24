@@ -33,6 +33,18 @@ export function createSealKey(): { privateKey: string; publicKey: string } {
 export const publicKeyOf = (privateKey: string) =>
     createPublicKey(createPrivateKey(privateKey)).export({ type: "spki", format: "pem" }).toString();
 
+/** What the seal register asks a new key to sign. */
+const KEY_CHALLENGE = /^gtb-siegel-shop-key-v1:(GS(?:-[0-9A-HJKMNP-TV-Z]{5}){4}):[A-Za-z0-9_-]{16,64}$/;
+
+/** Signs nothing but a challenge of the register, so the key cannot be used for a foreign text. */
+export function proveKey(privateKey: string, challenge: string): { sealId: string; proof: string } | null {
+    const match = KEY_CHALLENGE.exec(challenge);
+    return match && {
+        sealId: match[1],
+        proof: sign("sha256", Buffer.from(challenge), createPrivateKey(privateKey)).toString("base64"),
+    };
+}
+
 export function signRequest(
     access: { sealId: string; privateKey: string },
     origin: string,

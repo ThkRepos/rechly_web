@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
     constants, createDecipheriv, createHash, createPublicKey, generateKeyPairSync, privateDecrypt, verify,
 } from "node:crypto";
-import { createSealKey, digest, SEAL_ID, sealInvoice, signRequest } from "../src/lib/gtb/protocol";
+import { createSealKey, digest, proveKey, SEAL_ID, sealInvoice, signRequest } from "../src/lib/gtb/protocol";
 import { GtbClient, GtbError, gtbOrigin, type GtbOrderState } from "../src/lib/gtb/client";
 
 process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ??= "http://127.0.0.1/desktop";
@@ -137,6 +137,15 @@ describe("GTB protocol", () => {
     it("accepts only seal IDs of GTB", () => {
         assert.match(SEAL, SEAL_ID);
         for (const wrong of ["", "GS-ILOUX-1EFGH-2JKMN-3PQRS", "DE123456789", `${SEAL}-AAAAA`]) assert.doesNotMatch(wrong, SEAL_ID);
+    });
+
+    it("proves the key only for a challenge of the seal register", () => {
+        const key = createSealKey();
+        const challenge = `gtb-siegel-shop-key-v1:${SEAL}:${"a".repeat(43)}`;
+        const result = proveKey(key.privateKey, challenge)!;
+        assert.equal(result.sealId, SEAL);
+        assert.ok(verify("sha256", Buffer.from(challenge), createPublicKey(key.publicKey), Buffer.from(result.proof, "base64")));
+        for (const wrong of ["", "eyJhbGciOiJFUzI1NiJ9.e30", `${challenge}\n`, `x${challenge}`]) assert.equal(proveKey(key.privateKey, wrong), null);
     });
 
     it("names the cause of a refused request and never follows it elsewhere", async () => {

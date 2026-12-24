@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import type { Databases } from "node-appwrite";
 import { COLLECTIONS, DATABASE_ID } from "@/lib/appwrite-server";
-import { createSealKey, publicKeyOf } from "@/lib/gtb/protocol";
+import { createSealKey, proveKey, publicKeyOf } from "@/lib/gtb/protocol";
 import type { GtbAccess } from "@/lib/gtb/client";
 
 /**
@@ -71,6 +71,14 @@ export async function ensureGtbKey(databases: AccessDatabases, userId: string) {
         }
     }
     return describeGtbAccess(databases, userId);
+}
+
+/** Null for a text that is not a challenge of the seal register. The challenge names the seal, so it is stored too. */
+export async function proveGtbKey(databases: AccessDatabases, userId: string, challenge: string) {
+    const stored = await row(databases, userId);
+    const result = stored && proveKey(decryptKey(userId, stored.encryptedKey), challenge);
+    if (!result) return null;
+    return { ...(await saveGtbSeal(databases, userId, result.sealId)), proof: result.proof };
 }
 
 export async function saveGtbSeal(databases: AccessDatabases, userId: string, sealId: string) {

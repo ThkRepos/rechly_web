@@ -1245,6 +1245,7 @@ export const en = {
         "inbox.receivedAt": "Received on",
         "inbox.source": "Source",
         "inbox.source.upload": "Upload",
+        "inbox.source.gtb": "Delivered via GTB",
         "inbox.source.imap": "Mailbox",
         "inbox.retentionUntil": "Retention until",
         "inbox.retentionHint": "Within the retention period of 8 years the entry cannot be deleted. Set the status to “Rejected” instead.",

@@ -15,13 +15,17 @@ Repeating any step never delivers twice. There is one row per invoice, and an or
 
 Rechly never talks to the mapping service or the queue directly. The wire format is described in the GTB repository, `backend/services/dispatch/README.md`; the code is in `src/lib/gtb/protocol.ts`.
 
+## Receiving
+
+With the [inbox](INBOX.md) enabled, opening it fetches the invoices that other companies delivered to the own seal. The signed PDF is archived like an upload, with the source "Über GTB zugestellt" and the sender in the note. The GTB document number is the ID of the entry, so nothing is stored twice. Rechly reads the XML of the invoice, but does not check the signature itself.
+
 ## Setup
 
 1. Set `GTB_DELIVERY_ORIGIN` and `GTB_ACCESS_ENCRYPTION_SECRET` (at least 32 characters). Without the origin the feature is hidden, and the desktop app never offers it. Changing the secret makes stored seal keys unreadable.
 2. Create the schema: `node --env-file=.env.local scripts/migrate-gtb.mjs`. It is additive and safe to run again.
-3. In **Settings → Company → GTB access**, create the key, register its public part with the GTB seal of the company, then enter the seal ID.
+3. In **Settings → Company → GTB access**, create the key and use its public part in the seal registration of GTB (`publicKey` of `seal-request`). GTB answers with a check text. Paste it on the same card to get the key proof (`keyProof` of `seal-approve`); this also stores the seal ID.
 
-The recipient company needs a GTB seal as well.
+The recipient company needs a GTB seal as well. To see received invoices in Rechly it needs its own account with step 3 and an enabled inbox.
 
 ## What is stored
 
@@ -37,7 +41,7 @@ None of them has permissions, so only the server reads and writes them. Deleting
 
 - PDF up to 2 MB. Invoice numbers may contain letters, digits and hyphens, up to 32 characters.
 - GTB does not deduct a quota yet.
-- Nothing is sent automatically, and invoices received through GTB do not appear in the inbox of Rechly.
+- Nothing is sent automatically.
 - The status is updated while the invoice page is open.
 
 ## Tests

@@ -5,6 +5,10 @@ const ERRORS: Record<string, [string, string]> = {
     no_client: ["Diese Rechnung hat keinen Kunden.", "This invoice has no client."],
     not_final: ["Nur versendete oder bezahlte Rechnungen können zugestellt werden.", "Only sent or paid invoices can be delivered."],
     invalid_seal: ["Das ist keine gültige Siegel-ID. Sie beginnt mit GS-.", "This is not a valid seal ID. It starts with GS-."],
+    invalid_challenge: [
+        "Das ist kein Prüftext von GTB. Er beginnt mit gtb-siegel-shop-key-v1.",
+        "This is not a check text from GTB. It starts with gtb-siegel-shop-key-v1.",
+    ],
     recipient_refused: [
         "GTB kennt dieses Unternehmen nicht, sein Siegel ist nicht gültig, oder der Kunde ist schon anders zugeordnet.",
         "GTB does not know this company, its seal is not valid, or the client is already assigned differently.",

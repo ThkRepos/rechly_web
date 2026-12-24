@@ -22,6 +22,14 @@ export interface GtbOrderState {
     document: string | null;
 }
 
+export interface GtbDocument {
+    document: string;
+    number: string;
+    partner: string;
+    /** OWN for the sender, READ for the recipient. */
+    right: string;
+}
+
 export type GtbErrorCode = "unavailable" | "access" | "refused" | "conflict";
 
 export class GtbError extends Error {
@@ -30,6 +38,9 @@ export class GtbError extends Error {
         this.name = "GtbError";
     }
 }
+
+/** The number becomes an ID in our own database. */
+const DOCUMENT = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 const TIMEOUT_MS = 20_000;
 
@@ -73,6 +84,12 @@ export class GtbClient {
 
     status(orderId: string): Promise<GtbOrderState> {
         return this.call<GtbOrderState>("status", { order: orderId });
+    }
+
+    /** Invoices of our company, sent and received. */
+    async documents(): Promise<GtbDocument[]> {
+        const { documents } = await this.call<{ documents: GtbDocument[] }>("documents", {});
+        return documents.filter((entry) => DOCUMENT.test(entry.document));
     }
 
     /** The signed PDF as it was delivered. */

@@ -45,8 +45,9 @@ export const INBOX_RETENTION_YEARS = 8;
 export const INBOX_STATUSES = ["neu", "geprueft", "gebucht", "bezahlt", "abgelehnt"] as const;
 export type InboxStatus = (typeof INBOX_STATUSES)[number];
 
-/** Where a file came from. "imap" is reserved for mailbox polling later. */
-export type InboxSource = "upload" | "imap";
+/** Where a file came from. "gtb" was delivered through GTB, "imap" is reserved for mailbox polling later. */
+export const INBOX_SOURCES = ["upload", "gtb", "imap"] as const;
+export type InboxSource = (typeof INBOX_SOURCES)[number];
 
 export const INBOX_MAX_FILES_PER_UPLOAD = 10;
 export const INBOX_EXPORT_MAX_FILES = 500;
@@ -147,7 +148,7 @@ function toItem(doc: Doc): InboxItem {
     return {
         id: doc.$id,
         status: (INBOX_STATUSES as readonly string[]).includes(String(doc.status)) ? (doc.status as InboxStatus) : "neu",
-        source: doc.source === "imap" ? "imap" : "upload",
+        source: (INBOX_SOURCES as readonly unknown[]).includes(doc.source) ? (doc.source as InboxSource) : "upload",
         receivedAt: String(doc.receivedAt ?? ""),
         retentionUntil: String(doc.retentionUntil ?? ""),
         fileName: String(doc.fileName ?? ""),
@@ -270,6 +271,9 @@ export interface ArchiveInput {
     /** null = validator sidecar not configured. */
     send: SidecarFetch | null;
     now?: Date;
+    /** ID of the entry when the source has a stable one. A second entry with it is refused with 409. */
+    id?: string;
+    note?: string;
 }
 
 export interface ArchiveResult {
@@ -280,7 +284,7 @@ export interface ArchiveResult {
 
 /**
  * Check, parse, validate and archive one incoming file. Used by the upload
- * route today; a mailbox poller can call it with source "imap" later.
+ * route and for invoices delivered through GTB; a mailbox poller can call it with source "imap" later.
  */
 export async function archiveIncomingFile(backend: InboxBackend, userId: string, input: ArchiveInput): Promise<ArchiveResult> {
     const { databases, storage } = backend;
@@ -361,10 +365,10 @@ export async function archiveIncomingFile(backend: InboxBackend, userId: string,
         validationJson: capJson(validation),
         expenseId: null,
         duplicateOfId,
-        note: null,
+        note: input.note?.slice(0, 1000) ?? null,
     };
     try {
-        const doc = await databases.createDocument(DATABASE_ID, INBOX_COLLECTION, ID.unique(), data, readOnly);
+        const doc = await databases.createDocument(DATABASE_ID, INBOX_COLLECTION, input.id ?? ID.unique(), data, readOnly);
         return { item: toItem(doc as unknown as Doc), alreadyArchived: false };
     } catch (error) {
         // Our own half-finished write: remove the file again so nothing is orphaned.
