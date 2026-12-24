@@ -40,11 +40,11 @@ The recipient company needs a GTB seal as well. To see received invoices in Rech
 | `reset` | Deletes the three accounts with everything in them |
 
 ```bash
-GTB_DEMO_DIR=<directory> GTB_DEMO_CONFIRM=<project ID> GTB_DEMO_PASSWORD=<your choice> \
+GTB_DEMO_DIR=<directory> GTB_DEMO_CONFIRM=<project ID> \
   npx tsx --env-file=.env.local scripts/gtb-demo.ts setup
 ```
 
-Sign in as `rechnung.gtb@example.test`, `rechnung.alfa@example.test` or `rechnung.beta@example.test`.
+The accounts have no password. Only the GTB phone of the company opens them.
 
 ## Sign-in with the GTB phone
 
