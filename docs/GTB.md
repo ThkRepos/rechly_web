@@ -48,13 +48,17 @@ Sign in as `rechnung.gtb@example.test`, `rechnung.alfa@example.test` or `rechnun
 
 ## Sign-in with the GTB phone
 
-A company can have its own address, for example `gtb-alfa.gtb.zone`. Several addresses lead to the same Rechly and the same Appwrite. The sign-in page there shows **Mit GTB-Handy anmelden**: a QR code, scanned in the GTB app under **Web-Anmeldung** and confirmed on the phone. The password stays as a second way.
+A company can have its own address, for example `gtb-alfa.gtb.zone`. Several addresses lead to the same Rechly and the same Appwrite. The sign-in page there shows **Mit GTB-Handy anmelden**: a QR code, scanned in the GTB app under **Web-Anmeldung** and confirmed on the phone.
 
-1. Rechly opens a request at GTB, signed with the seal key of the company (`/shop/v1/open`, purpose `OWNER`). This is the sign-in that the GTB demo shop already uses, so neither GTB nor the app needs a change.
-2. GTB accepts the scan only from the person behind the seal and shows them company and domain from the seal.
-3. After the approval Rechly opens the account of this company for one hour, as the phone says. The limit is the lifetime of the browser cookie.
+`GTB_SIGN_IN_SITES` switches this on for the whole installation. From then on there is no password any more, on no address: password, registration, password recovery, guest access, Google and the adviser access are refused by the server and gone from the pages. The general address only points to the address of the company. Without the setting Rechly works as before.
 
-At such an address only the account of this company opens. Another account's password, registration, guest access and Google are refused, and links in e-mails and shared invoices use this address.
+1. Rechly opens a request at GTB, signed with the seal key of the company (`/shop/v1/open`, purpose `OWNER`, `employees`: `true`).
+2. GTB accepts the scan only from the person behind the seal and from employees who have the right **In Rechly anmelden**. The phone shows company and domain from the seal.
+3. On approval GTB checks the right again. Rechly then opens the account of this company for one hour, as the phone says. The limit is the lifetime of the browser cookie.
+
+The owner grants the right once per employee in GTB LAB for Windows, under **Unternehmen**, and confirms on the phone. Withdrawing it stops the next sign-in. An open session ends after an hour at the latest. GTB services without this right ignore `employees` and admit only the owner.
+
+Links in e-mails and shared invoices use the address of the company.
 
 | Setup | |
 |---|---|
@@ -62,9 +66,14 @@ At such an address only the account of this company opens. Another account's pas
 | Seal | Must be issued for exactly this address. The phone shows the domain of the seal, and a different one would train people to ignore it |
 | DNS | A or CNAME for each address, and the TXT record of the seal under `_gtb-siegel.<address>` |
 | Proxy | HTTPS certificate for each address, `Host` passed on unchanged |
-| Appwrite | Each address as a web platform, otherwise password recovery by e-mail fails there |
+| Appwrite | Create the accounts without a password. If its API can be reached from outside, also switch off the other sign-in methods in the project, because Rechly cannot refuse what goes past it |
 
-Limits: The phone still speaks of the "Kundenansicht" of a shop. Employees cannot sign in with their own phone yet. A person who opens Rechly on the paired phone itself cannot scan the code and uses the password. A QR code can be passed on by a fraudster, so the domain on the phone has to be checked before confirming.
+Limits:
+- All employees open the same account with full access. Rechly does not learn who signed in, GTB records it under a pseudonym.
+- An assistant connected in Rechly keeps its access after the right was withdrawn, until the connection is removed in the settings.
+- Without GTB nobody gets in. There is no second way.
+- A person who opens Rechly on the paired phone itself cannot scan the code.
+- A QR code can be passed on by a fraudster, so the domain on the phone has to be checked before confirming.
 
 ## What is stored
 

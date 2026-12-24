@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { otherSignInClosed } from "@/lib/server/gtbSignIn";
 import { createAdminClient, getLoggedInUser } from "@/lib/appwrite-server";
 import { getFileSigningSecret } from "@/lib/mcp/fileLinks";
 import { verifyAccountLink } from "@/lib/mcp/accountLinks";
@@ -15,6 +16,8 @@ import { setSessionCookieOn, startSessionWithVerification } from "@/lib/server/s
  * (`token`) or by the guest session in this browser.
  */
 export async function POST(request: NextRequest) {
+    const closed = otherSignInClosed();
+    if (closed) return closed;
     const limit = rateLimit(`auth:convert:${clientIp(request)}`, AUTH_LIMITS.register.max, AUTH_LIMITS.register.windowMs);
     if (!limit.ok) {
         return NextResponse.json(

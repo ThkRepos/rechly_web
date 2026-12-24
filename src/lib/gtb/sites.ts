@@ -28,6 +28,9 @@ export function companySites(env: Record<string, string | undefined> = process.e
     return sites;
 }
 
+/** With company addresses the GTB phone is the only way in, on every address of this installation. */
+export const gtbSignInOnly = () => companySites().length > 0;
+
 type WithHeaders = { headers: { get(name: string): string | null } };
 
 /** The company behind the address of this request, or null on the general address. Reads only Host, like the middleware. */

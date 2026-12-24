@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { companySite } from "@/lib/gtb/sites";
+import { otherSignInClosed } from "@/lib/server/gtbSignIn";
 import { createAdminClient } from "@/lib/appwrite-server";
 import { setSessionCookieOn, startSessionWithVerification } from "@/lib/server/sessionStart";
 import { AUTH_LIMITS, clientIp, rateLimit } from "@/lib/server/security";
@@ -7,9 +7,9 @@ import { accountSignupBlocked, SIGNUPS_PAUSED_MESSAGE } from "@/lib/server/signu
 import { ID } from "node-appwrite";
 
 export async function POST(request: NextRequest) {
+    const closed = otherSignInClosed();
+    if (closed) return closed;
     try {
-        // The address of a company opens only its own account.
-        if (companySite(request)) return NextResponse.json({ error: "Not available at this address" }, { status: 403 });
         const ip = clientIp(request);
         const limit = rateLimit(
             `auth:register:${ip}`,

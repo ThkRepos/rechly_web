@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { companySite } from "@/lib/gtb/sites";
+import { otherSignInClosed } from "@/lib/server/gtbSignIn";
 import { logger } from "@/lib/logger";
 import { AUTH_NEXT_COOKIE, safeAuthNext } from "@/lib/server/authNext";
 import {
@@ -34,13 +34,11 @@ function getOrigin(request: NextRequest): string {
  * Creates session cookie and redirects to appropriate page
  */
 export async function GET(request: NextRequest) {
+    const closed = otherSignInClosed();
+    if (closed) return closed;
     const origin = getOrigin(request);
 
     try {
-        // The address of a company opens only its own account.
-        const site = companySite(request);
-        if (site) return NextResponse.redirect(`${site.origin}/login`);
-
         logger.debug("OAuth callback origin:", origin);
 
         const { searchParams } = request.nextUrl;

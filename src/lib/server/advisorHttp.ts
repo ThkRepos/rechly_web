@@ -1,6 +1,7 @@
 import { createAdminClient, createSessionClient, setSessionCookie } from "@/lib/appwrite-server";
 import { getSiteUrl } from "@/lib/env";
 import { isAdvisorEnabled, isInboxEnabled } from "@/lib/features";
+import { gtbSignInOnly } from "@/lib/gtb/sites";
 import { ADVISOR_ONE_VISIT_HOURS, type AdvisorDeps } from "@/lib/server/advisorAccess";
 import { appwriteAdvisorAccounts, resendAdvisorMailer } from "@/lib/server/advisorAccounts";
 import { advisorJson, type AdvisorFlowDeps, type AdvisorReadDeps } from "@/lib/server/advisorHandlers";
@@ -26,6 +27,8 @@ async function signedInUser(): Promise<SignedInUser | null> {
     }
 }
 
+/** Advisers sign in with a link or a password, so there is no way in for them next to the GTB phone. */
+const available = () => isAdvisorEnabled() && !gtbSignInOnly();
 const notFound = () => advisorJson({ error: "not_found" }, 404);
 const notSetUp = () =>
     advisorJson({ error: "not_set_up", message: "Der Steuerberater-Zugriff ist auf diesem Server noch nicht eingerichtet." }, 503);
@@ -66,7 +69,7 @@ function signInWith(admin: Awaited<ReturnType<typeof createAdminClient>>) {
 
 /** Owner routes: manage the own advisers. */
 export async function advisorOwnerContext(): Promise<{ user: SignedInUser; deps: AdvisorDeps } | Response> {
-    if (!isAdvisorEnabled()) return notFound();
+    if (!available()) return notFound();
     const user = await signedInUser();
     if (!user) return unauthenticated();
     const deps = await serverDeps();
@@ -76,7 +79,7 @@ export async function advisorOwnerContext(): Promise<{ user: SignedInUser; deps:
 
 /** Adviser routes: read another account. The handlers check the access. */
 export async function advisorReadContext(): Promise<AdvisorReadDeps | Response> {
-    if (!isAdvisorEnabled()) return notFound();
+    if (!available()) return notFound();
     const user = await signedInUser();
     if (!user) return unauthenticated();
     const deps = await serverDeps();
@@ -93,7 +96,7 @@ export async function advisorReadContext(): Promise<AdvisorReadDeps | Response> 
 
 /** Invitation, accept and request routes: a session is optional here (the handlers decide). */
 export async function advisorFlowContext(): Promise<AdvisorFlowDeps | Response> {
-    if (!isAdvisorEnabled()) return notFound();
+    if (!available()) return notFound();
     const deps = await serverDeps();
     if (!deps) return notSetUp();
     return { ...deps, now: new Date(), signedIn: await signedInUser(), signIn: signInWith(deps.admin) };

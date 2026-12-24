@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { companySite } from "@/lib/gtb/sites";
+import { otherSignInClosed } from "@/lib/server/gtbSignIn";
 import { createAdminClient, SESSION_COOKIE_NAME } from "@/lib/appwrite-server";
 import { AUTH_LIMITS, clientIp, rateLimit } from "@/lib/server/security";
 
 export async function POST(request: NextRequest) {
+    const closed = otherSignInClosed();
+    if (closed) return closed;
     try {
         const ip = clientIp(request);
         // Global per-IP budget plus a tighter per-account budget (added below once
@@ -50,20 +52,13 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const site = companySite(request);
-        const { account, users } = await createAdminClient();
+        const { account } = await createAdminClient();
 
         // Create email session
         const session = await account.createEmailPasswordSession(
             email,
             password
         );
-
-        // The address of a company opens only its own account. Same answer as for a wrong password.
-        if (site && session.userId !== site.userId) {
-            await users.deleteSession(session.userId, session.$id);
-            return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
-        }
 
         // Cookie lifetime follows the Appwrite session, capped at 30 days.
         const THIRTY_DAYS = 60 * 60 * 24 * 30;

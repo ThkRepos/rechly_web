@@ -1,11 +1,18 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { NextResponse } from "next/server";
 import { type GtbAccess, GtbError, gtbCall } from "@/lib/gtb/client";
-import type { CompanySite } from "@/lib/gtb/sites";
+import { gtbSignInOnly, type CompanySite } from "@/lib/gtb/sites";
 
 /**
  * Sign-in without a password at the address of a company. GTB shows the request on the paired phone
- * of the person behind the company's seal and reports the approval. Everybody else is turned away by GTB.
+ * of the person behind the company's seal, or of an employee this person has allowed to sign in, and reports the
+ * approval. Everybody else is turned away by GTB.
  */
+
+/** The answer of every other way to a session or a password, or null where they stay open. */
+export function otherSignInClosed(): NextResponse | null {
+    return gtbSignInOnly() ? NextResponse.json({ error: "This installation is opened with the GTB phone only" }, { status: 403 }) : null;
+}
 
 export const SIGN_IN_COOKIE = "rechly_gtb_sign_in";
 /** 60 seconds to scan and three minutes to approve, plus some time to fetch the result. */
@@ -49,7 +56,7 @@ export class GtbSignIn {
     ) {}
 
     async open(): Promise<{ request: string; qrPng: string }> {
-        const opened = await this.call<{ request?: unknown; qrPng?: unknown }>("open", { purpose: "OWNER" });
+        const opened = await this.call<{ request?: unknown; qrPng?: unknown }>("open", { purpose: "OWNER", employees: true });
         if (typeof opened.request !== "string" || !REQUEST.test(opened.request)
             || typeof opened.qrPng !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(opened.qrPng)) {
             throw new GtbError("unavailable");
@@ -57,12 +64,12 @@ export class GtbSignIn {
         return { request: opened.request, qrPng: opened.qrPng };
     }
 
-    /** `APPROVED` only after GTB has confirmed that the owner approved. */
+    /** `APPROVED` only after GTB has confirmed that the owner or an admitted employee approved. */
     async state(request: string): Promise<SignInState | "APPROVED"> {
         const { state } = await this.call<{ state?: unknown }>("status", { request });
         if (state === "APPROVED") {
-            const result = await this.call<{ owner?: unknown }>("redeem", { request });
-            if (result.owner !== true) throw new GtbError("refused");
+            const result = await this.call<{ owner?: unknown; employee?: unknown }>("redeem", { request });
+            if (result.owner !== true && result.employee !== true) throw new GtbError("refused");
             return "APPROVED";
         }
         if (state === "OPEN" || state === "SCANNED" || state === "DECLINED" || state === "EXPIRED" || state === "CANCELLED") return state;

@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 import { GtbError } from "../src/lib/gtb/client";
 import { createSealKey } from "../src/lib/gtb/protocol";
 import { companySite, companySites, siteUrlOf } from "../src/lib/gtb/sites";
+import { safeNext } from "../src/lib/safeNext";
 import { GtbSignIn, openTicket, sealTicket, SIGN_IN_COOKIE, SIGN_IN_SECONDS } from "../src/lib/server/gtbSignIn";
 
 process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT = "http://127.0.0.1:1/v1"; // replaced once the local server runs
@@ -66,20 +67,22 @@ describe("requests to GTB", () => {
             assert.deepEqual(JSON.parse(Buffer.from(head, "base64url").toString()), { alg: "ES256", typ: "gtb-shop+jws", kid: SEAL });
             const claims = JSON.parse(Buffer.from(body, "base64url").toString());
             assert.equal(claims.op, operation);
+            assert.equal(claims.employees, operation === "open" ? true : undefined);
             assert.equal(operation === "open" ? claims.purpose : claims.request, operation === "open" ? "OWNER" : REQUEST);
             seen.push(operation);
             return Response.json(answers[operation]);
         }) as unknown as typeof fetch);
 
-    it("asks for the owner and redeems only an approval", async () => {
+    it("asks for owner and employees and redeems only an approval", async () => {
         const seen: string[] = [];
         assert.deepEqual(await client({ open: { request: REQUEST, qrPng: "aGk=" } }, seen).open(), { request: REQUEST, qrPng: "aGk=" });
         assert.equal(await client({ status: { state: "SCANNED" } }, seen).state(REQUEST), "SCANNED");
         assert.equal(await client({ status: { state: "APPROVED" }, redeem: { owner: true } }, seen).state(REQUEST), "APPROVED");
         assert.deepEqual(seen, ["open", "status", "status", "redeem"]);
+        assert.equal(await client({ status: { state: "APPROVED" }, redeem: { employee: true } }).state(REQUEST), "APPROVED");
     });
-    it("does not accept anything but a confirmed owner", async () => {
-        for (const redeem of [{}, { owner: false }, { owner: "true" }, { adult: true }]) {
+    it("does not accept anything but a confirmed owner or employee", async () => {
+        for (const redeem of [{}, { owner: false }, { owner: "true" }, { employee: 1 }, { adult: true }]) {
             await assert.rejects(client({ status: { state: "APPROVED" }, redeem }).state(REQUEST), GtbError);
         }
         await assert.rejects(client({ status: { state: "SOMETHING" } }).state(REQUEST), GtbError);
@@ -90,7 +93,6 @@ describe("requests to GTB", () => {
 describe("routes", () => {
     let state: string;
     let sessions: string[];
-    let deleted: string[];
     // Stands in for Appwrite.
     const appwrite = createServer(async (incoming, outgoing) => {
         const answer = (body: unknown, status = 200) => outgoing.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(body));
@@ -101,8 +103,6 @@ describe("routes", () => {
         }
         if (path.includes("/gtb_access/")) return answer({ message: "not found", code: 404 }, 404);
         if (path.includes("/user_company/")) return answer({ total: 1, documents: [{ userId: "alfa", name: "Alfa GmbH" }] });
-        if (path.endsWith("/account/sessions/email")) return answer({ $id: "s1", userId: "beta", secret: "secret-beta" }, 201);
-        if (method === "DELETE") { deleted.push(path); return outgoing.writeHead(204).end(); }
         if (path.endsWith("/sessions") && method === "POST") { sessions.push(path); return answer({ $id: "s2", userId: "alfa", secret: "secret-alfa" }, 201); }
         return answer({ message: `unexpected ${method} ${path}`, code: 500 }, 500);
     });
@@ -118,7 +118,7 @@ describe("routes", () => {
         }) as typeof fetch;
     });
     after(() => { globalThis.fetch = realFetch; appwrite.closeAllConnections(); appwrite.close(); });
-    beforeEach(() => { state = "OPEN"; sessions = []; deleted = []; });
+    beforeEach(() => { state = "OPEN"; sessions = []; });
     const request = (method: string, host: string, cookie?: string, path = "gtb") => new NextRequest(`https://${host}/api/auth/${path}`, {
         method, headers: { host, ...(cookie ? { cookie: `${SIGN_IN_COOKIE}=${cookie}` } : {}) },
         ...(path === "login" ? { body: JSON.stringify({ email: "a@example.test", password: "synthetic" }) } : {}),
@@ -158,20 +158,29 @@ describe("routes", () => {
         const route = await import("../src/app/api/auth/gtb/route");
         for (const host of ["rechly.example.test", beta.host]) assert.equal((await route.GET(request("GET", host))).status, 404);
     });
-    it("refuses another account's password and new accounts at the address of a company", async () => {
-        const login = await import("../src/app/api/auth/login/route");
-        assert.equal((await login.POST(request("POST", alfa.host, undefined, "login"))).status, 401);
-        assert.deepEqual(deleted, ["/v1/users/beta/sessions/s1"]);
-        assert.equal((await login.POST(request("POST", beta.host, undefined, "login"))).status, 200);
-        assert.equal((await login.POST(request("POST", "rechly.example.test", undefined, "login"))).status, 200);
-        const register = await import("../src/app/api/auth/register/route");
-        const anonymous = await import("../src/app/api/auth/anonymous/route");
-        const google = await import("../src/app/api/auth/google/route");
-        const callback = await import("../src/app/api/auth/callback/route");
-        assert.equal((await register.POST(request("POST", alfa.host))).status, 403);
-        assert.equal((await anonymous.POST(request("POST", alfa.host))).status, 403);
-        for (const route of [google, callback]) {
-            assert.equal((await route.GET(request("GET", alfa.host))).headers.get("location"), "https://alfa.example.test/login");
+    it("offers no other way in, at no address of the installation", async () => {
+        const post = await Promise.all(["login", "register", "anonymous", "convert-guest", "recovery", "recovery/confirm"]
+            .map(async (path) => (await import(`../src/app/api/auth/${path}/route`)).POST));
+        const get = await Promise.all(["google", "callback"].map(async (path) => (await import(`../src/app/api/auth/${path}/route`)).GET));
+        for (const host of [alfa.host, "rechly.example.test"]) {
+            for (const handler of post) assert.equal((await handler(request("POST", host, undefined, "login"))).status, 403);
+            for (const handler of get) assert.equal((await handler(request("GET", host))).status, 403);
         }
+        assert.deepEqual(sessions, []);
+        const { otherSignInClosed } = await import("../src/lib/server/gtbSignIn");
+        const sites = process.env.GTB_SIGN_IN_SITES;
+        delete process.env.GTB_SIGN_IN_SITES;
+        try {
+            assert.equal(otherSignInClosed(), null);
+        } finally {
+            process.env.GTB_SIGN_IN_SITES = sites;
+        }
+    });
+});
+
+describe("page to open after the sign-in", () => {
+    it("stays inside the app", () => {
+        assert.equal(safeNext("/oauth/authorize?scope=a%20b&redirect_uri=https%3A%2F%2Fx.test"), "/oauth/authorize?scope=a%20b&redirect_uri=https%3A%2F%2Fx.test");
+        for (const outside of [null, "", "https://evil.test", "//evil.test", "/\\evil.test"]) assert.equal(safeNext(outside), "/dashboard");
     });
 });

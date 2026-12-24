@@ -75,8 +75,8 @@ export default function GtbSignIn({ language, onSignedIn }: { language: string; 
         DECLINED: l("Am Handy abgelehnt.", "Declined on the phone."),
         EXPIRED: l("Die Zeit ist abgelaufen. Bitte noch einmal starten.", "Time ran out. Please start again."),
         CANCELLED: l("Die Anmeldung wurde beendet. Bitte noch einmal versuchen.", "The sign-in was ended. Please try again."),
-        FAILED: l("GTB ist gerade nicht erreichbar. Bitte noch einmal versuchen oder mit Passwort anmelden.",
-            "GTB is not available right now. Please try again or use your password."),
+        FAILED: l("GTB ist gerade nicht erreichbar. Bitte noch einmal versuchen.",
+            "GTB is not available right now. Please try again."),
     };
 
     return (

@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { otherSignInClosed } from "@/lib/server/gtbSignIn";
 import { createAdminClient } from "@/lib/appwrite-server";
-import { siteUrlOf } from "@/lib/gtb/sites";
+import { getSiteUrl } from "@/lib/env";
 import { isDesktopRuntime } from "@/lib/runtime";
 import { AUTH_LIMITS, clientIp, rateLimit } from "@/lib/server/security";
 
 export async function POST(request: NextRequest) {
+    const closed = otherSignInClosed();
+    if (closed) return closed;
     try {
         if (isDesktopRuntime) {
             return NextResponse.json(
@@ -28,7 +31,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Email is required" }, { status: 400 });
         }
         const { account } = await createAdminClient();
-        await account.createRecovery(email, `${siteUrlOf(request)}/reset-password`);
+        await account.createRecovery(email, `${getSiteUrl()}/reset-password`);
         // Always report success so the endpoint does not reveal registered emails.
         return NextResponse.json({ success: true });
     } catch {
