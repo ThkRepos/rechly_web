@@ -42,10 +42,13 @@ export const COLLECTIONS = {
     BANK_TRANSACTIONS: "bank_transactions",
     DUNNING_NOTICES: "dunning_notices",
     INVOICE_TEMPLATES: "invoice_templates",
+    GTB_ACCESS: "gtb_access",
+    GTB_DELIVERIES: "gtb_deliveries",
 } as const;
 
 export const STORAGE = {
     RECEIPTS: "receipts",
+    GTB_INVOICES: "gtb_invoices",
 } as const;
 
 // Cookie name for session storage

@@ -17,6 +17,8 @@ function backend() {
         ["expenses", [{ $id: "expense", userId: "owner", receiptFileId: "foreign-file" }]],
         ["mcp_tokens", [{ $id: "own-token", userId: "owner" }, { $id: "foreign-token", userId: "other" }]],
         ["mcp_audit", [{ $id: "own-log", userId: "owner" }, { $id: "foreign-log", userId: "other" }]],
+        ["gtb_access", [{ $id: "owner", userId: "owner" }, { $id: "other", userId: "other" }]],
+        ["gtb_deliveries", [{ $id: "invoice", userId: "owner", fileId: "gtb-pdf" }, { $id: "foreign-invoice", userId: "other", fileId: "foreign-gtb-pdf" }]],
         ["incoming_invoices", [{ $id: "own-inbox", userId: "owner", fileId: "inbox-original" }, { $id: "foreign-inbox", userId: "other", fileId: "foreign-inbox-original" }]],
     ]);
     const calls: string[] = [];
@@ -65,6 +67,10 @@ test("erases all 260 customers and child rows before identity; preserves other t
     // AI connections: own tokens and tool log go before the identity, another tenant's stay.
     assert.deepEqual(fixture.data.get("mcp_tokens"),[{ $id:"foreign-token",userId:"other" }]);
     assert.deepEqual(fixture.data.get("mcp_audit"),[{ $id:"foreign-log",userId:"other" }]);
+    // GTB: own access and the sent PDF go, another tenant's stay.
+    assert.deepEqual(fixture.data.get("gtb_access"),[{ $id:"other",userId:"other" }]);
+    assert.ok(fixture.calls.indexOf("file/gtb-pdf")<fixture.calls.indexOf("gtb_deliveries/invoice"));
+    assert.ok(!fixture.calls.includes("file/foreign-gtb-pdf"));
     assert.ok(fixture.calls.indexOf("mcp_tokens/own-token")<fixture.calls.indexOf("user/owner"));
 });
 test("failure retains parent/identity for retry, and a retry completes cleanup",async()=>{

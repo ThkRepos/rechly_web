@@ -1,0 +1,104 @@
+import type { JsonWebKey } from "node:crypto";
+import { digest, sealInvoice, signRequest } from "./protocol";
+
+export interface GtbAccess {
+    sealId: string;
+    privateKey: string;
+}
+
+/** The mapping service's UUID for one of our customers, valid for our company only. */
+export interface GtbContact {
+    contact: string;
+    recipient: string;
+    name: string;
+}
+
+export interface GtbOrderState {
+    order: string;
+    status: string;
+    version: number;
+    updatedAt: number;
+    reason: string | null;
+    document: string | null;
+}
+
+export type GtbErrorCode = "unavailable" | "access" | "refused" | "conflict";
+
+export class GtbError extends Error {
+    constructor(readonly code: GtbErrorCode) {
+        super(`GTB request failed: ${code}`);
+        this.name = "GtbError";
+    }
+}
+
+const TIMEOUT_MS = 20_000;
+
+/** Origin of the GTB queue service, or null when this instance is not connected to GTB. */
+export function gtbOrigin(): string | null {
+    const value = process.env.GTB_DELIVERY_ORIGIN?.trim();
+    if (!value || process.env.RECHLY_DESKTOP === "1") return null;
+    const url = new URL(value);
+    const local = ["127.0.0.1", "localhost"].includes(url.hostname) && process.env.NODE_ENV !== "production";
+    if ((url.protocol !== "https:" && !local) || url.origin !== value) {
+        throw new Error("GTB_DELIVERY_ORIGIN must be an https origin without a path");
+    }
+    return url.origin;
+}
+
+export class GtbClient {
+    constructor(
+        private readonly origin: string,
+        private readonly access: GtbAccess,
+        private readonly request: typeof fetch = fetch,
+    ) {}
+
+    /** Without a recipient only an existing assignment is looked up. */
+    async contact(customer: string, recipient?: string, replace = false): Promise<GtbContact | null> {
+        try {
+            return await this.call<GtbContact>("contact", recipient ? { customer, recipient, replace } : { customer });
+        } catch (error) {
+            if (error instanceof GtbError && error.code === "conflict") return null;
+            throw error;
+        }
+    }
+
+    /** Repeatable with the same order number and the same PDF. */
+    async order(orderId: string, contact: string, invoice: { number: string; pdf: Buffer }): Promise<GtbOrderState> {
+        const key = await this.call<JsonWebKey & { kid?: string }>("key", {});
+        return this.call<GtbOrderState>("order", {
+            order: orderId, contact, digest: digest(invoice.pdf),
+            content: sealInvoice(key, { sealId: this.access.sealId, orderId, contact }, invoice),
+        });
+    }
+
+    status(orderId: string): Promise<GtbOrderState> {
+        return this.call<GtbOrderState>("status", { order: orderId });
+    }
+
+    /** The signed PDF as it was delivered. */
+    async document(document: string): Promise<{ number: string; pdf: Buffer }> {
+        const answer = await this.call<{ number: string; pdf: string }>("document", { document });
+        return { number: answer.number, pdf: Buffer.from(answer.pdf, "base64") };
+    }
+
+    private async call<T>(operation: string, claims: Record<string, unknown>): Promise<T> {
+        let response: Response;
+        try {
+            response = await this.request(`${this.origin}/delivery/v1/${operation}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/jose" },
+                body: signRequest(this.access, this.origin, operation, claims),
+                redirect: "error",
+                cache: "no-store",
+                signal: AbortSignal.timeout(TIMEOUT_MS),
+            });
+            if (response.ok) return (await response.json()) as T;
+        } catch {
+            throw new GtbError("unavailable");
+        }
+        // GTB names no reason for 403: unknown or suspended seal, wrong key or a wrong clock.
+        throw new GtbError(
+            response.status === 403 ? "access" : response.status === 409 ? "conflict" : response.status === 400 ? "refused" : "unavailable",
+        );
+    }
+}
