@@ -11,7 +11,7 @@ Status: draft. The GTB side is a LAB service, its signature has no legal effect 
 3. Rechly encrypts invoice number and PDF with the public key of the queue service and hands over the order, signed with the seal key of the company. The queue service cannot read the content.
 4. GTB receives, checks, signs, delivers and reports. The invoice page shows each status and offers the signed PDF at the end.
 
-Repeating any step never delivers twice. There is one row per invoice, and an order that did not reach GTB is continued with the same number and the same PDF. Only a rejected or failed order can be replaced by a new one.
+Repeating any step never delivers twice. There is one row per invoice, and an order that did not reach GTB is continued with the same number and the same PDF. Only a rejected or failed order can be replaced by a new one. Its number follows from the replaced one, so two attempts at the same time are still one order.
 
 Rechly never talks to the mapping service or the queue directly. The wire format is described in the GTB repository, `backend/services/dispatch/README.md`; the code is in `src/lib/gtb/protocol.ts`.
 

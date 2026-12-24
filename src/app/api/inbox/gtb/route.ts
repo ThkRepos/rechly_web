@@ -10,8 +10,8 @@ import { rateLimit } from "@/lib/server/security";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Fetches invoices that other companies delivered through GTB into the inbox. */
-export function POST() {
+/** Fetches invoices that other companies delivered through GTB into the inbox. `after` continues the previous call. */
+export function POST(request: Request) {
     return withGtbUser(async ({ userId, admin }) => {
         if (!isInboxEnabled()) return NextResponse.json({ error: "not_enabled" }, { status: 404 });
         const access = await loadGtbAccess(admin.databases, userId);
@@ -20,8 +20,10 @@ export function POST() {
         if (!limit.ok) {
             return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSec ?? 60) } });
         }
+        const after = (await request.json().catch(() => null))?.after;
         const url = validatorUrl();
         const { databases, storage } = admin;
-        return fetchGtbInvoices(new GtbClient(gtbOrigin()!, access), { databases, storage }, userId, url ? sidecarFetch(url) : null);
+        return fetchGtbInvoices(new GtbClient(gtbOrigin()!, access), { databases, storage }, userId, url ? sidecarFetch(url) : null,
+            typeof after === "string" ? after : null);
     });
 }

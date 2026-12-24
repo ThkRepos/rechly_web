@@ -54,7 +54,9 @@ class Backend {
     storage = {
         createFile: async (_bucket: string, id: string, file: { arrayBuffer?: () => Promise<ArrayBuffer> } & object, permissions: string[]) => {
             assert.deepEqual(permissions, []);
-            this.files.set(id, Buffer.from(await (file as Blob).arrayBuffer()));
+            const bytes = Buffer.from(await (file as Blob).arrayBuffer());
+            if (this.files.has(id)) throw failure(409);
+            this.files.set(id, bytes);
             return { $id: id };
         },
         getFileDownload: async (_bucket: string, id: string) => new Uint8Array(this.files.get(id)!).buffer,
@@ -262,6 +264,49 @@ describe("GTB delivery add-on", () => {
         assert.equal((await deliver()).status, "RECEIVED");
         assert.notEqual(backend.orders[0].orderId, backend.orders[1].orderId);
         assert.equal(backend.files.size, 1);
+    });
+
+    it("sends one new order when two retries run at the same time", async () => {
+        await deliver();
+        backend.state = { status: "REJECTED", version: 3 };
+        await state();
+        backend.state = {};
+        await Promise.all([deliver(), deliver()]);
+        const retries = backend.orders.slice(1);
+        assert.equal(new Set(retries.map((order) => order.orderId)).size, 1);
+        assert.equal(new Set(retries.map((order) => digest(order.pdf))).size, 1);
+        assert.match(retries[0].orderId, /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+        assert.equal(backend.files.size, 1);
+    });
+
+    it("ignores a late refusal of the previous order", async () => {
+        await deliver();
+        const first = String(backend.row().orderId);
+        let release = () => {};
+        const waiting = new Promise<void>((resolve) => { release = resolve; });
+        const ask = backend.gtb.status;
+        backend.gtb.status = async (orderId) => {
+            await waiting;
+            return { ...backend.answer(orderId), status: "REJECTED", version: 3 };
+        };
+        const late = state();
+        await new Promise((resolve) => setImmediate(resolve));
+        backend.gtb.status = ask;
+        backend.state = { status: "REJECTED", version: 3 };
+        await state();
+        backend.state = {};
+        await deliver();
+        const second = backend.row().orderId;
+        release();
+        assert.equal((await late).delivery!.status, "RECEIVED");
+        assert.equal(backend.row().orderId, second);
+        assert.equal(backend.row().status, "RECEIVED");
+
+        // Even if a slow request put the refused order back, the next attempt is the same order again.
+        backend.rows.set(`gtb_deliveries/${INVOICE}`, { ...backend.row(), orderId: first, fileId: first, status: "REJECTED", statusVersion: 3 });
+        await deliver();
+        assert.equal(backend.row().orderId, second);
+        assert.equal(new Set(backend.orders.map((order) => order.orderId)).size, 2);
     });
 
     it("asks for the recipient first", async () => {

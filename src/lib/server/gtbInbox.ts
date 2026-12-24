@@ -4,32 +4,36 @@ import type { SidecarFetch } from "@/lib/server/einvoiceValidator";
 import { archiveIncomingFile, INBOX_COLLECTION, type InboxBackend } from "@/lib/server/inbox";
 import { DATABASE_ID } from "@/lib/appwrite-server";
 
-/** Invoices archived in one call, so a full mailbox does not exceed the time of a request. */
+/** Documents opened in one call, so a full mailbox does not exceed the time of a request. */
 export const GTB_FETCH_MAX = 10;
 
 export interface GtbFetchResult {
     added: number;
     /** Refused by the intake, for example a PDF with a DTD in its XML. */
     refused: number;
-    /** More documents are waiting; call again. */
-    more: boolean;
+    /** More documents are waiting; call again with this value as `after`. */
+    next: string | null;
 }
 
 /**
  * Archives the invoices that other companies delivered to us through GTB. The GTB document number is
- * the ID of the inbox entry, so nothing is fetched or stored twice.
+ * the ID of the inbox entry, so nothing is fetched or stored twice. Refused documents have no entry, `after` skips them.
  */
 export async function fetchGtbInvoices(
     gtb: Pick<GtbClient, "documents" | "document">,
     backend: InboxBackend,
     userId: string,
     send: SidecarFetch | null,
+    after: string | null = null,
 ): Promise<GtbFetchResult> {
     const received = (await gtb.documents()).filter((entry) => entry.right === "READ");
-    const result: GtbFetchResult = { added: 0, refused: 0, more: false };
-    for (const entry of received) {
+    const result: GtbFetchResult = { added: 0, refused: 0, next: null };
+    let opened = 0;
+    let last = after;
+    for (const entry of received.slice(received.findIndex((known) => known.document === after) + 1)) {
         if (await exists(backend, entry.document)) continue;
-        if (result.added === GTB_FETCH_MAX) return { ...result, more: true };
+        if (opened++ === GTB_FETCH_MAX) return { ...result, next: last };
+        last = entry.document;
         const { number, pdf } = await gtb.document(entry.document);
         try {
             const { alreadyArchived } = await archiveIncomingFile(backend, userId, {

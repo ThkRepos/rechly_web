@@ -9,7 +9,7 @@ import { ApiError, apiPost } from "@/lib/apiClient";
 interface Result {
     added: number;
     refused: number;
-    more: boolean;
+    next: string | null;
 }
 
 /** Fetches invoices delivered through GTB when the inbox opens. Shows nothing without a GTB access. */
@@ -21,13 +21,13 @@ export default function GtbInboxFetch({ onAdded }: { onAdded: () => Promise<void
 
     const collect = useCallback(async (): Promise<Result | "failed" | null> => {
         try {
-            const total: Result = { added: 0, refused: 0, more: true };
-            while (total.more) {
-                const next = await apiPost<Result>("/api/inbox/gtb");
-                total.added += next.added;
-                total.refused = next.refused;
-                total.more = next.more;
-            }
+            const total: Result = { added: 0, refused: 0, next: null };
+            do {
+                const part: Result = await apiPost<Result>("/api/inbox/gtb", { after: total.next });
+                total.added += part.added;
+                total.refused += part.refused;
+                total.next = part.next;
+            } while (total.next);
             if (total.added > 0) await onAdded();
             return total;
         } catch (error) {

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Databases, Storage } from "node-appwrite";
 import { InputFile } from "node-appwrite/file";
 import { COLLECTIONS, DATABASE_ID, STORAGE } from "@/lib/appwrite-server";
@@ -79,15 +79,39 @@ async function storedDelivery(backend: GtbDeliveryBackend, userId: string, invoi
     }
 }
 
+/**
+ * Writes the order together with its status. Appwrite has no conditional update, so a slow request can still put back
+ * the previous order. That is harmless: the next attempt gets the same number again, see nextOrder.
+ */
+async function replace(backend: GtbDeliveryBackend, row: Stored): Promise<Stored> {
+    const {
+        userId, invoiceId, orderId, contact, recipientName, recipientSeal, invoiceNumber, fileId, digest, status, statusVersion,
+        reason, documentId, statusAt,
+    } = row;
+    await backend.databases.updateDocument(DATABASE_ID, COLLECTIONS.GTB_DELIVERIES, invoiceId, {
+        userId, invoiceId, orderId, contact, recipientName, recipientSeal, invoiceNumber, fileId, digest, status, statusVersion,
+        reason, documentId, statusAt,
+    });
+    return row;
+}
+
+/** Order after a refused one. Always the same number, so attempts at the same time are one order for GTB. */
+function nextOrder(previous: string): string {
+    const hash = createHash("sha256").update(`rechly-gtb-next-order-v1:${previous}`).digest();
+    hash[6] = (hash[6] & 0x0f) | 0x80;
+    hash[8] = (hash[8] & 0x3f) | 0x80;
+    return hash.toString("hex", 0, 16).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+}
+
 async function report(backend: GtbDeliveryBackend, row: Stored, state: GtbOrderState): Promise<Stored> {
-    // Answers can arrive out of order.
-    if (state.order !== row.orderId || state.version <= row.statusVersion) return row;
+    // Answers can arrive out of order, also after a new attempt replaced this order.
+    const current = await storedDelivery(backend, row.userId, row.invoiceId);
+    if (!current || state.order !== current.orderId || state.version <= current.statusVersion) return current ?? row;
     const change = {
         status: state.status, statusVersion: state.version, reason: state.reason ?? null,
         documentId: state.document ?? null, statusAt: new Date(state.updatedAt * 1000).toISOString(),
     };
-    await backend.databases.updateDocument(DATABASE_ID, COLLECTIONS.GTB_DELIVERIES, row.invoiceId, change);
-    return { ...row, ...change };
+    return replace(backend, { ...current, ...change });
 }
 
 async function send(backend: GtbDeliveryBackend, row: Stored): Promise<Stored> {
@@ -144,15 +168,18 @@ async function prepare(
 ): Promise<Stored> {
     const { buffer, invoiceNumber } = await backend.renderPdf(userId, invoiceId);
     if (buffer.length > PDF_MAX_BYTES) throw new GtbDeliveryError("too_large", 422);
-    const orderId = randomUUID();
-    const file = await backend.storage.createFile(STORAGE.GTB_INVOICES, orderId, InputFile.fromBuffer(buffer, `${invoiceNumber}.pdf`), []);
+    const orderId = previous ? nextOrder(previous.orderId) : randomUUID();
+    const pdf = await store(backend, orderId, buffer, invoiceNumber);
     const row: Stored = {
         userId, invoiceId, orderId, contact: contact.contact, recipientName: contact.name, recipientSeal: contact.recipient,
-        invoiceNumber, fileId: file.$id, digest: digest(buffer), status: PREPARED, statusVersion: 0,
+        invoiceNumber, fileId: orderId, digest: digest(pdf), status: PREPARED, statusVersion: 0,
         reason: null, documentId: null, statusAt: new Date().toISOString(),
     };
     if (previous) {
-        await backend.databases.updateDocument(DATABASE_ID, COLLECTIONS.GTB_DELIVERIES, invoiceId, row);
+        // Another attempt may already be further.
+        const current = await storedDelivery(backend, userId, invoiceId);
+        if (current && current.orderId !== previous.orderId) return current;
+        await replace(backend, row);
         await discard(backend, previous.fileId);
         return row;
     }
@@ -161,9 +188,20 @@ async function prepare(
         return row;
     } catch (error) {
         const winner = code(error) === 409 ? await storedDelivery(backend, userId, invoiceId) : null;
-        await discard(backend, file.$id);
+        await discard(backend, orderId);
         if (!winner) throw error;
         return winner;
+    }
+}
+
+/** Stores the PDF of an order. Another attempt may have stored it already, then its bytes count. */
+async function store(backend: GtbDeliveryBackend, orderId: string, pdf: Buffer, invoiceNumber: string): Promise<Buffer> {
+    try {
+        await backend.storage.createFile(STORAGE.GTB_INVOICES, orderId, InputFile.fromBuffer(pdf, `${invoiceNumber}.pdf`), []);
+        return pdf;
+    } catch (error) {
+        if (code(error) !== 409) throw error;
+        return Buffer.from(await backend.storage.getFileDownload(STORAGE.GTB_INVOICES, orderId));
     }
 }
 

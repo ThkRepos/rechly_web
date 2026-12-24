@@ -552,8 +552,8 @@ describe("invoices delivered through GTB", () => {
         const { fetchGtbInvoices } = await import("../src/lib/server/gtbInbox");
         const user = "gtb-recipient";
         const source = gtb([{ id: document(1), pdf: pdfWithAttachment(xrechnung) }, { id: document(2), right: "OWN", pdf: PLAIN_PDF }]);
-        assert.deepEqual(await fetchGtbInvoices(source, backend, user, null), { added: 1, refused: 0, more: false });
-        assert.deepEqual(await fetchGtbInvoices(source, backend, user, null), { added: 0, refused: 0, more: false });
+        assert.deepEqual(await fetchGtbInvoices(source, backend, user, null), { added: 1, refused: 0, next: null });
+        assert.deepEqual(await fetchGtbInvoices(source, backend, user, null), { added: 0, refused: 0, next: null });
         assert.deepEqual(source.opened, [document(1)], "own invoices and archived ones are not opened");
         const [item, ...others] = await inbox.listInbox(backend.databases, user);
         assert.equal(others.length, 0);
@@ -565,13 +565,15 @@ describe("invoices delivered through GTB", () => {
         assert.deepEqual(Buffer.from(original.bytes), Buffer.from(pdfWithAttachment(xrechnung)));
     });
 
-    it("skips an unreadable file and leaves the rest for the next call", async () => {
+    it("gets past unreadable files, a limited number per call", async () => {
         const { fetchGtbInvoices, GTB_FETCH_MAX } = await import("../src/lib/server/gtbInbox");
         const user = "gtb-many";
         const many = Array.from({ length: GTB_FETCH_MAX + 2 }, (_, n) => ({ id: document(100 + n), pdf: new Uint8Array([...PLAIN_PDF, n + 65]) }));
-        many[0].pdf = bytes("no pdf");
+        for (let n = 0; n < GTB_FETCH_MAX; n++) many[n].pdf = bytes("no pdf");
         const source = gtb(many);
-        assert.deepEqual(await fetchGtbInvoices(source, backend, user, null), { added: GTB_FETCH_MAX, refused: 1, more: true });
-        assert.deepEqual(await fetchGtbInvoices(source, backend, user, null), { added: 1, refused: 1, more: false });
+        const first = await fetchGtbInvoices(source, backend, user, null);
+        assert.deepEqual(first, { added: 0, refused: GTB_FETCH_MAX, next: document(100 + GTB_FETCH_MAX - 1) });
+        assert.equal(source.opened.length, GTB_FETCH_MAX);
+        assert.deepEqual(await fetchGtbInvoices(source, backend, user, null, first.next), { added: 2, refused: 0, next: null });
     });
 });
