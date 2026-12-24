@@ -17,6 +17,7 @@ import { COLLECTIONS, createAdminClient, DATABASE_ID } from "../src/lib/appwrite
 import { berlinIsoDate } from "../src/lib/localDate";
 import { GtbClient, gtbOrigin } from "../src/lib/gtb/client";
 import { eraseAccountData } from "../src/lib/server/accountDeletion";
+import { billGtbQuotas, gtbAccounting } from "../src/lib/server/gtbBilling";
 import { ensureGtbKey, loadGtbAccess, proveGtbKey } from "../src/lib/server/gtbAccess";
 import { createInvoiceRecord, type InvoiceItemInput } from "../src/lib/server/invoiceWrite";
 
@@ -111,37 +112,13 @@ async function sentInvoice(databases: Databases, seller: keyof typeof CLIENTS, k
     return invoice;
 }
 
-/** The operator's billing access to GTB Accounting. Only this script has it, never the app. */
-async function accounting<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const origin = process.env.GTB_ACCOUNTING_ORIGIN ?? "";
-    const token = process.env.GTB_ACCOUNTING_BILLING_TOKEN;
-    if (!origin.startsWith("https://") || !token) throw new Error("GTB_ACCOUNTING_ORIGIN with https and GTB_ACCOUNTING_BILLING_TOKEN are required");
-    const answer = await fetch(new URL(path, origin), {
-        method, body: body === undefined ? undefined : JSON.stringify(body), redirect: "error", signal: AbortSignal.timeout(10_000),
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    });
-    if (!answer.ok) throw new Error(`GTB Accounting answered ${answer.status}`);
-    return await answer.json() as T;
-}
-
-/**
- * The quota is valid as soon as its invoice is issued, without waiting for a payment. After an interruption the same
- * purchase gets the same invoice. Only Alfa GmbH orders a quota in this demo, purchases of other companies are left alone.
- */
+/** Only Alfa GmbH orders a quota in this demo, purchases of other companies are left alone. */
 export async function bill(admin: Admin) {
-    const purchases = await accounting<{ purchase: { id: string; quantity: number; unitCents: number }; recipient: { name: string } }[]>(
-        "GET", "/internal/purchases/unbilled");
-    const invoices = [];
-    for (const { purchase } of purchases.filter(({ recipient }) => recipient.name === DEMO.alfa.company.name)) {
-        const invoice = await sentInvoice(admin.databases, "operator", purchase.id, [{
-            description: "Kontingent für signierte Rechnungen, 9 Jahre Aufbewahrung",
-            quantity: purchase.quantity, unit_of_measure: "Stück", price: purchase.unitCents / 100, tax_rate_percent: 19,
-        }]);
-        // GTB Accounting accepts every reference once, but the numbers start again after a reset.
-        await accounting("PUT", `/internal/purchases/${purchase.id}/invoice`, { invoice: `${invoice.invoiceNumber}.${invoice.id.slice(0, 8)}` });
-        invoices.push(invoice);
-    }
-    return invoices;
+    const accounting = gtbAccounting(process.env.GTB_ACCOUNTING_ORIGIN, process.env.GTB_ACCOUNTING_BILLING_TOKEN);
+    const { issued, failed } = await billGtbQuotas(admin.databases, DEMO.operator.userId, accounting,
+        ({ recipient }) => recipient.name === DEMO.alfa.company.name ? clientId("operator") : null);
+    if (failed.length) throw new Error(failed.map(({ purchase, reason }) => `Purchase ${purchase}: ${reason}`).join("\n"));
+    return issued;
 }
 
 export async function prove(admin: Admin, directory: string) {
