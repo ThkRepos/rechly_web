@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { companySite } from "@/lib/gtb/sites";
 import { getGoogleOAuthURL } from "@/lib/appwrite-server";
 import { logger } from "@/lib/logger";
 import { AUTH_NEXT_COOKIE, AUTH_NEXT_MAX_AGE_SECONDS, safeAuthNext } from "@/lib/server/authNext";
@@ -10,6 +11,10 @@ import { AUTH_NEXT_COOKIE, AUTH_NEXT_MAX_AGE_SECONDS, safeAuthNext } from "@/lib
  */
 export async function GET(request: NextRequest) {
     try {
+        // The address of a company opens only its own account.
+        const site = companySite(request);
+        if (site) return NextResponse.redirect(`${site.origin}/login`);
+
         // Get the origin from various sources (handle proxies/load balancers)
         const forwardedHost = request.headers.get("x-forwarded-host");
         const forwardedProto =

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createSessionClient } from "@/lib/appwrite-server";
-import { getSiteUrl } from "@/lib/env";
+import { siteUrlOf } from "@/lib/gtb/sites";
 import { isWorkspaceEnabled } from "@/lib/features";
 import { mutateWorkspace, readWorkspace, workspaceClients, WorkspaceError } from "@/lib/workspace/repository";
 import { workspaceDocumentPdf } from "@/lib/workspace/pdf";
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
     try {
         const origin = request.headers.get("origin");
-        const allowed = [new URL(getSiteUrl()).origin];
+        const allowed = [new URL(siteUrlOf(request)).origin];
         // Next normalizes 127.0.0.1 to localhost in NextURL; browsers keep the Host.
         // Cloud production uses the configured public origin, including behind a proxy.
         if (process.env.NODE_ENV !== "production" || process.env.RECHLY_DESKTOP === "1") {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAppwriteId } from "@/lib/server/appwriteId";
 import { createSessionClient, createAdminClient, DATABASE_ID, COLLECTIONS } from "@/lib/appwrite-server";
-import { getSiteUrl } from "@/lib/env";
+import { siteUrlOf } from "@/lib/gtb/sites";
 import { generateShareToken } from "@/lib/shareToken";
 
 async function loadOwnedInvoice(id: string) {
@@ -28,7 +28,7 @@ function schemaMissing(error: unknown): boolean {
 }
 
 /** Create (or return) the public share link for an invoice. */
-export async function POST(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
         const { id } = await params;
         if (!isAppwriteId(id)) return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
@@ -51,7 +51,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
                 throw error;
             }
         }
-        return NextResponse.json({ token, url: `${getSiteUrl()}/i/${token}` });
+        return NextResponse.json({ token, url: `${siteUrlOf(request)}/i/${token}` });
     } catch (error) {
         console.error("Share link error:", error);
         return NextResponse.json({ error: "Failed to create share link" }, { status: 500 });

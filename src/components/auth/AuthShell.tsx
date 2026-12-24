@@ -15,12 +15,15 @@ export default function AuthShell({
     subtitle,
     children,
     footer,
+    registration = true,
 }: {
     mode: "login" | "register" | "reset";
     title: string;
     subtitle: string;
     children: React.ReactNode;
     footer?: React.ReactNode;
+    /** False where no new account can be created. */
+    registration?: boolean;
 }) {
     const { language } = useLanguage();
     const l = (de: string, en: string) => (language === "de" ? de : en);
@@ -125,7 +128,7 @@ export default function AuthShell({
                     </Link>
                     <nav className={s.mobileNav} aria-label="Auth">
                         {mode !== "login" && <Link href="/login">{l("Anmelden", "Log in")}</Link>}
-                        {mode !== "register" && (
+                        {mode !== "register" && registration && (
                             <Link href="/register">{l("Konto erstellen", "Sign up")}</Link>
                         )}
                     </nav>

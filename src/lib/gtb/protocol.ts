@@ -51,9 +51,10 @@ export function signRequest(
     operation: string,
     claims: Record<string, unknown>,
     now = Math.floor(Date.now() / 1000),
+    type = "gtb-delivery+jws",
 ): string {
     const input = [
-        json({ alg: "ES256", typ: "gtb-delivery+jws", kid: access.sealId }),
+        json({ alg: "ES256", typ: type, kid: access.sealId }),
         json({
             ...claims, iss: access.sealId, aud: origin, op: operation, iat: now, exp: now + 60,
             jti: randomBytes(16).toString("base64url"),

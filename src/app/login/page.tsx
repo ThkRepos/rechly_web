@@ -20,10 +20,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { isDesktopRuntime } from "@/lib/runtime";
 import AuthShell from "@/components/auth/AuthShell";
+import GtbSignIn from "@/components/gtb/GtbSignIn";
 import { FormError, GoogleMark, PasswordInput } from "@/components/auth/AuthFields";
 import { authErrorKind, authErrorText, type AuthErrorKind } from "@/lib/authErrors";
 import Link from "next/link";
 import { logger } from "@/lib/logger";
+import { clearAllCaches } from "@/store";
 
 function LoginForm() {
     const router = useRouter();
@@ -39,6 +41,17 @@ function LoginForm() {
     const [password, setPassword] = useState("");
     const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
     const [formError, setFormError] = useState<AuthErrorKind | null>(null);
+
+    // At the address of a company only its account opens, with the GTB phone or its password.
+    const [company, setCompany] = useState<{ company: string | null } | null>(null);
+
+    useEffect(() => {
+        if (isDesktopRuntime) return;
+        fetch("/api/auth/gtb")
+            .then((response) => (response.ok ? response.json() : null))
+            .then(setCompany)
+            .catch(() => undefined);
+    }, []);
 
     useEffect(() => {
         const allParams = Object.fromEntries(searchParams.entries());
@@ -137,12 +150,13 @@ function LoginForm() {
     return (
         <AuthShell
             mode="login"
+            registration={!company}
             title={l("Anmelden", "Log in")}
-            subtitle={l(
+            subtitle={company?.company ? l(`Konto von ${company.company}`, `Account of ${company.company}`) : l(
                 "Willkommen zurück. Melden Sie sich an, um mit Ihren Rechnungen und Kunden weiterzuarbeiten.",
                 "Welcome back. Log in to continue with your invoices and clients.",
             )}
-            footer={
+            footer={!company &&
                 <p className="mt-[22px] text-center text-sm text-[#5b6b82]">
                     {t("auth.noAccount")}{" "}
                     <Link href="/register" className="font-semibold">
@@ -151,6 +165,20 @@ function LoginForm() {
                 </p>
             }
         >
+            {company && (
+                <>
+                    {/* A full page load, so nothing of an earlier account stays in memory. */}
+                    <GtbSignIn language={language} onSignedIn={() => {
+                        clearAllCaches();
+                        window.location.assign(safeNext(searchParams.get("next")));
+                    }} />
+                    <div className="flex items-center gap-3 py-4">
+                        <Separator className="flex-1" />
+                        <span className="text-[13px] text-[#8494ab]">{l("oder mit Passwort", "or with password")}</span>
+                        <Separator className="flex-1" />
+                    </div>
+                </>
+            )}
             <form name="login" onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="login-email">{l("E-Mail-Adresse", "Email address")}</Label>
@@ -201,7 +229,7 @@ function LoginForm() {
                 </Button>
             </form>
 
-            {!isDesktopRuntime && (
+            {!isDesktopRuntime && !company && (
                 <>
                     <div className="flex items-center gap-3 py-4">
                         <Separator className="flex-1" />

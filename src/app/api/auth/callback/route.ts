@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { companySite } from "@/lib/gtb/sites";
 import { logger } from "@/lib/logger";
 import { AUTH_NEXT_COOKIE, safeAuthNext } from "@/lib/server/authNext";
 import {
@@ -36,6 +37,10 @@ export async function GET(request: NextRequest) {
     const origin = getOrigin(request);
 
     try {
+        // The address of a company opens only its own account.
+        const site = companySite(request);
+        if (site) return NextResponse.redirect(`${site.origin}/login`);
+
         logger.debug("OAuth callback origin:", origin);
 
         const { searchParams } = request.nextUrl;
