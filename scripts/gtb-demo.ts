@@ -1,9 +1,10 @@
 // Operator-only: three fictitious companies to show a B2B delivery through GTB (docs/GTB.md).
 // The GTB GmbH bills a quota to Alfa GmbH, and Alfa GmbH sends an invoice to Beta GmbH.
 // The counterpart in the GTB repository is infrastructure/dispatch/demo/testunternehmen.py.
-//   GTB_DEMO_DIR=<exchange directory> GTB_DEMO_CONFIRM=<Appwrite project ID> GTB_DEMO_PASSWORD=... \
+//   GTB_DEMO_DIR=<exchange directory> GTB_DEMO_CONFIRM=<Appwrite project ID> \
 //     npx tsx --env-file=.env.local scripts/gtb-demo.ts <setup|prove|link|bill|reset>
-// setup  creates the accounts with company data, their clients and one sent invoice from Alfa to Beta
+// setup  creates the accounts with company data, their clients and one sent invoice from Alfa to Beta.
+//        The accounts have no password, because sign-in is by GTB phone only
 // prove  answers the check texts of the seal register
 // link   assigns the clients to their companies in GTB
 // bill   writes the invoices for the ordered quotas and reports them to GTB Accounting, which makes the quotas valid
@@ -74,12 +75,12 @@ async function demoUser(admin: Admin, role: Party) {
     }
 }
 
-export async function setup(admin: Admin, directory: string, password: string) {
+export async function setup(admin: Admin, directory: string) {
     const { databases } = admin;
     for (const role of ROLES) {
         const { userId, email, company } = DEMO[role];
         if (!(await demoUser(admin, role))) {
-            await admin.users.create(userId, email, undefined, password, company.managingDirectors);
+            await admin.users.create(userId, email, undefined, undefined, company.managingDirectors);
             await admin.users.updateEmailVerification(userId, true);
         }
         await ensureRow(databases, COLLECTIONS.COMPANY_INFO, userId, userId, company);
@@ -178,9 +179,7 @@ async function main(command: string | undefined) {
     if (process.env.GTB_DEMO_CONFIRM !== getAppwriteProjectId()) throw new Error("GTB_DEMO_CONFIRM must name the Appwrite project of the test instance");
     const admin = await createAdminClient();
     if (command === "setup") {
-        const password = process.env.GTB_DEMO_PASSWORD ?? "";
-        if (password.length < 12) throw new Error("GTB_DEMO_PASSWORD needs at least 12 characters");
-        console.log("Invoice", (await setup(admin, directory, password)).invoiceNumber, "is ready.");
+        console.log("Invoice", (await setup(admin, directory)).invoiceNumber, "is ready.");
     } else if (command === "prove") await prove(admin, directory);
     else if (command === "link") await link(admin, directory);
     else if (command === "bill") for (const { invoiceNumber } of await bill(admin)) console.log("Invoice", invoiceNumber, "is ready, its quota is valid.");
