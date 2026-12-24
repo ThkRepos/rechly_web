@@ -36,7 +36,7 @@ The recipient company needs a GTB seal as well. To see received invoices in Rech
 | `setup` | Accounts, company data, clients, seal keys and one sent invoice from Alfa to Beta |
 | `prove` | Answers the check texts of the seal register |
 | `link` | Assigns the clients to their companies in GTB |
-| `bill` | Writes the invoices for the ordered quotas |
+| `bill` | Writes the invoices for the ordered quotas and reports them to GTB Accounting. The quota is valid from then on, without waiting for a payment. Needs `GTB_ACCOUNTING_ORIGIN`, `GTB_ACCOUNTING_BILLING_TOKEN` and, for the GTB service CA, `NODE_EXTRA_CA_CERTS`. Set them only for this call, never for the app |
 | `reset` | Deletes the three accounts with everything in them |
 
 ```bash

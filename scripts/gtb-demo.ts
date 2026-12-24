@@ -6,7 +6,7 @@
 // setup  creates the accounts with company data, their clients and one sent invoice from Alfa to Beta
 // prove  answers the check texts of the seal register
 // link   assigns the clients to their companies in GTB
-// bill   writes the invoices for the ordered quotas
+// bill   writes the invoices for the ordered quotas and reports them to GTB Accounting, which makes the quotas valid
 // reset  deletes the accounts with everything in them
 // The exchange directory holds only public values. Private keys never leave the database.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -111,20 +111,36 @@ async function sentInvoice(databases: Databases, seller: keyof typeof CLIENTS, k
     return invoice;
 }
 
-/** Only Alfa GmbH orders a quota in this demo. Purchases of other companies are left alone. */
-export async function bill(admin: Admin, directory: string) {
-    const purchases = JSON.parse(readFileSync(join(directory, "purchases.json"), "utf8")) as
-        { purchase: string; recipient: string; quantity: number; unitCents: number }[];
+/** The operator's billing access to GTB Accounting. Only this script has it, never the app. */
+async function accounting<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const origin = process.env.GTB_ACCOUNTING_ORIGIN ?? "";
+    const token = process.env.GTB_ACCOUNTING_BILLING_TOKEN;
+    if (!origin.startsWith("https://") || !token) throw new Error("GTB_ACCOUNTING_ORIGIN with https and GTB_ACCOUNTING_BILLING_TOKEN are required");
+    const answer = await fetch(new URL(path, origin), {
+        method, body: body === undefined ? undefined : JSON.stringify(body), redirect: "error", signal: AbortSignal.timeout(10_000),
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    });
+    if (!answer.ok) throw new Error(`GTB Accounting answered ${answer.status}`);
+    return await answer.json() as T;
+}
+
+/**
+ * The quota is valid as soon as its invoice is issued, without waiting for a payment. After an interruption the same
+ * purchase gets the same invoice. Only Alfa GmbH orders a quota in this demo, purchases of other companies are left alone.
+ */
+export async function bill(admin: Admin) {
+    const purchases = await accounting<{ purchase: { id: string; quantity: number; unitCents: number }; recipient: { name: string } }[]>(
+        "GET", "/internal/purchases/unbilled");
     const invoices = [];
-    for (const { purchase, quantity, unitCents } of purchases.filter(({ recipient }) => recipient === DEMO.alfa.company.name)) {
-        const invoice = await sentInvoice(admin.databases, "operator", purchase, [{
+    for (const { purchase } of purchases.filter(({ recipient }) => recipient.name === DEMO.alfa.company.name)) {
+        const invoice = await sentInvoice(admin.databases, "operator", purchase.id, [{
             description: "Kontingent für signierte Rechnungen, 9 Jahre Aufbewahrung",
-            quantity, unit_of_measure: "Stück", price: unitCents / 100, tax_rate_percent: 19,
+            quantity: purchase.quantity, unit_of_measure: "Stück", price: purchase.unitCents / 100, tax_rate_percent: 19,
         }]);
         // GTB Accounting accepts every reference once, but the numbers start again after a reset.
-        invoices.push({ purchase, invoice: `${invoice.invoiceNumber}.${invoice.id.slice(0, 8)}`, id: invoice.id });
+        await accounting("PUT", `/internal/purchases/${purchase.id}/invoice`, { invoice: `${invoice.invoiceNumber}.${invoice.id.slice(0, 8)}` });
+        invoices.push(invoice);
     }
-    writeFileSync(join(directory, "invoices.json"), `${JSON.stringify(invoices, null, 2)}\n`);
     return invoices;
 }
 
@@ -167,7 +183,7 @@ async function main(command: string | undefined) {
         console.log("Invoice", (await setup(admin, directory, password)).invoiceNumber, "is ready.");
     } else if (command === "prove") await prove(admin, directory);
     else if (command === "link") await link(admin, directory);
-    else if (command === "bill") for (const { invoice } of await bill(admin, directory)) console.log("Invoice", invoice, "is ready.");
+    else if (command === "bill") for (const { invoiceNumber } of await bill(admin)) console.log("Invoice", invoiceNumber, "is ready, its quota is valid.");
     else await reset(admin);
     console.log(`${command} done.`);
 }
