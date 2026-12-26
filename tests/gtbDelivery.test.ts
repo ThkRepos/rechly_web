@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
     constants, createDecipheriv, createHash, createPublicKey, generateKeyPairSync, privateDecrypt, verify,
 } from "node:crypto";
-import { createSealKey, digest, proveKey, SEAL_ID, sealInvoice, signRequest } from "../src/lib/gtb/protocol";
+import { createSealKey, digest, proveKey, SEAL_ID, sealInvoice, signRequest, type GtbTarget } from "../src/lib/gtb/protocol";
 import { GtbClient, GtbError, gtbOrigin, type GtbOrderState } from "../src/lib/gtb/client";
 
 process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ??= "http://127.0.0.1/desktop";
@@ -28,7 +28,7 @@ const failure = (code: number) => Object.assign(new Error("appwrite"), { code })
 class Backend {
     rows = new Map<string, Record<string, unknown>>();
     files = new Map<string, Buffer>();
-    orders: { orderId: string; contact: string; pdf: Buffer }[] = [];
+    orders: { orderId: string; target: GtbTarget; pdf: Buffer }[] = [];
     contactFor: string | null = CONTACT;
     offline = false;
     renders = 0;
@@ -68,9 +68,9 @@ class Backend {
             if (recipient) this.contactFor = CONTACT;
             return this.contactFor ? { contact: this.contactFor, recipient: RECIPIENT, name: "Beispiel Empfaenger GmbH" } : null;
         },
-        order: async (orderId: string, contact: string, invoice: { number: string; pdf: Buffer }) => {
+        order: async (orderId: string, target: GtbTarget, invoice: { number: string; pdf: Buffer }) => {
             if (this.offline) throw new GtbError("unavailable");
-            this.orders.push({ orderId, contact, pdf: invoice.pdf });
+            this.orders.push({ orderId, target, pdf: invoice.pdf });
             return this.answer(orderId);
         },
         status: async (orderId: string) => {
@@ -118,7 +118,7 @@ describe("GTB protocol", () => {
         const jwk = { ...publicKey.export({ format: "jwk" }), kid: "gtb-ingress-1", alg: "RSA-OAEP-256" };
         const pdf = Buffer.from("%PDF-1.4 synthetic");
         const [header, wrapped, iv, content, tag] = sealInvoice(
-            jwk, { sealId: SEAL, orderId: "order-1", contact: CONTACT }, { number: "RE-1", pdf },
+            jwk, { sealId: SEAL, orderId: "order-1", target: { contact: CONTACT } }, { number: "RE-1", pdf },
         ).split(".");
         assert.deepEqual(parse(header), {
             alg: "RSA-OAEP-256", enc: "A256GCM", typ: "gtb-order+jwe", kid: "gtb-ingress-1", iss: SEAL, order: "order-1", contact: CONTACT,
@@ -133,7 +133,7 @@ describe("GTB protocol", () => {
         };
         assert.deepEqual(JSON.parse(open(header)), { number: "RE-1", pdf: pdf.toString("base64") });
         assert.throws(() => open(`${header}x`));
-        assert.throws(() => sealInvoice({ ...jwk, alg: "RSA1_5" }, { sealId: SEAL, orderId: "o", contact: CONTACT }, { number: "1", pdf }));
+        assert.throws(() => sealInvoice({ ...jwk, alg: "RSA1_5" }, { sealId: SEAL, orderId: "o", target: { contact: CONTACT } }, { number: "1", pdf }));
     });
 
     it("accepts only seal IDs of GTB", () => {
@@ -216,7 +216,7 @@ describe("GTB delivery add-on", () => {
         assert.equal(started.status, "RECEIVED");
         assert.equal(started.recipientName, "Beispiel Empfaenger GmbH");
         const [order] = backend.orders;
-        assert.equal(order.contact, CONTACT);
+        assert.deepEqual(order.target, { contact: CONTACT });
         assert.equal(createHash("sha256").update(order.pdf).digest("base64url"), backend.row().digest);
         assert.deepEqual(backend.files.get(String(backend.row().fileId)), order.pdf);
         await assert.rejects(delivery.deliveredGtbInvoice(backend as never, OWNER, INVOICE), refused("not_delivered"));
@@ -316,6 +316,25 @@ describe("GTB delivery add-on", () => {
         assert.equal(backend.files.size, 0);
         await delivery.assignGtbRecipient(backend as never, OWNER, INVOICE, RECIPIENT, false);
         assert.equal((await deliver()).status, "RECEIVED");
+    });
+
+    it("sends the invoice of a purchase to its buyer, also when it is repeated", async () => {
+        const purchase = { request: "99999999-2222-4333-8444-555555555555", name: "Petra Muster" };
+        backend.contactFor = null;
+        const started = await delivery.deliverOverGtb(backend as never, OWNER, INVOICE, purchase);
+        assert.deepEqual([started.person, started.recipientName, started.recipientSeal], [true, "Petra Muster", ""]);
+        assert.deepEqual(backend.orders[0].target, { purchase: purchase.request });
+        backend.state = { status: "REJECTED", version: 3, reason: "QUOTA_EXHAUSTED" };
+        const refusedState = await state();
+        assert.equal(refusedState.recipient, null);
+        assert.equal(refusedState.delivery!.reason, "QUOTA_EXHAUSTED");
+
+        backend.state = {};
+        await deliver();
+        assert.deepEqual(backend.orders[1].target, { purchase: purchase.request });
+        backend.state = { status: "COMPLETED", version: 5, document: "doc-1" };
+        await state();
+        await assert.rejects(delivery.deliveredGtbInvoice(backend as never, OWNER, INVOICE), refused("not_delivered"));
     });
 
     it("refuses foreign, unfinished and unsuitable invoices", async () => {

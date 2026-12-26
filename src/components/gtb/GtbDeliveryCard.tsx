@@ -18,6 +18,7 @@ interface Delivery {
     reason: string | null;
     recipientName: string;
     recipientSeal: string;
+    person: boolean;
     updatedAt: string;
 }
 
@@ -43,7 +44,12 @@ const STATUS: Record<string, [string, string]> = {
 const REASONS: Record<string, [string, string]> = {
     SENDER_NOT_VALID: ["Das eigene GTB-Siegel ist nicht gültig.", "Your own GTB seal is not valid."],
     CONTACT_UNKNOWN: ["Die Zuordnung des Kunden hat sich geändert.", "The assignment of the client has changed."],
-    RECIPIENT_NOT_VALID: ["Das GTB-Siegel des Empfängers ist nicht gültig.", "The GTB seal of the recipient is not valid."],
+    RECIPIENT_NOT_VALID: ["Der Empfänger ist bei GTB nicht mehr gültig.", "The recipient is no longer valid at GTB."],
+    PURCHASE_NOT_VALID: [
+        "GTB nimmt für diesen Kauf keine Rechnung an. Das geht nur bis sieben Tage nach der Freigabe am Handy.",
+        "GTB takes no invoice for this purchase. This is only possible within seven days of the approval on the phone.",
+    ],
+    ALREADY_INVOICED: ["Zu diesem Kauf gibt es bei GTB schon eine Rechnung.", "This purchase already has an invoice at GTB."],
     QUOTA_EXHAUSTED: ["Das Rechnungskontingent bei GTB ist aufgebraucht.", "The invoice quota at GTB is used up."],
     CONTENT_REFUSED: ["GTB konnte die PDF nicht annehmen.", "GTB could not accept the PDF."],
     UNAVAILABLE: ["GTB war zu lange nicht verfügbar.", "GTB was unavailable for too long."],
@@ -104,7 +110,8 @@ export default function GtbDeliveryCard({ invoiceId }: { invoiceId: string }) {
         setSeal("");
     });
     const open = !delivery || delivery.status === "REJECTED" || delivery.status === "FAILED";
-    const asking = open && (!state?.recipient || editing);
+    const person = delivery?.person ?? false;
+    const asking = open && !person && (!state?.recipient || editing);
 
     return (
         <Card>
@@ -164,6 +171,12 @@ export default function GtbDeliveryCard({ invoiceId }: { invoiceId: string }) {
                         </p>
                     </form>
                 )}
+                {!problem && open && person && (
+                    <Button type="button" className="self-start" disabled={busy} onClick={() => void run(() => apiPost(path))}>
+                        {busy ? <Loader2 className="animate-spin" /> : <Send />}
+                        {text(["Erneut zustellen", "Deliver again"])}
+                    </Button>
+                )}
                 {!problem && open && state?.recipient && !editing && (
                     <div className="flex flex-col gap-3">
                         <p className="text-sm">
@@ -180,7 +193,15 @@ export default function GtbDeliveryCard({ invoiceId }: { invoiceId: string }) {
                         </div>
                     </div>
                 )}
-                {delivery?.status === "COMPLETED" && (
+                {delivery?.status === "COMPLETED" && person && (
+                    <p className="text-sm text-muted-foreground">
+                        {text([
+                            "Die signierte PDF liegt im GTB-Konto der Person. Der Shop kann sie ebenfalls abrufen.",
+                            "The signed PDF is in the GTB account of the person. The shop can fetch it as well.",
+                        ])}
+                    </p>
+                )}
+                {delivery?.status === "COMPLETED" && !person && (
                     <Button asChild variant="outline" className="self-start">
                         <a href={`${path}/document`}><Download />{text(["Signierte PDF laden", "Download signed PDF"])}</a>
                     </Button>

@@ -19,6 +19,47 @@ Rechly never talks to the mapping service or the queue directly. The wire format
 
 With the [inbox](INBOX.md) enabled, opening it fetches the invoices that other companies delivered to the own seal. The signed PDF is archived like an upload, with the source "Über GTB zugestellt" and the sender in the note. The GTB document number is the ID of the entry, so nothing is stored twice. Rechly reads the XML of the invoice, but does not check the signature itself.
 
+## Orders from the own shop
+
+A shop of the company with the GTB checkout can hand over its orders. Rechly writes the invoice and delivers it over GTB to the person who approved the purchase on the phone. Off by default, draft like the rest.
+
+1. The shop sends the approved order to `POST /api/gtb/orders`, signed with the key of its own GTB seal.
+2. Rechly creates the client (private person) and the invoice with gross prices and the next number of the company, marks it as sent and hands it to GTB. The order names the purchase instead of a client UUID, so Rechly never learns an identifier of the person at GTB beyond the one the shop already has.
+3. GTB checks that the shop belongs to the same company and that the purchase was approved at most seven days ago. It signs the PDF, stores it once and gives the person and the shop access.
+4. The shop repeats the same request until the answer is final. That also continues a delivery after an outage, so Rechly needs no job of its own.
+
+`GTB_SHOP_ORDERS` lists `seal ID=account ID=public key`, separated by commas. The key is the public part of the shop key in base64url, so the setting holds no secret:
+
+```bash
+openssl pkey -in shop-key.pem -pubout -outform DER | base64 -w0 | tr '+/' '-_' | tr -d '='
+```
+
+The account needs complete company data and its own GTB access (see Setup).
+
+### Request
+
+`Content-Type: application/jose`, a compact JWS with `ES256`. Header: `typ` `gtb-shop-order+jws`, `kid` seal ID. Claims: `iss` seal ID, `aud` the address of the company in Rechly, `op` `invoice`, `iat`, `exp` at most 60 seconds later, `jti`, and `order`:
+
+| Field | Content |
+|---|---|
+| `request` | Request ID of the GTB checkout. One purchase has one invoice |
+| `number`, `date` | Order number of the shop and day of the approval (`YYYY-MM-DD`) |
+| `customer` | UUID of the person for this company from the checkout, or `null` |
+| `buyer` | `name`, `street`, `postalCode`, `city` from the approval, address in Germany |
+| `items` | `description`, `quantity`, `unitPrice` (gross, in cents), `taxRate` in percent. Shipping is an item |
+| `total` | Gross, in cents. Must match the items to the cent |
+
+| Answer | Meaning |
+|---|---|
+| 200 | `state` `PENDING` (ask again later), `DELIVERED` or `REJECTED`, with `invoice` (number) and `reason` |
+| 400 | Incomplete or malformed |
+| 403 | Unknown seal, wrong signature, address or time |
+| 409 | `order_changed`: this purchase already has an invoice with another order number or total |
+| 422 | `total_mismatch`, or the invoice cannot be written like this |
+| 404, 429, 500, 503 | Not set up yet, too many requests, or an error. Ask again later |
+
+A missing quota, an invalid own seal and incomplete company data stay `PENDING` with a reason, because the company can fix them.
+
 ## Setup
 
 1. Set `GTB_DELIVERY_ORIGIN` and `GTB_ACCESS_ENCRYPTION_SECRET` (at least 32 characters). Without the origin the feature is hidden, and the desktop app never offers it. Changing the secret makes stored seal keys unreadable.
@@ -80,7 +121,7 @@ Limits:
 | Where | Content |
 |---|---|
 | `gtb_access` | One row per company: seal ID and private key, encrypted with AES-256-GCM |
-| `gtb_deliveries` | One row per invoice: order, UUID and name of the recipient, status, reason, digest of the PDF |
+| `gtb_deliveries` | One row per invoice: order, UUID and name of the recipient (for a person the request ID of the purchase), status, reason, digest of the PDF |
 | `gtb_invoices` | The PDF as it was sent |
 
 None of them has permissions, so only the server reads and writes them. Deleting the account deletes all three, but not what GTB has already delivered.
@@ -89,11 +130,13 @@ None of them has permissions, so only the server reads and writes them. Deleting
 
 - PDF up to 2 MB. Invoice numbers may contain letters, digits and hyphens, up to 32 characters.
 - GTB deducts one prepaid invoice per delivery. Rechly shows when the quota is used up, but not the balance.
-- Nothing is sent automatically.
+- Nothing is sent automatically, except invoices for orders from the own shop.
+- The signed PDF of an invoice to a person can be fetched by the person and the shop, not by Rechly. Rechly keeps the unsigned PDF it sent.
+- An order from the shop uses the approval day as delivery date. Cancellations and credit notes for a purchase are not passed on.
 - The status is updated while the invoice page is open.
 
 ## Tests
 
 ```bash
-npx tsx --test tests/gtbSignIn.test.ts tests/gtbDelivery.test.ts tests/gtbDemo.test.ts tests/account-deletion.test.ts tests/schema.test.ts
+npx tsx --test tests/gtbSignIn.test.ts tests/gtbDelivery.test.ts tests/gtbShopOrders.test.ts tests/gtbDemo.test.ts tests/account-deletion.test.ts tests/schema.test.ts
 ```

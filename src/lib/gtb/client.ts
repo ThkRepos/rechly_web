@@ -1,5 +1,5 @@
 import type { JsonWebKey } from "node:crypto";
-import { digest, sealInvoice, signRequest } from "./protocol";
+import { digest, sealInvoice, signRequest, type GtbTarget } from "./protocol";
 
 export interface GtbAccess {
     sealId: string;
@@ -74,11 +74,11 @@ export class GtbClient {
     }
 
     /** Repeatable with the same order number and the same PDF. */
-    async order(orderId: string, contact: string, invoice: { number: string; pdf: Buffer }): Promise<GtbOrderState> {
+    async order(orderId: string, target: GtbTarget, invoice: { number: string; pdf: Buffer }): Promise<GtbOrderState> {
         const key = await this.call<JsonWebKey & { kid?: string }>("key", {});
         return this.call<GtbOrderState>("order", {
-            order: orderId, contact, digest: digest(invoice.pdf),
-            content: sealInvoice(key, { sealId: this.access.sealId, orderId, contact }, invoice),
+            order: orderId, ...target, digest: digest(invoice.pdf),
+            content: sealInvoice(key, { sealId: this.access.sealId, orderId, target }, invoice),
         });
     }
 
