@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 import { GtbError } from "../src/lib/gtb/client";
 import { createSealKey } from "../src/lib/gtb/protocol";
 import { companySite, companySites, siteUrlOf } from "../src/lib/gtb/sites";
+import { appReturn } from "../src/lib/gtb/appReturn";
 import { safeNext } from "../src/lib/safeNext";
 import { GtbSignIn, openTicket, sealTicket, SIGN_IN_COOKIE, SIGN_IN_SECONDS } from "../src/lib/server/gtbSignIn";
 
@@ -19,6 +20,8 @@ process.env.GTB_DELIVERY_ORIGIN = "https://gtb.example.test";
 process.env.GTB_SIGN_IN_SITES = "alfa.example.test=alfa, beta.example.test=beta";
 
 const REQUEST = "11111111-2222-4333-8444-555555555555";
+const APP_LINK = `gtb-lab://open?code=gtb-lab-owner%3Av1%3A${REQUEST}`;
+const codes: Record<string, string> = { return: "r".repeat(43), enter: "e".repeat(43) };
 const SEAL = "GS-0ABCD-1EFGH-2JKMN-3PQRS";
 const key = createSealKey();
 const [alfa, beta] = companySites();
@@ -68,6 +71,7 @@ describe("requests to GTB", () => {
             const claims = JSON.parse(Buffer.from(body, "base64url").toString());
             assert.equal(claims.op, operation);
             assert.equal(claims.employees, operation === "open" ? true : undefined);
+            assert.equal(claims.back, operation === "open" ? "/login" : undefined);
             assert.equal(operation === "open" ? claims.purpose : claims.request, operation === "open" ? "OWNER" : REQUEST);
             seen.push(operation);
             return Response.json(answers[operation]);
@@ -75,7 +79,7 @@ describe("requests to GTB", () => {
 
     it("asks for owner and employees and redeems only an approval", async () => {
         const seen: string[] = [];
-        assert.deepEqual(await client({ open: { request: REQUEST, qrPng: "aGk=" } }, seen).open(), { request: REQUEST, qrPng: "aGk=" });
+        assert.deepEqual(await client({ open: { request: REQUEST, qrPng: "aGk=" } }, seen).open(), { request: REQUEST, qrPng: "aGk=", appLink: null });
         assert.equal(await client({ status: { state: "SCANNED" } }, seen).state(REQUEST), "SCANNED");
         assert.equal(await client({ status: { state: "APPROVED" }, redeem: { owner: true } }, seen).state(REQUEST), "APPROVED");
         assert.deepEqual(seen, ["open", "status", "status", "redeem"]);
@@ -113,14 +117,22 @@ describe("routes", () => {
         globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
             const url = String(input);
             if (!url.startsWith("https://gtb.example.test/shop/v1/")) return realFetch(input, init);
-            if (url.endsWith("/open")) return Response.json({ request: REQUEST, qrPng: "aGk=" });
+            if (url.endsWith("/open")) return Response.json({ request: REQUEST, qrPng: "aGk=", appLink: APP_LINK });
+            // GTB waits for the code of the app, one kind for each operation.
+            for (const kind of ["return", "enter"]) {
+                if (!url.endsWith(`/${kind}`)) continue;
+                const { code } = JSON.parse(Buffer.from(String(init!.body).split(".")[1], "base64url").toString());
+                if (code !== codes[kind]) return new Response(null, { status: 409 });
+                state = "APPROVED";
+            }
             return Response.json(url.endsWith("/redeem") ? { owner: true } : { state });
         }) as typeof fetch;
     });
     after(() => { globalThis.fetch = realFetch; appwrite.closeAllConnections(); appwrite.close(); });
     beforeEach(() => { state = "OPEN"; sessions = []; });
-    const request = (method: string, host: string, cookie?: string, path = "gtb") => new NextRequest(`https://${host}/api/auth/${path}`, {
+    const request = (method: string, host: string, cookie?: string, path = "gtb", body?: unknown) => new NextRequest(`https://${host}/api/auth/${path}`, {
         method, headers: { host, ...(cookie ? { cookie: `${SIGN_IN_COOKIE}=${cookie}` } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : {}),
         ...(path === "login" ? { body: JSON.stringify({ email: "a@example.test", password: "synthetic" }) } : {}),
     });
 
@@ -128,7 +140,7 @@ describe("routes", () => {
         const route = await import("../src/app/api/auth/gtb/route");
         assert.deepEqual(await (await route.GET(request("GET", alfa.host))).json(), { company: "Alfa GmbH" });
         const opened = await route.POST(request("POST", alfa.host));
-        assert.deepEqual(await opened.json(), { state: "OPEN", qrPng: "aGk=" });
+        assert.deepEqual(await opened.json(), { state: "OPEN", qrPng: "aGk=", appLink: APP_LINK });
         const ticket = opened.cookies.get(SIGN_IN_COOKIE)!;
         assert.equal(ticket.httpOnly, true);
 
@@ -145,6 +157,37 @@ describe("routes", () => {
         assert.equal(signedIn.cookies.get("appwrite-session")?.value, "secret-alfa");
         assert.equal(signedIn.cookies.get("appwrite-session")?.maxAge, 3600);
         assert.equal(signedIn.cookies.get(SIGN_IN_COOKIE)?.maxAge, 0);
+    });
+    it("takes the code of the app only in the browser that started", async () => {
+        const route = await import("../src/app/api/auth/gtb/route");
+        state = "RETURN";
+        const put = async (cookie: string | undefined, body?: unknown) =>
+            (await (await route.PUT(request("PUT", alfa.host, cookie, "gtb", body))).json()).state;
+        const ticket = sealTicket(alfa, REQUEST);
+        assert.equal(await put(undefined, { code: codes.return }), "EXPIRED");
+        assert.equal(await put(ticket), "RETURN");
+        for (const code of [codes.enter, "x", 1, null]) assert.equal(await put(ticket, { code }), "RETURN");
+        assert.deepEqual(sessions, []);
+        assert.equal(await put(ticket, { code: codes.return }), "APPROVED");
+        assert.deepEqual(sessions, ["/v1/users/alfa/sessions"]);
+    });
+    it("lets in a sign-in that began in the app", async () => {
+        const route = await import("../src/app/api/auth/gtb/route");
+        state = "RETURN";
+        const patch = (body: unknown) => route.PATCH(request("PATCH", alfa.host, undefined, "gtb", body));
+        for (const body of [{ request: REQUEST, code: codes.return }, { request: "x", code: codes.enter }, { code: codes.enter }, {}]) {
+            assert.deepEqual(await (await patch(body)).json(), { state: "EXPIRED" });
+        }
+        assert.deepEqual(sessions, []);
+        const entered = await patch({ request: REQUEST, code: codes.enter });
+        assert.deepEqual(await entered.json(), { state: "APPROVED" });
+        assert.equal(entered.cookies.get("appwrite-session")?.maxAge, 3600);
+    });
+    it("reads only the forms the app writes into the address", () => {
+        assert.deepEqual(appReturn(`#gtb-return=${codes.return}`), { kind: "return", code: codes.return });
+        assert.deepEqual(appReturn(`#gtb-enter=${REQUEST}.${codes.enter}`), { kind: "enter", request: REQUEST, code: codes.enter });
+        assert.deepEqual(appReturn("#gtb-back"), { kind: "back" });
+        for (const hash of ["", "#", "#gtb-return=x", `#gtb-enter=${codes.enter}`]) assert.equal(appReturn(hash), null);
     });
     it("opens nothing after a refusal", async () => {
         const route = await import("../src/app/api/auth/gtb/route");

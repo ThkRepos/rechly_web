@@ -33,7 +33,7 @@ export default function CompanyLogin({ atCompany }: { atCompany: boolean }) {
             {atCompany ? (
                 <>
                     {/* A full page load, so nothing of an earlier account stays in memory. */}
-                    <GtbSignIn language={language} onSignedIn={() => {
+                    <GtbSignIn language={language} company={company} onSignedIn={() => {
                         clearAllCaches();
                         window.location.assign(safeNext(new URLSearchParams(window.location.search).get("next")));
                     }} />
