@@ -25,11 +25,11 @@ type Admin = Awaited<ReturnType<typeof createAdminClient>>;
 type Party = "operator" | "alfa" | "beta";
 
 /** Invented throughout, also for the operator: example.test cannot receive mail, the numbers belong to nobody. */
-const party = (id: Party, number: number, name: string, prefix: string, addressLine1: string, director: string, bankIban: string) => ({
+const party = (id: Party, number: number, name: string, prefix: string, addressLine1: string, director: string, bankIban: string, city = "Musterstadt") => ({
     userId: `gtb-demo-${id}`,
     email: `rechnung.${id === "operator" ? "gtb" : id}@example.test`,
     company: {
-        name, legalForm: "GmbH", addressLine1, postalCode: `0000${number}`, city: "Musterstadt", country: "Deutschland",
+        name, legalForm: "GmbH", addressLine1, postalCode: `0000${number}`, city, country: "Deutschland",
         email: `rechnung.${id === "operator" ? "gtb" : id}@example.test`, phone: `+49 30 23125 0${number}${number}`,
         vatId: `DE00000000${number}`, taxNumber: `00/000/0000${number}`,
         commercialRegisterNumber: `HRB 90000${number}`, registryCourt: "Amtsgericht Musterstadt (fiktiv)",
@@ -40,7 +40,7 @@ const party = (id: Party, number: number, name: string, prefix: string, addressL
 export const DEMO = {
     operator: party("operator", 1, "GTB - Global Trust Bridge GmbH", "GTB", "Musterweg 11", "Greta Muster", "DE02120300000000202051"),
     alfa: party("alfa", 2, "Alfa GmbH", "AL", "Beispielallee 22", "Anna Alfa", "DE02500105170137075030"),
-    beta: party("beta", 3, "Beta GmbH", "BE", "Testplatz 33", "Ben Beta", "DE02100500000054540402"),
+    beta: party("beta", 3, "Beta GmbH", "BE", "Testplatz 33", "Ben Beta", "DE02100500000054540402", "Musterstedt"),
 };
 /** Who invoices whom. */
 const CLIENTS = { operator: "alfa", alfa: "beta" } as const;
