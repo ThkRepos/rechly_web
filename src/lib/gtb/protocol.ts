@@ -64,16 +64,19 @@ export function signRequest(
     return `${input}.${encode(signature)}`;
 }
 
-/** The header is authenticated and names sender, order and contact, so the content fits no other order. */
+/** A company by its contact UUID, or the person behind a purchase by the request ID of the GTB checkout. */
+export type GtbTarget = { contact: string } | { purchase: string };
+
+/** The header is authenticated and names sender, order and target, so the content fits no other order. */
 export function sealInvoice(
     key: JsonWebKey & { kid?: string },
-    binding: { sealId: string; orderId: string; contact: string },
+    binding: { sealId: string; orderId: string; target: GtbTarget },
     invoice: { number: string; pdf: Buffer },
 ): string {
     if (key.kty !== "RSA" || !key.kid || key.alg !== "RSA-OAEP-256") throw new Error("Unexpected GTB transport key");
     const header = json({
         alg: "RSA-OAEP-256", enc: "A256GCM", typ: "gtb-order+jwe", kid: key.kid,
-        iss: binding.sealId, order: binding.orderId, contact: binding.contact,
+        iss: binding.sealId, order: binding.orderId, ...binding.target,
     });
     const secret = randomBytes(32);
     const iv = randomBytes(12);
