@@ -20,7 +20,13 @@ export const SIGN_IN_SECONDS = 300;
 /** The phone promises one hour before the approval. */
 export const SESSION_SECONDS = 3600;
 
-export type SignInState = "OPEN" | "SCANNED" | "DECLINED" | "EXPIRED" | "CANCELLED";
+/** RETURN: approved on this phone, but the browser has not brought the one-time code of the app yet. */
+export type SignInState = "OPEN" | "SCANNED" | "RETURN" | "DECLINED" | "EXPIRED" | "CANCELLED";
+
+/** Where the app returns on the same phone. */
+const BACK = "/login";
+const APP_LINK = /^gtb-lab:\/\/open\?code=[A-Za-z0-9%-]{1,200}$/;
+const CODE = /^[A-Za-z0-9_-]{43}$/;
 
 const REQUEST = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
@@ -55,13 +61,16 @@ export class GtbSignIn {
         private readonly request: typeof fetch = fetch,
     ) {}
 
-    async open(): Promise<{ request: string; qrPng: string }> {
-        const opened = await this.call<{ request?: unknown; qrPng?: unknown }>("open", { purpose: "OWNER", employees: true });
+    /** The link is null as long as GTB does not know the return to the same phone. */
+    async open(): Promise<{ request: string; qrPng: string; appLink: string | null }> {
+        const opened = await this.call<{ request?: unknown; qrPng?: unknown; appLink?: unknown }>("open",
+            { purpose: "OWNER", employees: true, back: BACK });
         if (typeof opened.request !== "string" || !REQUEST.test(opened.request)
             || typeof opened.qrPng !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(opened.qrPng)) {
             throw new GtbError("unavailable");
         }
-        return { request: opened.request, qrPng: opened.qrPng };
+        const appLink = typeof opened.appLink === "string" && APP_LINK.test(opened.appLink) ? opened.appLink : null;
+        return { request: opened.request, qrPng: opened.qrPng, appLink };
     }
 
     /** `APPROVED` only after GTB has confirmed that the owner or an admitted employee approved. */
@@ -72,8 +81,23 @@ export class GtbSignIn {
             if (result.owner !== true && result.employee !== true) throw new GtbError("refused");
             return "APPROVED";
         }
-        if (state === "OPEN" || state === "SCANNED" || state === "DECLINED" || state === "EXPIRED" || state === "CANCELLED") return state;
+        if (state === "OPEN" || state === "SCANNED" || state === "RETURN" || state === "DECLINED" || state === "EXPIRED" || state === "CANCELLED") return state;
         throw new GtbError("unavailable");
+    }
+
+    /**
+     * Hands over the one-time code of the app. `return` ends a sign-in that this browser has started, so the request must
+     * come from its ticket. `enter` ends one that began in the app. GTB refuses the code of one kind for the other.
+     */
+    async take(operation: "return" | "enter", request: unknown, code: unknown): Promise<boolean> {
+        if (typeof request !== "string" || !REQUEST.test(request) || typeof code !== "string" || !CODE.test(code)) return false;
+        try {
+            await this.call(operation, { request, code });
+            return true;
+        } catch (error) {
+            if (error instanceof GtbError && error.code === "conflict") return false;
+            throw error;
+        }
     }
 
     async cancel(request: string): Promise<void> {

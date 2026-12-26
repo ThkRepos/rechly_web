@@ -53,25 +53,52 @@ export function POST(request: NextRequest) {
         const limit = rateLimit(`auth:gtb:${clientIp(request)}`, 10, 60_000);
         if (!limit.ok) return json({ error: "limited" }, 429);
         const opened = await gtb.open();
-        const response = json({ state: "OPEN", qrPng: opened.qrPng });
+        const response = json({ state: "OPEN", qrPng: opened.qrPng, appLink: opened.appLink });
         setTicket(response, sealTicket(site, opened.request));
         return response;
     });
 }
 
-/** State of the sign-in this browser has started. The approval opens the account of the company. */
+async function openAccount({ site, admin }: Context, response: NextResponse): Promise<void> {
+    const session = await admin.users.createSession({ userId: site.userId });
+    setSessionCookieOn(response, session.secret, SESSION_SECONDS);
+}
+
+const bodyOf = async (request: NextRequest): Promise<Record<string, unknown>> => {
+    const body: unknown = await request.json().catch(() => null);
+    return body && typeof body === "object" ? body as Record<string, unknown> : {};
+};
+
+/**
+ * State of the sign-in this browser has started. The approval opens the account of the company. With a code the app has
+ * come back to this phone. Without the ticket the code is worth nothing, so nobody approves for the browser of a stranger.
+ */
 export function PUT(request: NextRequest) {
-    return atCompany(request, async ({ site, admin, gtb }) => {
+    return atCompany(request, async (context) => {
+        const { site, gtb } = context;
         const id = openTicket(site, request.cookies.get(SIGN_IN_COOKIE)?.value);
         if (!id) return json({ state: "EXPIRED" });
+        const { code } = await bodyOf(request);
+        // A code that was used already does no harm: the state decides.
+        if (code !== undefined) await gtb.take("return", id, code);
         const state = await gtb.state(id);
-        if (state === "OPEN" || state === "SCANNED") return json({ state });
+        if (state === "OPEN" || state === "SCANNED" || state === "RETURN") return json({ state });
         const response = json({ state });
-        if (state === "APPROVED") {
-            const session = await admin.users.createSession({ userId: site.userId });
-            setSessionCookieOn(response, session.secret, SESSION_SECONDS);
-        }
+        if (state === "APPROVED") await openAccount(context, response);
         setTicket(response, "");
+        return response;
+    });
+}
+
+/** Ends a sign-in that began in the app. The page asks first, so a foreign link signs nobody in unnoticed. */
+export function PATCH(request: NextRequest) {
+    return atCompany(request, async (context) => {
+        const limit = rateLimit(`auth:gtb:${clientIp(request)}`, 10, 60_000);
+        if (!limit.ok) return json({ error: "limited" }, 429);
+        const { request: id, code } = await bodyOf(request);
+        if (!await context.gtb.take("enter", id, code) || await context.gtb.state(id as string) !== "APPROVED") return json({ state: "EXPIRED" });
+        const response = json({ state: "APPROVED" });
+        await openAccount(context, response);
         return response;
     });
 }

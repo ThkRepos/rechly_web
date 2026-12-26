@@ -97,6 +97,12 @@ A company can have its own address, for example `gtb-alfa.gtb.zone`. Several add
 2. GTB accepts the scan only from the person behind the seal and from employees who have the right **In Rechly anmelden**. The phone shows company and domain from the seal.
 3. On approval GTB checks the right again. Rechly then opens the account of this company for one hour, as the phone says. The limit is the lifetime of the browser cookie.
 
+**On the paired phone itself** (Android) the page also offers **GTB-App auf diesem Handy öffnen**. After the approval the app opens `/login` with a one-time code behind the `#`. Until then GTB reports `RETURN`. The code counts only together with the ticket cookie of the browser that started, so a link sent on by a fraudster opens nothing for them (`/shop/v1/return`).
+
+The sign-in can also begin in the app, in the tab of the company under **Rechly öffnen**. The app then opens `/login` with request and code, and the page asks before it signs in (`/shop/v1/enter`). GTB offers this for an address after the first sign-in there with this version.
+
+Both need a GTB that answers `open` with `appLink`. With an older one the QR code works as before.
+
 The owner grants the right once per employee in GTB LAB for Windows, under **Unternehmen**, and confirms on the phone. Withdrawing it stops the next sign-in. An open session ends after an hour at the latest. GTB services without this right ignore `employees` and admit only the owner.
 
 Links in e-mails and shared invoices use the address of the company.
@@ -113,7 +119,7 @@ Limits:
 - All employees open the same account with full access. Rechly does not learn who signed in, GTB records it under a pseudonym.
 - An assistant connected in Rechly keeps its access after the right was withdrawn, until the connection is removed in the settings.
 - Without GTB nobody gets in. There is no second way.
-- A person who opens Rechly on the paired phone itself cannot scan the code.
+- On the paired phone the app returns to the default browser only. A sign-in started in another browser or a private window ends without access.
 - A QR code can be passed on by a fraudster, so the domain on the phone has to be checked before confirming.
 
 ## What is stored
