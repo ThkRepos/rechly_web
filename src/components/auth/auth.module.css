@@ -213,7 +213,7 @@
 }.legal a {
     color: var(--blue);
     white-space: nowrap;
-}.card :global(a) {
+}.card :global(a:not([data-slot="button"])) {
     color: var(--blue);
 }
 
