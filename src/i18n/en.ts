@@ -610,6 +610,8 @@ export const en = {
             "Are you sure you want to permanently delete your account and all associated data?",
         "settings.deleteAccountWarning":
             "This action cannot be undone. Your account and all associated data (invoices, quotes, clients, products, expenses, receipts, and settings) will be immediately and permanently deleted.",
+        "settings.deleteAccountCompany":
+            "This account belongs to your company and is shared by everyone who may sign in with the GTB phone. It cannot be deleted here, also because invoices have to be kept.",
         "settings.deleteAccountButton": "Yes, delete account",
         "settings.deleteAccountCancel": "Cancel",
         "settings.accountDeleted": "Your account and all data have been deleted",

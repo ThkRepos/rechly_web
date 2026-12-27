@@ -36,6 +36,7 @@ import {
     Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCompanyAccount } from "@/components/gtb/CompanyAccount";
 import GtbAccessCard from "@/components/gtb/GtbAccessCard";
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -231,6 +232,7 @@ function NumberingSection({
 export default function SettingsPage() {
     const router = useRouter();
     const { user, logout, deleteAccount } = useAuth();
+    const companyAccount = useCompanyAccount();
     const { t, language } = useLanguage();
     const [activeTab, setActiveTab] = useState("company");
     const [loading, setLoading] = useState(true);
@@ -693,16 +695,18 @@ export default function SettingsPage() {
                         </CardContent>
                     </Card>
 
-                    <Card className="border-destructive">
+                    <Card className={companyAccount ? undefined : "border-destructive"}>
                         <CardHeader>
-                            <CardTitle className="text-destructive">{t("settings.deleteAccount")}</CardTitle>
+                            <CardTitle className={companyAccount ? undefined : "text-destructive"}>{t("settings.deleteAccount")}</CardTitle>
                         </CardHeader>
                         <CardContent className="flex flex-col items-start gap-4">
-                            <p className="text-sm text-muted-foreground">{t("settings.deleteAccountWarning")}</p>
-                            <Button type="button" variant="destructive" disabled={deleting} onClick={() => setDeleteOpen(true)}>
-                                {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
-                                {t("settings.deleteAccount")}
-                            </Button>
+                            <p className="text-sm text-muted-foreground">{t(companyAccount ? "settings.deleteAccountCompany" : "settings.deleteAccountWarning")}</p>
+                            {!companyAccount && (
+                                <Button type="button" variant="destructive" disabled={deleting} onClick={() => setDeleteOpen(true)}>
+                                    {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
+                                    {t("settings.deleteAccount")}
+                                </Button>
+                            )}
                         </CardContent>
                     </Card>
                 </TabsContent>

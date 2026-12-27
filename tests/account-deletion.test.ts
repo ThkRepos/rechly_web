@@ -96,6 +96,11 @@ test("cross-origin, missing confirmation, desktop and unauthenticated requests n
     assert.equal((await handleAccountDeletion(request(),{...deps,authenticate:async()=>{throw Error("expired");}})).status,401);
     assert.deepEqual(deps.erased,[]);
 });
+test("a company account opened with the GTB phone cannot be erased by one of its users",async()=>{
+    const deps=dependencies();
+    const result=await handleAccountDeletion(request(),{...deps,companyAccount:true});
+    assert.equal(result.status,403);assert.deepEqual(await result.json(),{code:"COMPANY_ACCOUNT"});assert.deepEqual(deps.erased,[]);
+});
 test("erasure failures never return success or expose secrets",async()=>{
     const deps=dependencies();
     const result=await handleAccountDeletion(request(),{...deps,erase:async()=>{throw Error("upstream secret should not be exposed");}});
