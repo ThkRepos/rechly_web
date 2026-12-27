@@ -93,6 +93,8 @@ A company can have its own address, for example `gtb-alfa.gtb.zone`. Several add
 
 `GTB_SIGN_IN_SITES` switches this on for the whole installation. From then on there is no password any more, on no address: password, registration, password recovery, guest access, Google and the adviser access are refused by the server and gone from the pages. The general address only points to the address of the company. Without the setting Rechly works as before.
 
+The account belongs to the company, and its employees share it. **Delete Account** is therefore closed as well: the server refuses it with `COMPANY_ACCOUNT`, and the settings show the reason instead of the button.
+
 1. Rechly opens a request at GTB, signed with the seal key of the company (`/shop/v1/open`, purpose `OWNER`, `employees`: `true`).
 2. GTB accepts the scan only from the person behind the seal and from employees who have the right **In Rechly anmelden**. The phone shows company and domain from the seal.
 3. On approval GTB checks the right again. Rechly then opens the account of this company for one hour, as the phone says. The limit is the lifetime of the browser cookie.

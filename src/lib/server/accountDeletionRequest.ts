@@ -3,6 +3,8 @@ type Dependencies = {
     authenticate: () => Promise<{ user: User; updatePrefs?: (prefs: Record<string, unknown>) => Promise<unknown> }>;
     erase: (userId: string) => Promise<void>;
     desktop?: boolean;
+    /** The account belongs to a company and everybody it lets in shares it, so nobody may erase it alone. */
+    companyAccount?: boolean;
     allowedOrigin?: string;
 };
 
@@ -10,6 +12,7 @@ type Dependencies = {
 export async function handleAccountDeletion(request: Request, dependencies: Dependencies): Promise<Response> {
     const json = (data: unknown, status: number) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
     if (dependencies.desktop) return json({ code: "LOCAL_PROFILE" }, 409);
+    if (dependencies.companyAccount) return json({ code: "COMPANY_ACCOUNT" }, 403);
 
     const origin = request.headers.get("origin");
     const requestOrigin = new URL(request.url).origin;

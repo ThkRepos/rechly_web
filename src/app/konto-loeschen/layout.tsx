@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { gtbSignInOnly } from "@/lib/gtb/sites";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
@@ -7,8 +10,11 @@ export const metadata = createPageMetadata({
     path: "/konto-loeschen",
 });
 
-export default function KontoLoeschenLayout({
+export default async function KontoLoeschenLayout({
     children,
 }: Readonly<{ children: React.ReactNode }>) {
+    await connection();
+    // The settings explain why a company account cannot be deleted there.
+    if (gtbSignInOnly()) redirect("/dashboard/settings");
     return children;
 }

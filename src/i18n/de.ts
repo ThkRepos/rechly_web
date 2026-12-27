@@ -617,6 +617,8 @@ export const de = {
             "Sind Sie sicher, dass Sie Ihr Konto und alle zugehörigen Daten endgültig löschen möchten?",
         "settings.deleteAccountWarning":
             "Diese Aktion kann nicht rückgängig gemacht werden. Ihr Konto und alle zugehörigen Daten (Rechnungen, Angebote, Kunden, Produkte, Ausgaben, Belege und Einstellungen) werden sofort und unwiderruflich gelöscht.",
+        "settings.deleteAccountCompany":
+            "Dieses Konto gehört Ihrem Unternehmen und wird von allen genutzt, die sich mit dem GTB-Handy anmelden dürfen. Es lässt sich deshalb hier nicht löschen, auch weil Rechnungen aufbewahrt werden müssen.",
         "settings.deleteAccountButton": "Ja, Konto löschen",
         "settings.deleteAccountCancel": "Abbrechen",
         "settings.accountDeleted": "Ihr Konto und alle Daten wurden gelöscht",
