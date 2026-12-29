@@ -112,6 +112,12 @@ async function sentInvoice(databases: Databases, seller: keyof typeof CLIENTS, k
     return invoice;
 }
 
+/** What a quota of GTB pays for. An unknown type stays unbilled instead of getting a wrong text. */
+const QUOTA_TEXT: Record<string, string> = {
+    INVOICE: "Kontingent für signierte Rechnungen, 9 Jahre Aufbewahrung",
+    DOCUMENT: "Kontingent für signierte PDF-Dokumente, 9 Jahre Aufbewahrung",
+};
+
 /** The operator's billing access to GTB Accounting. Only this script has it, never the app. */
 async function accounting<T>(method: string, path: string, body?: unknown): Promise<T> {
     const origin = process.env.GTB_ACCOUNTING_ORIGIN ?? "";
@@ -130,13 +136,17 @@ async function accounting<T>(method: string, path: string, body?: unknown): Prom
  * purchase gets the same invoice. Only Alfa GmbH orders a quota in this demo, purchases of other companies are left alone.
  */
 export async function bill(admin: Admin) {
-    const purchases = await accounting<{ purchase: { id: string; quantity: number; unitCents: number }; recipient: { name: string } }[]>(
+    const purchases = await accounting<{ purchase: { id: string; type: string; quantity: number; unitCents: number }; recipient: { name: string } }[]>(
         "GET", "/internal/purchases/unbilled");
     const invoices = [];
     for (const { purchase } of purchases.filter(({ recipient }) => recipient.name === DEMO.alfa.company.name)) {
+        const description = QUOTA_TEXT[purchase.type];
+        if (!description) {
+            console.warn("Skipped a quota of the unknown type", purchase.type);
+            continue;
+        }
         const invoice = await sentInvoice(admin.databases, "operator", purchase.id, [{
-            description: "Kontingent für signierte Rechnungen, 9 Jahre Aufbewahrung",
-            quantity: purchase.quantity, unit_of_measure: "Stück", price: purchase.unitCents / 100, tax_rate_percent: 19,
+            description, quantity: purchase.quantity, unit_of_measure: "Stück", price: purchase.unitCents / 100, tax_rate_percent: 19,
         }]);
         // GTB Accounting accepts every reference once, but the numbers start again after a reset.
         await accounting("PUT", `/internal/purchases/${purchase.id}/invoice`, { invoice: `${invoice.invoiceNumber}.${invoice.id.slice(0, 8)}` });
